@@ -134,41 +134,41 @@ class TireParams:
         84.0,
         label="Rear Outer Diameter",
         desc="Rear tire outer diameter including tread",
-        unit="mm", min=40.0, max=160.0, step=1.0,
+        unit="mm", min=40.0, max=160.0, step=0.1,
         when={"tire_profile": "custom"},
     )
     rear_width: float = param(
         41.0,
         label="Rear Tire Width",
         desc="Rear tire overall width",
-        unit="mm", min=15.0, max=80.0, step=0.5,
+        unit="mm", min=15.0, max=80.0, step=0.1,
         when={"tire_profile": "custom"},
     )
     front_od: float = param(
         76.0,
         label="Front Outer Diameter",
         desc="Front tire outer diameter including tread",
-        unit="mm", min=40.0, max=160.0, step=1.0,
+        unit="mm", min=40.0, max=160.0, step=0.1,
         when={"tire_profile": "custom"},
     )
     front_width: float = param(
         24.0,
         label="Front Tire Width",
         desc="Front tire overall width",
-        unit="mm", min=12.0, max=80.0, step=0.5,
+        unit="mm", min=12.0, max=80.0, step=0.1,
         when={"tire_profile": "custom"},
     )
     radial_clearance: float = param(
         2.5,
         label="Tire Fit Clearance",
         desc="Extra diameter added inside each sleeve around the nominal tire OD",
-        unit="mm", min=0.0, max=10.0, step=0.5,
+        unit="mm", min=0.0, max=10.0, step=0.1,
     )
     stack_clearance: float = param(
         4.0,
         label="Vertical Headroom",
         desc="Extra breathing room above the nominal tire stack (inner-plug lids add their plug depth automatically)",
-        unit="mm", min=0.0, max=30.0, step=1.0,
+        unit="mm", min=0.0, max=30.0, step=0.1,
     )
 
 
@@ -211,13 +211,13 @@ class LayoutParams:
         4.6,
         label="Shared Inner Wall",
         desc="Center-to-center wall thickness between adjacent tire bores (< 2× sleeve wall merges towers into a shared wall)",
-        unit="mm", min=3.0, max=25.0, step=0.2,
+        unit="mm", min=3.0, max=25.0, step=0.1,
     )
 
 
 @dataclass
 class SupportParams:
-    """C-sleeve wall geometry, vertical lightening slots, or optional center rod."""
+    """C-sleeve wall geometry or optional center rod/spindle."""
 
     support_style: Literal["c_sleeve", "m4_rod", "m5_rod", "printed_post"] = param(
         "c_sleeve",
@@ -235,7 +235,7 @@ class SupportParams:
         3.6,
         label="Sleeve Wall Thickness",
         desc="Radial thickness of the C-sleeve walls",
-        unit="mm", min=2.2, max=8.0, step=0.2,
+        unit="mm", min=2.2, max=8.0, step=0.1,
         when={"support_style": "c_sleeve"},
     )
     height_ratio: float = param(
@@ -249,47 +249,8 @@ class SupportParams:
         3.5,
         label="Base Root Chamfer",
         desc="45° external reinforcement ramp where the C-sleeve meets the base plate (0 = none)",
-        unit="mm", min=0.0, max=8.0, step=0.5,
+        unit="mm", min=0.0, max=8.0, step=0.1,
         when={"support_style": "c_sleeve"},
-    )
-    wall_cutouts: bool = param(
-        True,
-        label="Wall Lightening Cutouts",
-        desc="Cut print-friendly windows in the C-sleeve walls to save filament while keeping solid top/bottom bands",
-        when={"support_style": "c_sleeve"},
-    )
-    cutout_count: int = param(
-        3,
-        label="Cutouts per Tower",
-        desc="Number of cutout columns distributed evenly across each tower's clear outer/back arc",
-        min=1, max=12, step=1,
-        when={"support_style": "c_sleeve", "wall_cutouts": True},
-    )
-    cutout_rows: int = param(
-        2,
-        label="Cutout Tiers",
-        desc="Vertical tiers of slots separated by a 10 mm horizontal stiffening ring to prevent tall-rib wobble and warping",
-        min=1, max=4, step=1,
-        when={"support_style": "c_sleeve", "wall_cutouts": True},
-    )
-    cutout_width: float = param(
-        16.0,
-        label="Cutout Width",
-        desc="Width of each vertical cutout column (auto-clamped to preserve solid vertical ribs)",
-        unit="mm", min=4.0, max=28.0, step=1.0,
-        when={"support_style": "c_sleeve", "wall_cutouts": True},
-    )
-    cutout_shape: Literal["crowned_arch", "teardrop", "stadium", "hex_truss"] = param(
-        "crowned_arch",
-        label="Cutout Shape",
-        desc="Crowned Arch (45° shoulders + short flat bridge), smooth Teardrop (<= 45° flanks + rounded crest), Stadium, or stacked Hex Truss",
-        when={"support_style": "c_sleeve", "wall_cutouts": True},
-    )
-    cutout_shared_wall: bool = param(
-        False,
-        label="Cutout Shared Center Wall",
-        desc="Allow cutouts through the shared inner wall between adjacent towers for visual symmetry (off by default to prevent tire pins snagging)",
-        when={"support_style": "c_sleeve", "wall_cutouts": True},
     )
     # --- Hardware threaded-rod parameters ---
     rod_clearance: float = param(
@@ -335,8 +296,70 @@ class SupportParams:
         4.0,
         label="Hex Seat Height",
         desc="Height of the hex centering boss above the tire well floor",
-        unit="mm", min=2.0, max=10.0, step=0.5,
+        unit="mm", min=2.0, max=10.0, step=0.1,
         when={"hex_seat": True},
+    )
+
+
+@dataclass
+class CutoutsParams:
+    """Print-friendly wall lightening cutouts, tier ribs, and margins."""
+
+    enabled: bool = param(
+        True,
+        desc="Cut print-friendly windows in the C-sleeve walls to save filament while keeping solid rim and base bands",
+    )
+    count: int = param(
+        3,
+        label="Columns per Tower",
+        desc="Number of cutout columns distributed evenly across each tower's clear outer/back arc",
+        min=1, max=24, step=1,
+    )
+    rows: int = param(
+        2,
+        label="Vertical Tiers",
+        desc="Vertical tiers of cutouts separated by solid horizontal stiffening rings",
+        min=1, max=16, step=1,
+    )
+    width: float = param(
+        16.0,
+        label="Cutout Width",
+        desc="Target width of each cutout column (auto-clamped to preserve solid vertical ribs and tier height)",
+        unit="mm", min=3.0, max=28.0, step=0.1,
+    )
+    rib_height: float = param(
+        6.0,
+        label="Tier Rib Height",
+        desc="Height of each solid horizontal stiffening ring between cutout tiers",
+        unit="mm", min=2.5, max=20.0, step=0.1,
+    )
+    top_margin: float = param(
+        10.0,
+        label="Top Margin",
+        desc="Solid rim band kept above the top cutout tier (keep >= lid engagement depth for snap-lid grip)",
+        unit="mm", min=2.0, max=30.0, step=0.1,
+    )
+    bottom_margin: float = param(
+        8.0,
+        label="Bottom Margin",
+        desc="Solid base band kept below the bottom cutout tier (above the base floor)",
+        unit="mm", min=2.0, max=30.0, step=0.1,
+    )
+    edge_margin: float = param(
+        8.0,
+        label="Opening Edge Margin",
+        desc="Solid edge width kept between the front C-opening jaw tips and the outermost cutouts",
+        unit="mm", min=2.5, max=35.0, step=0.1,
+    )
+    shape: Literal["crowned_arch", "teardrop", "stadium", "hex_truss"] = param(
+        "crowned_arch",
+        label="Cutout Shape",
+        desc="Crowned Arch (45° shoulders + short flat bridge), smooth Teardrop (<= 45° flanks + rounded crest), Stadium, or stacked Hex Truss",
+    )
+    shared_wall: bool = param(
+        False,
+        label="Cutout Shared Center Wall",
+        desc="Allow cutouts through the shared inner wall between adjacent towers for visual symmetry (off by default to prevent tire pins snagging)",
     )
 
 
@@ -373,7 +396,7 @@ class LidParams:
         8.0,
         label="Engagement Depth",
         desc="Overlap depth of the outer cap skirt or inner plug inside/outside the top of the C-sleeve",
-        unit="mm", min=5.0, max=16.0, step=1.0,
+        unit="mm", min=5.0, max=16.0, step=0.1,
         when={"support.support_style": "c_sleeve", "output": ["both", "lid"]},
     )
     snap_bead: float = param(
@@ -399,7 +422,7 @@ class LidParams:
         12.0,
         label="Build-Plate Gap",
         desc="Spacing between the caddy and laid-out lid(s) on the build plate when exporting Both",
-        unit="mm", min=4.0, max=40.0, step=1.0,
+        unit="mm", min=4.0, max=40.0, step=0.1,
         when={"output": "both"},
     )
 
@@ -411,20 +434,20 @@ class BaseParams:
     base_thickness: float = param(
         5.0,
         desc="Solid floor thickness beneath the tire towers (use >= 6 mm for M4/M5 underside nut traps)",
-        unit="mm", min=3.0, max=15.0, step=0.5,
+        unit="mm", min=3.0, max=15.0, step=0.1,
     )
     rim_height: float = param(
         0.0,
         label="Extra Base Rim Height",
         desc="Raised recessed-well rim height for center-rod modes (C-sleeve rises directly from the base floor)",
-        unit="mm", min=0.0, max=16.0, step=0.5,
+        unit="mm", min=0.0, max=16.0, step=0.1,
         when={"support.support_style": ["m4_rod", "m5_rod", "printed_post"]},
     )
     base_margin: float = param(
         0.5,
         label="Contoured Base Margin",
         desc="Extra radial margin around the base beyond the sleeve + root gusset (0 = flush with gusset)",
-        unit="mm", min=0.0, max=10.0, step=0.5,
+        unit="mm", min=0.0, max=10.0, step=0.1,
         when={"gridfinity_base": None},
     )
     bottom_chamfer: float = param(
@@ -447,7 +470,7 @@ class TestFitParams:
         22.0,
         label="Test Section Height",
         desc="Shortened sleeve or spindle height for a fast fit-check print",
-        unit="mm", min=12.0, max=60.0, step=1.0,
+        unit="mm", min=12.0, max=60.0, step=0.1,
     )
 
 
@@ -462,6 +485,10 @@ class RcTireCaddyParams:
     tire: TireParams = group(TireParams)
     layout: LayoutParams = group(LayoutParams)
     support: SupportParams = group(SupportParams)
+    cutouts: CutoutsParams = group(
+        CutoutsParams,
+        when={"support.support_style": "c_sleeve"},
+    )
     lid: LidParams = group(LidParams)
     gridfinity_base: GridfinityBaseParams | None = group(
         GridfinityBaseParams,
@@ -695,16 +722,16 @@ def _compute_clear_cutout_angles(
     wall_t: float,
     opening_deg: float,
     count: int,
+    jaw_margin_deg: float = 22.0,
     allow_shared_wall: bool = False,
 ) -> tuple[list[float], float]:
     """Compute ``count`` evenly distributed cutout angles on this tower's clear arc.
 
-    Returns ``(angles_deg, max_slot_width_mm)`` so ``cutout_count`` is honored
+    Returns ``(angles_deg, max_slot_width_mm)`` so ``cutouts.count`` is honored
     even when adjacent towers share an inner wall.
     """
     r_out = r_in + wall_t
     jaw_half = opening_deg / 2.0
-    jaw_margin_deg = 22.0
     min_ang = -90.0 + jaw_half + jaw_margin_deg
     max_ang = 270.0 - jaw_half - jaw_margin_deg
     if max_ang <= min_ang:
@@ -773,10 +800,10 @@ def _compute_clear_cutout_angles(
             for j in range(k):
                 angles.append(sa + j * step)
 
-    # Preserve at least 4.2 mm of solid vertical rib between neighboring slots
-    min_rib = 4.2
+    # Preserve at least 3.0 mm of solid vertical rib between neighboring slots
+    min_rib = 3.0
     arc_pitch = math.radians(min_spacing_deg) * r_in
-    max_slot_w = max(4.0, arc_pitch - min_rib)
+    max_slot_w = max(3.0, arc_pitch - min_rib)
     return (angles, max_slot_w)
 
 
@@ -800,6 +827,7 @@ def _sketch_vertical_slot(
         # and a smoothly rounded top crest (no harsh needle point, <= 45° overhang)
         z_bot_arc = zc - hh + hw
         z_top_shoulder = zc + hh - hw
+        straight_side = max(0.0, z_top_shoulder - z_bot_arc)
         with Locations((0.0, z_bot_arc)):
             Circle(hw)
         Polygon(
@@ -811,9 +839,14 @@ def _sketch_vertical_slot(
             align=None,
         )
         # Round the top apex + both 45° shoulder transitions into a true smooth teardrop
-        top_verts = [v for v in vertices() if v.Y >= z_top_shoulder - 0.2]
-        if top_verts:
-            fillet(top_verts, radius=min(2.6, hw * 0.34))
+        apex_r = min(2.6, hw * 0.34)
+        shoulder_r = min(apex_r, straight_side * 0.45)
+        apex_verts = [v for v in vertices() if v.Y >= zc + hh - 0.2]
+        shoulder_verts = [v for v in vertices() if abs(v.Y - z_top_shoulder) < 0.2 and abs(v.X) > 0.2]
+        if apex_verts and apex_r > 0.2:
+            fillet(apex_verts, radius=apex_r)
+        if shoulder_verts and shoulder_r > 0.25:
+            fillet(shoulder_verts, radius=shoulder_r)
         return
 
     # crowned_arch: symmetric 45° chamfered shoulders transitioning to a short flat bridge
@@ -911,51 +944,35 @@ def _create_c_sleeve(
     return sleeve_bp.part
 
 
-def _cut_wall_window_on_plane(
-    cut_plane: Plane,
+def _make_single_cutout_tool(
     cut_depth: float,
-    slot_w: float,
-    avail_h: float,
-    z_bot: float,
+    eff_w: float,
+    tier_h: float,
+    r_start: float,
     shape: Literal["crowned_arch", "teardrop", "stadium", "hex_truss"],
-    rows: int = 2,
-) -> None:
-    """Subtract vertical slot tier(s) or hex-truss column along ``cut_plane``."""
-    if shape == "hex_truss":
-        rib_v = 7.0
-        n_rows = max(1, min(4, int((avail_h + rib_v) // (slot_w + 8.0 + rib_v))))
-        win_h = (avail_h - (n_rows - 1) * rib_v) / n_rows
-        peak_h = slot_w / 2.0
-        if win_h >= 2.0 * peak_h + 1.5:
-            hw = slot_w / 2.0
-            hh = win_h / 2.0
-            pts = [
-                (0.0, -hh),
-                (hw, -hh + peak_h),
-                (hw, hh - peak_h),
-                (0.0, hh),
-                (-hw, hh - peak_h),
-                (-hw, -hh + peak_h),
-            ]
-            for r_idx in range(n_rows):
-                zc = z_bot + r_idx * (win_h + rib_v) + hh
-                with BuildSketch(cut_plane) as sk:
-                    with Locations((0.0, zc)):
-                        Polygon(*pts, align=None)
-                extrude(sk.sketch, amount=cut_depth, mode=Mode.SUBTRACT)
-        return
-
-    # Split vertical slots into horizontal stiffening tiers so tall ribs stay rigid
-    mid_ring_h = 10.0
-    min_tier_h = slot_w + 8.0
-    max_fit_rows = max(1, int((avail_h + mid_ring_h) // (min_tier_h + mid_ring_h)))
-    n_tiers = max(1, min(rows, max_fit_rows))
-    tier_h = (avail_h - (n_tiers - 1) * mid_ring_h) / n_tiers
-    for t_idx in range(n_tiers):
-        zc = z_bot + t_idx * (tier_h + mid_ring_h) + tier_h / 2.0
+) -> Part:
+    """Build a single cutout cutter solid along +X centered at Z=0, starting at X=r_start."""
+    cut_plane = Plane(origin=(r_start, 0.0, 0.0), x_dir=(0.0, 1.0, 0.0), z_dir=(1.0, 0.0, 0.0))
+    with BuildPart(mode=Mode.PRIVATE) as tool_bp:
         with BuildSketch(cut_plane) as sk:
-            _sketch_vertical_slot(slot_w, tier_h, zc, shape)
-        extrude(sk.sketch, amount=cut_depth, mode=Mode.SUBTRACT)
+            if shape == "hex_truss":
+                hw = eff_w / 2.0
+                hh = tier_h / 2.0
+                peak_h = min(hw, hh - 0.4)
+                pts = [
+                    (0.0, -hh),
+                    (hw, -hh + peak_h),
+                    (hw, hh - peak_h),
+                    (0.0, hh),
+                    (-hw, hh - peak_h),
+                    (-hw, -hh + peak_h),
+                ]
+                Polygon(*pts, align=None)
+            else:
+                _sketch_vertical_slot(eff_w, tier_h, 0.0, shape)
+        extrude(sk.sketch, amount=cut_depth)
+    assert tool_bp.part is not None, "Failed to build cutout tool"
+    return tool_bp.part
 
 
 def _subtract_sleeve_cutouts(
@@ -964,13 +981,16 @@ def _subtract_sleeve_cutouts(
     base_z: float,
     params: RcTireCaddyParams,
 ) -> None:
-    """Subtract configured wall lightening cutouts from the active BuildPart."""
+    """Subtract all wall lightening cutouts in a single batched boolean operation."""
     sup = params.support
-    lid = params.lid
-    if not sup.wall_cutouts or sup.cutout_count < 1:
+    cut = params.cutouts
+    if not cut.enabled or cut.count < 1:
         return
 
     wall_t = sup.wall_thickness
+    rib_h = cut.rib_height
+    min_cell_h = 4.2
+
     # Identify adjacent tower pairs that actually share an inner wall
     shared_pairs: list[tuple[int, int]] = []
     shared_angles_per_stack: list[list[float]] = [[] for _ in stacks]
@@ -982,7 +1002,6 @@ def _subtract_sleeve_cutouts(
                 shared_pairs.append((i, j))
                 ang_12 = math.degrees(math.atan2(s2.cy - s1.cy, s2.cx - s1.cx))
                 ang_21 = math.degrees(math.atan2(s1.cy - s2.cy, s1.cx - s2.cx))
-                # Normalize into [-90, 270) to match C-arc angle range
                 if ang_12 < -90.0:
                     ang_12 += 360.0
                 if ang_21 < -90.0:
@@ -990,42 +1009,52 @@ def _subtract_sleeve_cutouts(
                 shared_angles_per_stack[i].append(ang_12)
                 shared_angles_per_stack[j].append(ang_21)
 
+    all_cutters: list[Shape] = []
+    tool_cache: dict[tuple[float, float, float, float], Part] = {}
+
+    def _get_tool(cut_depth: float, eff_w: float, tier_h: float, r_start: float) -> Part:
+        key = (round(cut_depth, 3), round(eff_w, 3), round(tier_h, 3), round(r_start, 3))
+        if key not in tool_cache:
+            tool_cache[key] = _make_single_cutout_tool(cut_depth, eff_w, tier_h, r_start, cut.shape)
+        return tool_cache[key]
+
     # 1. Cutouts along each tower's unobstructed outer/back C-arc
     for idx, (stack, sleeve_h) in enumerate(zip(stacks, sleeve_heights)):
         r_in = stack.well_od / 2.0
-        gusset = min(sup.root_gusset, sleeve_h * 0.35)
-        band_bot = max(gusset + 8.0, 14.0)
-        band_top = max(lid.skirt_depth + 6.0, 14.0)
+        band_bot = cut.bottom_margin
+        band_top = cut.top_margin
         avail_h = sleeve_h - band_bot - band_top
-        if avail_h < 18.0:
+        if avail_h < 10.0:
             continue
 
+        max_fit_rows = max(1, int((avail_h + rib_h) // (min_cell_h + rib_h)))
+        n_tiers = max(1, min(cut.rows, max_fit_rows))
+        tier_h = (avail_h - (n_tiers - 1) * rib_h) / n_tiers
+        est_w = min(cut.width, max(3.0, tier_h - 1.0))
+        jaw_margin_deg = math.degrees((cut.edge_margin + est_w / 2.0) / r_in)
+
         shared_angs = shared_angles_per_stack[idx]
-        if sup.cutout_shared_wall and shared_angs:
-            # Anchor uniform spacing directly on the shared-wall angle(s) so the gap
-            # next to the shared wall matches the exact pitch of every other cutout!
+        if cut.shared_wall and shared_angs:
             jaw_half = sup.opening_angle / 2.0
-            min_ang = -90.0 + jaw_half + 22.0
-            max_ang = 270.0 - jaw_half - 22.0
-            # Clamp C-arc endpoints to any shared wall on the right (~0°) or left (~180°)
+            min_ang = -90.0 + jaw_half + jaw_margin_deg
+            max_ang = 270.0 - jaw_half - jaw_margin_deg
             right_shared = [a for a in shared_angs if a < 90.0]
             left_shared = [a for a in shared_angs if a >= 90.0]
             a_start = max(right_shared) if right_shared else min_ang
             a_end = min(left_shared) if left_shared else max_ang
 
-            if sup.cutout_count == 1 or a_end <= a_start + 1.0:
+            if cut.count == 1 or a_end <= a_start + 1.0:
                 clear_angles = []
-                max_slot_w = sup.cutout_width
+                max_slot_w = cut.width
             else:
-                step = (a_end - a_start) / (sup.cutout_count - 1)
-                all_pts = [a_start + k * step for k in range(sup.cutout_count)]
-                # Exclude the shared-wall endpoint(s) themselves (cut cleanly below)
+                step = (a_end - a_start) / (cut.count - 1)
+                all_pts = [a_start + k * step for k in range(cut.count)]
                 clear_angles = [
                     a for a in all_pts
                     if all(abs(a - sa) > 1.0 for sa in shared_angs)
                 ]
                 arc_pitch = math.radians(step) * r_in
-                max_slot_w = max(4.0, arc_pitch - 4.2)
+                max_slot_w = max(3.0, arc_pitch - 3.0)
         else:
             clear_angles, max_slot_w = _compute_clear_cutout_angles(
                 stack,
@@ -1033,29 +1062,24 @@ def _subtract_sleeve_cutouts(
                 r_in,
                 wall_t,
                 sup.opening_angle,
-                sup.cutout_count,
+                cut.count,
+                jaw_margin_deg=jaw_margin_deg,
                 allow_shared_wall=False,
             )
 
-        slot_w = min(sup.cutout_width, max_slot_w, avail_h - 4.0)
-        if not clear_angles or slot_w < 4.0:
+        eff_w = min(cut.width, max_slot_w, tier_h - 1.0)
+        if not clear_angles or eff_w < 3.0:
             continue
 
-        cut_depth = wall_t + 3.0
+        tool = _get_tool(wall_t + 3.0, eff_w, tier_h, r_in - 1.5)
+        z_bot = base_z + band_bot
         for theta in clear_angles:
-            rad = math.radians(theta)
-            c, s_ang = math.cos(rad), math.sin(rad)
-            cut_plane = Plane(
-                origin=(stack.cx + (r_in - 1.5) * c, stack.cy + (r_in - 1.5) * s_ang, 0.0),
-                x_dir=(-s_ang, c, 0.0),
-                z_dir=(c, s_ang, 0.0),
-            )
-            _cut_wall_window_on_plane(
-                cut_plane, cut_depth, slot_w, avail_h, base_z + band_bot, sup.cutout_shape, sup.cutout_rows,
-            )
+            for t_idx in range(n_tiers):
+                zc = z_bot + t_idx * (tier_h + rib_h) + tier_h / 2.0
+                all_cutters.append(Pos(stack.cx, stack.cy, zc) * Rot(0.0, 0.0, theta) * tool)
 
-    # 2. Single clean perpendicular cutout dead-center through each shared inner wall
-    if sup.cutout_shared_wall:
+    # 2. Single clean perpendicular cutout column dead-center through each shared inner wall
+    if cut.shared_wall:
         for i, j in shared_pairs:
             s1, s2 = stacks[i], stacks[j]
             dx = s2.cx - s1.cx
@@ -1063,34 +1087,33 @@ def _subtract_sleeve_cutouts(
             dist = math.hypot(dx, dy)
             if dist < 1e-3:
                 continue
-            ux, uy = dx / dist, dy / dist
+            ang_deg = math.degrees(math.atan2(dy, dx))
             r1_in = s1.well_od / 2.0
             r2_in = s2.well_od / 2.0
             shared_t = max(wall_t, dist - r1_in - r2_in)
             min_h = min(sleeve_heights[i], sleeve_heights[j])
-            gusset = min(sup.root_gusset, min_h * 0.35)
-            band_bot = max(gusset + 8.0, 14.0)
-            band_top = max(lid.skirt_depth + 6.0, 14.0)
+            band_bot = cut.bottom_margin
+            band_top = cut.top_margin
             avail_h = min_h - band_bot - band_top
-            if avail_h < 18.0:
+            if avail_h < 10.0:
                 continue
 
-            # Width bounded by the chord of the shared overlap zone so it stays cleanly inside the wall
+            max_fit_rows = max(1, int((avail_h + rib_h) // (min_cell_h + rib_h)))
+            n_tiers = max(1, min(cut.rows, max_fit_rows))
+            tier_h = (avail_h - (n_tiers - 1) * rib_h) / n_tiers
             min_r = min(r1_in, r2_in)
-            slot_w = min(sup.cutout_width, min_r * 0.48, avail_h - 4.0)
-            if slot_w < 4.0:
+            eff_w = min(cut.width, min_r * 0.48, tier_h - 1.0)
+            if eff_w < 3.0:
                 continue
 
-            # Start 3 mm inside bore 1 and cut straight across perpendicular to the shared wall
-            start_d = r1_in - 3.0
-            cut_plane = Plane(
-                origin=(s1.cx + ux * start_d, s1.cy + uy * start_d, 0.0),
-                x_dir=(-uy, ux, 0.0),
-                z_dir=(ux, uy, 0.0),
-            )
-            _cut_wall_window_on_plane(
-                cut_plane, shared_t + 6.0, slot_w, avail_h, base_z + band_bot, sup.cutout_shape, sup.cutout_rows,
-            )
+            tool = _get_tool(shared_t + 6.0, eff_w, tier_h, r1_in - 3.0)
+            z_bot = base_z + band_bot
+            for t_idx in range(n_tiers):
+                zc = z_bot + t_idx * (tier_h + rib_h) + tier_h / 2.0
+                all_cutters.append(Pos(s1.cx, s1.cy, zc) * Rot(0.0, 0.0, ang_deg) * tool)
+
+    if all_cutters:
+        add(Compound(children=all_cutters), mode=Mode.SUBTRACT)
 
 
 def _create_outer_cap_lid(

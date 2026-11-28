@@ -12,6 +12,14 @@
         "base": {
           "base_thickness": 4
         },
+        "cutouts": {
+          "count": 24,
+          "edge_margin": 6,
+          "rib_height": 3,
+          "rows": 12,
+          "shape": "teardrop",
+          "top_margin": 8
+        },
         "layout": {
           "sets": 1
         },
@@ -20,8 +28,8 @@
           "skirt_depth": 7
         },
         "support": {
-          "cutout_count": 8,
-          "cutout_width": 14,
+          "opening_angle": 90,
+          "root_gusset": 3.2,
           "wall_thickness": 3.2
         }
       }
