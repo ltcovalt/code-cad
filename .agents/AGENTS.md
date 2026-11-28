@@ -23,6 +23,7 @@ When building CAD models in this repository:
          - Always format `param(...)` and `param_list(...)` calls across multiple lines with the bare default/factory on its own line, `label`/`desc`/`item_label` below, and `unit`/`min`/`max`/`step`/`when` grouped underneath for consistent visual scanning.
          - Do **not** rely on `#` comments for UI descriptions—Studio reads strictly from `Field.metadata` (plus runtime nested class `"""docstrings"""`), leaving `#` comments purely for developer notes.
          - Specify `unit` (`"mm"`, `"in"`, `"°"`, `"U"`, etc.) instead of repeating units inside `desc`, and specify `label` only when the humanized field name needs improvement (e.g. `diameter_in` → `label="Diameter Override", unit="in"`).
+         - Use `step=0.1` for `unit="mm"` parameters by default (allowing finer steps like `0.05` for tight fit/snap clearances), unless there is a specific mechanical reason to restrict granularity.
          - Use `when={"<field_or_path>": <value_or_list>}` for mode-dependent/conditional parameters (bare keys resolve from the current group; dotted paths like `"core.shape"` resolve from root params; also supported on `group(...)`).
          - Use `Optional[T] = param(None, ...)` (or PEP 604 `T | None`) for auto-computed parameters (rendered as `Auto` in Studio).
          - Import `group, param` (and `param_list` / `default_preset` as needed) with the upward-search `utils` fallback so standalone scripts run directly via `python models/<name>/<name>.py` or `:!python %` without requiring package installation.
