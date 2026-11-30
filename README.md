@@ -81,6 +81,7 @@ cad/
 | **[RC Tire Caddy](models/rc_tire_caddy/)** | Vertical stacking C-sleeve caddy for 1/10 RC buggy & stadium truck tires (2WD/4WD carpet, dirt, custom) with 45° base root gussets, joined tower bridges, support-free hex-truss cutouts, matching press-fit retention lids, flat or Gridfinity base, and test-fit mode. | STL, STEP |
 | **[Shaft End Cap](models/shaft_end_cap/)** | Press-fit end caps for cylindrical rods and shelving shafts with dome/flat/chamfer styles, internal lead-in chamfer, and optional grip flutes. | STL, STEP |
 | **[Spacer](models/spacer/)** | Straight, L-corner, T-shape, and cross spacers for drawers and enclosures with configurable notches, pockets, pass-through cutouts, and rounded/chamfered edges. | STL, STEP |
+| **[Sterilite Gasket Latch](models/sterilite_gasket_latch/)** | Replacement hinged latch for Sterilite Gasket Box containers with snap-in or dowel pivot pins, tunable clamp reach, undercut catch hook, thumb tab, and flat-back easy-print mode (WIP, unverified dimensions). | STL, STEP |
 
 ---
 

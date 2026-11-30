@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "default": {
+    "verification": {
+      "status": "unverified",
+      "note": "Dimensions estimated from community latch designs; measure an original latch before printing"
+    }
+  },
+  "presets": {
+    "flat_back_easy_print": {
+      "label": "Flat Back (Easy Print)",
+      "description": "Barrel and pins trimmed flush with the back face so it prints flat without supports",
+      "params": {
+        "tab": {
+          "flare_angle": 0
+        },
+        "printing": {
+          "flat_back": true
+        }
+      }
+    },
+    "dowel_pin": {
+      "label": "Dowel Pin (3 mm)",
+      "description": "Through-hole hinge for a separate 3 mm dowel or cut nail instead of printed pins",
+      "params": {
+        "pins": {
+          "style": "hole",
+          "diameter": 3.0,
+          "fit_clearance": 0.2
+        }
+      }
+    }
+  }
+}
