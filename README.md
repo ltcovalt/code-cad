@@ -47,9 +47,6 @@ cad/
 ├── .gitignore
 ├── README.md                   # Repository overview (this file)
 ├── exports/                    # Gitignored output directory for local STL/STEP/3MF exports
-├── components/                 # Reusable parametric 3D geometry components
-│   ├── gridfinity_base/        # 42 mm Gridfinity base feet with optional magnet pockets
-│   └── pull_tab/               # Flared lid pull tab with gusset, grip ribs, and hanging hole
 ├── utils/                      # Core zero-dependency helpers (params.py, runner.py)
 ├── models/                     # 3D printable model scripts
 │   ├── container_lid/          # Snap-fit lids for round and rectangular food containers (WIP)
@@ -73,6 +70,8 @@ cad/
 ---
 
 ## Workflow & Tips
+
+- **Shared Components**: Reusable components (`gridfinity_base`, `pull_tab`) are not duplicated here. Models import them from the sibling `slidercad-models` checkout (expected at `../slidercad-models`).
 
 - **Interactive Viewer**: Scripts call `show()` using `ocp_viewer` (with fallback to `ocp_vscode`). Run `python -m ocp_viewer` (or open the VS Code panel) before executing scripts.
 - **Multi-Material Slicing**: For multi-color flush inlays, multi-body `.step` files can be imported directly into Bambu Studio, OrcaSlicer, or PrusaSlicer as a unified multi-part object with 1-click filament slot assignment.

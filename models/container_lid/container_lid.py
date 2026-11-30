@@ -40,6 +40,10 @@ except ImportError:
         if (_p / "utils").is_dir():
             sys.path.insert(0, str(_p))
             break
+    # Shared components live in the sibling slidercad-models library (single source of truth)
+    _lib = _p.parent / "slidercad-models"
+    if _lib.is_dir():
+        sys.path.append(str(_lib))
     from components.pull_tab import (
         PullTabParams,
         create_pull_tab,
