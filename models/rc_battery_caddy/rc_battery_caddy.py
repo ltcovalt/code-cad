@@ -34,7 +34,7 @@ from typing import Literal, Optional
 from build123d import *
 
 try:
-    from components.gridfinity_base import (
+    from slidercad_models.components.gridfinity_base import (
         GRIDFINITY_CLEARANCE,
         GRIDFINITY_CORNER_RADIUS,
         GRIDFINITY_FOOT_HEIGHT,
@@ -51,11 +51,10 @@ except ImportError:
         if (_p / "utils").is_dir():
             sys.path.insert(0, str(_p))
             break
-    # Shared components live in the sibling slidercad-models library (single source of truth)
-    _lib = _p.parent / "slidercad-models"
-    if _lib.is_dir():
-        sys.path.append(str(_lib))
-    from components.gridfinity_base import (
+    from utils.params import default_preset, group, param, register_libraries
+
+    register_libraries(__file__)
+    from slidercad_models.components.gridfinity_base import (
         GRIDFINITY_CLEARANCE,
         GRIDFINITY_CORNER_RADIUS,
         GRIDFINITY_FOOT_HEIGHT,
@@ -64,7 +63,6 @@ except ImportError:
         compute_gridfinity_footprint,
         create_gridfinity_base,
     )
-    from utils.params import default_preset, group, param
 
 MODEL_NAME: str = "RC LiPo Battery Caddy"
 
@@ -636,8 +634,8 @@ def _build_pinwheel_pull_loop(
                 chamfer(hole_rim_edges, length=hole_chamfer)
 
     with BuildPart(mode=Mode.PRIVATE) as combined_bp:
-        add(stem_bp.part)
-        add(ring_bp.part.rotate(Axis.Z, 45.0))
+        insert(stem_bp.part)
+        insert(ring_bp.part.rotate(Axis.Z, 45.0))
 
     return combined_bp.part
 
@@ -856,7 +854,7 @@ def create_rc_battery_caddy(params: RcBatteryCaddyParams) -> Part:
         # 3. Standard Gridfinity 3-stage feet fused underneath
         if use_gridfinity and gf is not None:
             feet = create_gridfinity_base(gf, grid_x=gx, grid_y=gy)
-            add(feet)
+            insert(feet)
 
         # 4. Battery pockets (and optional pinwheel center cubby)
         battery_pockets = [pk for pk in pockets if not pk.is_center_cubby]
@@ -897,7 +895,7 @@ def create_rc_battery_caddy(params: RcBatteryCaddyParams) -> Part:
             for pk in pockets:
                 key = (round(pk.sx, 4), round(pk.sy, 4))
                 with Locations((pk.cx, pk.cy)):
-                    add(lead_in_tools[key], mode=Mode.SUBTRACT)
+                    insert(lead_in_tools[key], mode=Mode.SUBTRACT)
 
         # 6. Floor push-out / drainage / cooling cutouts (flat base only; keep center cubby floor solid)
         if cut.enabled and cut.floor_holes and not open_bottom and not use_gridfinity:
@@ -992,7 +990,7 @@ def create_rc_battery_caddy(params: RcBatteryCaddyParams) -> Part:
                 loop_height=params.layout.pull_loop_height,
             )
             if pull_loop is not None:
-                add(pull_loop)
+                insert(pull_loop)
 
     return caddy.part
 

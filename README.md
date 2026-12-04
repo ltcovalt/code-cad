@@ -73,7 +73,7 @@ cad/
 
 ## Workflow & Tips
 
-- **Shared Components**: Reusable components (`gridfinity_base`, `pull_tab`) are not duplicated here. Models import them from the sibling `slidercad-models` checkout (expected at `../slidercad-models`).
+- **Shared Components**: Reusable components (`gridfinity_base`, `pull_tab`) are not duplicated here. Models import them from the `slidercad_models` library via `library.json` (`from slidercad_models.components...`) — both inside SliderCAD and standalone via `register_libraries(__file__)`.
 
 - **Interactive Viewer**: Scripts call `show()` using `ocp_viewer` (with fallback to `ocp_vscode`). Run `python -m ocp_viewer` (or open the VS Code panel) before executing scripts.
 - **Multi-Material Slicing**: For multi-color flush inlays, multi-body `.step` files can be imported directly into Bambu Studio, OrcaSlicer, or PrusaSlicer as a unified multi-part object with 1-click filament slot assignment.

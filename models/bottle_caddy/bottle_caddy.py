@@ -26,7 +26,7 @@ from typing import Literal
 from build123d import *
 
 try:
-    from components.gridfinity_base import (
+    from slidercad_models.components.gridfinity_base import (
         GRIDFINITY_CORNER_RADIUS,
         GRIDFINITY_FOOT_HEIGHT,
         GridfinityBaseParams,
@@ -41,18 +41,16 @@ except ImportError:
         if (_p / "utils").is_dir():
             sys.path.insert(0, str(_p))
             break
-    # Shared components live in the sibling slidercad-models library (single source of truth)
-    _lib = _p.parent / "slidercad-models"
-    if _lib.is_dir():
-        sys.path.append(str(_lib))
-    from components.gridfinity_base import (
+    from utils.params import default_preset, group, param, register_libraries
+
+    register_libraries(__file__)
+    from slidercad_models.components.gridfinity_base import (
         GRIDFINITY_CORNER_RADIUS,
         GRIDFINITY_FOOT_HEIGHT,
         GridfinityBaseParams,
         compute_gridfinity_footprint,
         create_gridfinity_base,
     )
-    from utils.params import default_preset, group, param
 
 MODEL_NAME: str = "Bottle Caddy"
 
@@ -379,7 +377,7 @@ def create_bottle_caddy(params: BottleCaddyParams) -> Part:
         # 1. Optional Gridfinity base feet (z = 0 -> 4.75 mm)
         if use_gf:
             assert gf is not None
-            add(create_gridfinity_base(gf, grid_x=gx, grid_y=gy))
+            insert(create_gridfinity_base(gf, grid_x=gx, grid_y=gy))
 
         # 2. Main caddy body blank (z = base_z -> top_z)
         with BuildSketch(Plane.XY.offset(base_z)):

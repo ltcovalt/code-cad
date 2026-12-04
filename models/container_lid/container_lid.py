@@ -27,7 +27,7 @@ from typing import Literal, Optional
 from build123d import *
 
 try:
-    from components.pull_tab import (
+    from slidercad_models.components.pull_tab import (
         PullTabParams,
         create_pull_tab,
         pull_tab_angular_clearance,
@@ -40,16 +40,14 @@ except ImportError:
         if (_p / "utils").is_dir():
             sys.path.insert(0, str(_p))
             break
-    # Shared components live in the sibling slidercad-models library (single source of truth)
-    _lib = _p.parent / "slidercad-models"
-    if _lib.is_dir():
-        sys.path.append(str(_lib))
-    from components.pull_tab import (
+    from utils.params import group, param, register_libraries
+
+    register_libraries(__file__)
+    from slidercad_models.components.pull_tab import (
         PullTabParams,
         create_pull_tab,
         pull_tab_angular_clearance,
     )
-    from utils.params import group, param
 
 # ==============================================================================
 # Standardized Export Configuration
@@ -416,7 +414,7 @@ def build_round_lid(p: ContainerLidParams) -> Solid:
                 else:
                     round_trim_radius = r_inner + st.skirt_wall_thickness * 0.5
 
-            add(
+            insert(
                 create_pull_tab(
                     tab,
                     x_attach=r_outer,
@@ -664,7 +662,7 @@ def build_rectangular_lid(p: ContainerLidParams) -> Solid:
                     trim_solid=rect_trim_solid,
                     print_orientation=False,
                 )
-            add(tab_part, mode=Mode.ADD)
+            insert(tab_part, mode=Mode.ADD)
 
         if flex.enabled:
             slot_h = st.skirt_height - 1.5

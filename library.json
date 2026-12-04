@@ -1,0 +1,9 @@
+{
+  "id": "code_cad",
+  "requires": [
+    {
+      "id": "slidercad_models",
+      "source": "github.com/slidercad/models"
+    }
+  ]
+}

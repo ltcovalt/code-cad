@@ -49,7 +49,7 @@ from typing import Literal, Optional
 from build123d import *
 
 try:
-    from components.gridfinity_base import (
+    from slidercad_models.components.gridfinity_base import (
         GRIDFINITY_CORNER_RADIUS,
         GRIDFINITY_FOOT_HEIGHT,
         GridfinityBaseParams,
@@ -64,18 +64,16 @@ except ImportError:
         if (_p / "utils").is_dir():
             sys.path.insert(0, str(_p))
             break
-    # Shared components live in the sibling slidercad-models library (single source of truth)
-    _lib = _p.parent / "slidercad-models"
-    if _lib.is_dir():
-        sys.path.append(str(_lib))
-    from components.gridfinity_base import (
+    from utils.params import default_preset, group, param, register_libraries
+
+    register_libraries(__file__)
+    from slidercad_models.components.gridfinity_base import (
         GRIDFINITY_CORNER_RADIUS,
         GRIDFINITY_FOOT_HEIGHT,
         GridfinityBaseParams,
         compute_gridfinity_footprint,
         create_gridfinity_base,
     )
-    from utils.params import default_preset, group, param
 
 MODEL_NAME: str = "RC Tire Caddy"
 
@@ -902,7 +900,7 @@ def _create_c_sleeve(
                 with BuildSketch(Plane.XY.offset(base_z + gusset)):
                     _sketch_c_annulus(r_in + 0.2, r_out, opening_deg, min(tip_r, 1.2))
                 loft(ruled=True)
-            add(gusset_bp.part)
+            insert(gusset_bp.part)
 
         # 3. 45° internal top lead-in chamfer for smooth tire drops and lid entry
         lead_in = min(1.5, wall_t * 0.42, sleeve_h * 0.15)
@@ -914,7 +912,7 @@ def _create_c_sleeve(
                 with BuildSketch(Plane.XY.offset(top_z + overshoot)):
                     Circle(r_in + lead_in + overshoot)
                 loft()
-            add(bevel_bp.part, mode=Mode.SUBTRACT)
+            insert(bevel_bp.part, mode=Mode.SUBTRACT)
 
         # 4. 45° snap-retention bead (external ridge for outer_cap, internal groove for inner_plug)
         bead = lid.snap_bead if lid.output != "caddy" else 0.0
@@ -930,7 +928,7 @@ def _create_c_sleeve(
                     with BuildSketch(Plane.XY.offset(z_peak + bead)):
                         _sketch_c_annulus(r_in + 0.3, r_out, opening_deg, min(tip_r, 1.2))
                     loft(ruled=True)
-                add(bead_bp.part)
+                insert(bead_bp.part)
             else:
                 # Internal 45° snap groove for inner-plug lid fingers
                 g_depth = min(bead * 0.75, wall_t * 0.28)
@@ -942,7 +940,7 @@ def _create_c_sleeve(
                     with BuildSketch(Plane.XY.offset(z_peak + g_depth)):
                         Circle(r_in - 0.2)
                     loft(ruled=True)
-                add(groove_bp.part, mode=Mode.SUBTRACT)
+                insert(groove_bp.part, mode=Mode.SUBTRACT)
 
     assert sleeve_bp.part is not None, "Failed to generate C-sleeve"
     return sleeve_bp.part
@@ -1117,7 +1115,7 @@ def _subtract_sleeve_cutouts(
                 all_cutters.append(Pos(s1.cx, s1.cy, zc) * Rot(0.0, 0.0, ang_deg) * tool)
 
     if all_cutters:
-        add(Compound(children=all_cutters), mode=Mode.SUBTRACT)
+        insert(Compound(children=all_cutters), mode=Mode.SUBTRACT)
 
 
 def _create_outer_cap_lid(
@@ -1165,7 +1163,7 @@ def _create_outer_cap_lid(
                 with BuildSketch(Plane.XY.offset(z_groove + bead + 0.1)):
                     _sketch_contoured_footprint(stacks, inner_extra - 0.2, waist_fillet=4.0)
                 loft(ruled=True)
-            add(groove_bp.part, mode=Mode.SUBTRACT)
+            insert(groove_bp.part, mode=Mode.SUBTRACT)
 
         # 4. 45° internal lead-in chamfer around the skirt mouth for effortless snap-on entry
         lead_in = min(1.5, skirt_wall * 0.45, skirt_h * 0.3)
@@ -1177,7 +1175,7 @@ def _create_outer_cap_lid(
                 with BuildSketch(Plane.XY.offset(top_z + overshoot)):
                     _sketch_contoured_footprint(stacks, inner_extra + lead_in + overshoot, waist_fillet=4.0)
                 loft()
-            add(lead_bp.part, mode=Mode.SUBTRACT)
+            insert(lead_bp.part, mode=Mode.SUBTRACT)
 
         # 5. Short 4 mm inner anti-warp alignment ring per tower (sandwiches C-sleeve into snap bead)
         if lid.inner_align_lip:
@@ -1205,7 +1203,7 @@ def _create_outer_cap_lid(
                             Circle(r_align_out + 2.0)
                             Circle(r_align_out - a_lead - 0.2, mode=Mode.SUBTRACT)
                     loft()
-                add(a_bevel.part, mode=Mode.SUBTRACT)
+                insert(a_bevel.part, mode=Mode.SUBTRACT)
 
         # 6. Optional vertical flexure slots around outer skirt for rigid-filament snap compliance
         if bead > 0.05 and lid.flexure_slots:
@@ -1288,7 +1286,7 @@ def _create_inner_plug_lid_for_well(
                     Circle(plug_r_out)
                     Circle(plug_r_in, mode=Mode.SUBTRACT)
                 loft(ruled=True)
-            add(bump_bp.part)
+            insert(bump_bp.part)
 
         lead_in = min(1.4, plug_wall * 0.55, plug_h * 0.3)
         if lead_in > 0.15:
@@ -1301,7 +1299,7 @@ def _create_inner_plug_lid_for_well(
                     Circle(plug_r_out + 2.0)
                     Circle(plug_r_out - lead_in - overshoot, mode=Mode.SUBTRACT)
                 loft()
-            add(plug_bevel.part, mode=Mode.SUBTRACT)
+            insert(plug_bevel.part, mode=Mode.SUBTRACT)
 
         slot_w = 1.8
         slot_h = max(3.0, plug_h - 1.2)
@@ -1427,7 +1425,7 @@ def _build_caddy_body(
     with BuildPart() as caddy:
         # 1. Optional Gridfinity modular base feet (z = 0 -> 4.75 mm)
         if use_gridfinity and gf is not None:
-            add(create_gridfinity_base(gf, grid_x=gx, grid_y=gy))
+            insert(create_gridfinity_base(gf, grid_x=gx, grid_y=gy))
 
         # 2. Main base slab: Gridfinity rectangle OR form-fitting contoured circles
         with BuildSketch(Plane.XY.offset(base_z)):
@@ -1467,7 +1465,7 @@ def _build_caddy_body(
                             with Locations((s.cx, s.cy)):
                                 Circle(well_r + lead_in + overshoot)
                         loft()
-                    add(well_bevel.part, mode=Mode.SUBTRACT)
+                    insert(well_bevel.part, mode=Mode.SUBTRACT)
 
         # 5. Optional 12 mm wheel-hex centering bosses at each stack floor
         hex_top_z = floor_top_z
@@ -1485,7 +1483,7 @@ def _build_caddy_body(
                         top_e = hex_bp.faces().sort_by(Axis.Z)[-1].edges()
                         if top_e:
                             chamfer(top_e, length=hex_chamfer)
-                add(hex_bp.part)
+                insert(hex_bp.part)
 
         # 6. Tire support structure: C-sleeve, printed post, or M4/M5 threaded rod
         if is_sleeve:
@@ -1503,7 +1501,7 @@ def _build_caddy_body(
                     lid=lid,
                     use_inner_plug=use_inner_plug,
                 )
-                add(Pos(s.cx, s.cy, 0.0) * sleeve_solid)
+                insert(Pos(s.cx, s.cy, 0.0) * sleeve_solid)
 
             if len(stacks) > 1:
                 for s in stacks:
@@ -1523,7 +1521,7 @@ def _build_caddy_body(
                     clip_hole=sup.clip_hole,
                     clip_hole_d=sup.clip_hole_diameter,
                 )
-                add(Pos(s.cx, s.cy, 0.0) * post_solid)
+                insert(Pos(s.cx, s.cy, 0.0) * post_solid)
         else:
             rod_d, nut_af, nut_depth = ROD_SPECS[sup.support_style]
             hole_r = (rod_d + sup.rod_clearance) / 2.0
