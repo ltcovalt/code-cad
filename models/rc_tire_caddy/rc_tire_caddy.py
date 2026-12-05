@@ -183,7 +183,7 @@ class LayoutParams:
         desc="Per Set stacks 2 rears + 2 fronts per tower; By Axle creates snug-fit dedicated front and rear towers",
     )
     sets: int = param(
-        2,
+        1,
         label="Number of Tire Sets",
         desc="Full sets of 4 tires (2 fronts + 2 rears per set; 2 sets = 8 tires total)",
         min=1, max=6, step=1,
@@ -227,14 +227,14 @@ class SupportParams:
     )
     # --- C-sleeve parameters ---
     opening_angle: float = param(
-        95.0,
+        90.0,
         label="Front Opening Angle",
         desc="Front C-opening angle (95° gives a ~64 mm chord on an 86.5 mm sleeve, retaining even slim 2WD fronts)",
         unit="°", min=60.0, max=160.0, step=5.0,
         when={"support_style": "c_sleeve"},
     )
     wall_thickness: float = param(
-        3.6,
+        3.2,
         label="Sleeve Wall Thickness",
         desc="Radial thickness of the C-sleeve walls",
         unit="mm", min=2.2, max=8.0, step=0.1,
@@ -248,7 +248,7 @@ class SupportParams:
         when={"support_style": "c_sleeve"},
     )
     root_gusset: float = param(
-        3.5,
+        3.2,
         label="Base Root Chamfer",
         desc="45° external reinforcement ramp where the C-sleeve meets the base plate (0 = none)",
         unit="mm", min=0.0, max=8.0, step=0.1,
@@ -312,31 +312,33 @@ class CutoutsParams:
         desc="Cut print-friendly windows in the C-sleeve walls to save filament while keeping solid rim and base bands",
     )
     count: int = param(
-        3,
+        16,
         label="Columns per Tower",
         desc="Number of cutout columns distributed evenly across each tower's clear outer/back arc",
         min=1, max=24, step=1,
+        when={"shape": ["crowned_arch", "teardrop", "stadium", "hex_truss"]},
     )
     rows: int = param(
-        2,
+        6,
         label="Vertical Tiers",
         desc="Vertical tiers of cutouts separated by solid horizontal stiffening rings",
         min=1, max=16, step=1,
+        when={"shape": ["crowned_arch", "teardrop", "stadium", "hex_truss"]},
     )
     width: float = param(
         16.0,
         label="Cutout Width",
-        desc="Target width of each cutout column (auto-clamped to preserve solid vertical ribs and tier height)",
+        desc="Target width of each cutout (auto-clamped to preserve solid ribs). Honeycomb: hex width, which sets the number of columns and tiers; with a cut shared wall the width is adjusted slightly (or capped) to fit the arc beside it",
         unit="mm", min=3.0, max=28.0, step=0.1,
     )
     rib_height: float = param(
-        6.0,
+        3.2,
         label="Tier Rib Height",
-        desc="Height of each solid horizontal stiffening ring between cutout tiers",
-        unit="mm", min=2.5, max=20.0, step=0.1,
+        desc="Height of each solid horizontal stiffening ring between cutout tiers (Honeycomb: web thickness between hexes)",
+        unit="mm", min=1.2, max=20.0, step=0.1,
     )
     top_margin: float = param(
-        10.0,
+        8.0,
         label="Top Margin",
         desc="Solid rim band kept above the top cutout tier (keep >= lid engagement depth for snap-lid grip)",
         unit="mm", min=2.0, max=30.0, step=0.1,
@@ -348,15 +350,15 @@ class CutoutsParams:
         unit="mm", min=2.0, max=30.0, step=0.1,
     )
     edge_margin: float = param(
-        8.0,
+        6.0,
         label="Opening Edge Margin",
         desc="Solid edge width kept between the front C-opening jaw tips and the outermost cutouts",
         unit="mm", min=2.5, max=35.0, step=0.1,
     )
-    shape: Literal["crowned_arch", "teardrop", "stadium", "hex_truss"] = param(
-        "crowned_arch",
+    shape: Literal["crowned_arch", "teardrop", "stadium", "hex_truss", "honeycomb"] = param(
+        "hex_truss",
         label="Cutout Shape",
-        desc="Crowned Arch (45° shoulders + short flat bridge), smooth Teardrop (<= 45° flanks + rounded crest), Stadium, or stacked Hex Truss",
+        desc="Crowned Arch (45° shoulders + short flat bridge), smooth Teardrop (<= 45° flanks + rounded crest), Stadium, stacked Hex Truss, or Honeycomb (hexes in offset rows with uniform diagonal webs)",
     )
     shared_wall: bool = param(
         False,
@@ -395,7 +397,7 @@ class LidParams:
         when={"support.support_style": "c_sleeve", "output": ["both", "lid"]},
     )
     skirt_depth: float = param(
-        8.0,
+        7.0,
         label="Engagement Depth",
         desc="Overlap depth of the outer cap skirt or inner plug inside/outside the top of the C-sleeve",
         unit="mm", min=5.0, max=16.0, step=0.1,
@@ -415,7 +417,7 @@ class LidParams:
         when={"support.support_style": "c_sleeve", "output": ["both", "lid"], "style": "outer_cap"},
     )
     flexure_slots: bool = param(
-        True,
+        False,
         label="Skirt Flexure Slots",
         desc="Add vertical relief slots around the outer cap skirt so rigid filaments snap smoothly over the rim bead",
         when={"support.support_style": "c_sleeve", "output": ["both", "lid"], "style": "outer_cap"},
@@ -434,7 +436,7 @@ class BaseParams:
     """Base plate thickness, contoured skirt margin, and bottom bevel."""
 
     base_thickness: float = param(
-        5.0,
+        4.0,
         desc="Solid floor thickness beneath the tire towers (use >= 6 mm for M4/M5 underside nut traps)",
         unit="mm", min=3.0, max=15.0, step=0.1,
     )
@@ -477,8 +479,8 @@ class TestFitParams:
 
 
 @default_preset(
-    "1/10 2WD Carpet Buggy — 2 Sets C-Sleeve + Lid (8 Tires)",
-    desc="Form-fitting twin C-sleeve caddy with shared inner wall, 45° base root gussets, print-friendly vertical slots, and a unified slip-over outer cap lid",
+    "Single Tower + Lid - 1/10 2WD Carpet - 1 Set (4 Tires)",
+    desc="Compact single-tower C-sleeve caddy with matching press-fit lid holding 1 complete set of 1/10th scale 2WD carpet tires (2 rears + 2 fronts)",
 )
 @dataclass
 class RcTireCaddyParams:
@@ -951,13 +953,13 @@ def _make_single_cutout_tool(
     eff_w: float,
     tier_h: float,
     r_start: float,
-    shape: Literal["crowned_arch", "teardrop", "stadium", "hex_truss"],
+    shape: Literal["crowned_arch", "teardrop", "stadium", "hex_truss", "honeycomb"],
 ) -> Part:
     """Build a single cutout cutter solid along +X centered at Z=0, starting at X=r_start."""
     cut_plane = Plane(origin=(r_start, 0.0, 0.0), x_dir=(0.0, 1.0, 0.0), z_dir=(1.0, 0.0, 0.0))
     with BuildPart(mode=Mode.PRIVATE) as tool_bp:
         with BuildSketch(cut_plane) as sk:
-            if shape == "hex_truss":
+            if shape in ("hex_truss", "honeycomb"):
                 hw = eff_w / 2.0
                 hh = tier_h / 2.0
                 peak_h = min(hw, hh - 0.4)
@@ -986,7 +988,7 @@ def _subtract_sleeve_cutouts(
     """Subtract all wall lightening cutouts in a single batched boolean operation."""
     sup = params.support
     cut = params.cutouts
-    if not cut.enabled or cut.count < 1:
+    if not cut.enabled:
         return
 
     wall_t = sup.wall_thickness
@@ -1011,6 +1013,102 @@ def _subtract_sleeve_cutouts(
                 shared_angles_per_stack[i].append(ang_12)
                 shared_angles_per_stack[j].append(ang_21)
 
+    honeycomb = cut.shape == "honeycomb"
+    jaw_half = sup.opening_angle / 2.0
+
+    def _tiers(sleeve_h: float, pitch: float) -> Optional[tuple[int, float, float, float]]:
+        """Return (n_tiers, tier_h, z_step, max_w) for one wall, or None if too short."""
+        avail_h = sleeve_h - cut.bottom_margin - cut.top_margin
+        if avail_h < 10.0:
+            return None
+        if not honeycomb:
+            max_fit_rows = max(1, int((avail_h + rib_h) // (min_cell_h + rib_h)))
+            n = max(1, min(cut.rows, max_fit_rows))
+            tier_h = (avail_h - (n - 1) * rib_h) / n
+            return (n, tier_h, tier_h + rib_h, tier_h - 1.0)
+        # Offset rows nest: the 45° faces of neighbouring hexes stay rib_h apart
+        max_w = min(cut.width, pitch - rib_h)
+        nest = rib_h * math.sqrt(2.0) - pitch / 2.0
+        # As many tiers as keep each hex about 1.4x as tall as it is wide
+        n = max(1, round((avail_h + nest) / max(1.0, 1.4 * max_w + nest)))
+        while n > 1 and (avail_h - (n - 1) * nest) / n < max_w + 1.0:
+            n -= 1
+        tier_h = (avail_h - (n - 1) * nest) / n
+        return (n, tier_h, tier_h + nest, min(max_w, tier_h - 1.0))
+
+    # 1. Plan each tower's column angles, pitch and tier grid
+    plans: list[Optional[tuple[list[float], float, tuple[int, float, float, float]]]] = []
+    for idx, (stack, sleeve_h) in enumerate(zip(stacks, sleeve_heights)):
+        r_in = stack.well_od / 2.0
+        avail_h = sleeve_h - cut.bottom_margin - cut.top_margin
+        if honeycomb:
+            est_w = cut.width
+        else:
+            n_est = max(1, min(cut.rows, int((avail_h + rib_h) // (min_cell_h + rib_h))))
+            est_w = min(cut.width, max(3.0, (avail_h - (n_est - 1) * rib_h) / n_est - 1.0))
+        jaw_margin_deg = math.degrees((cut.edge_margin + est_w / 2.0) / r_in)
+        min_ang = -90.0 + jaw_half + jaw_margin_deg
+        max_ang = 270.0 - jaw_half - jaw_margin_deg
+        shared_angs = sorted(a for a in shared_angles_per_stack[idx] if min_ang < a < max_ang)
+
+        def _columns(count: int) -> tuple[list[float], float]:
+            """Return (column angles, max slot width) for ``count`` columns on this tower."""
+            if not (cut.shared_wall and shared_angs):
+                return _compute_clear_cutout_angles(
+                    stack,
+                    stacks,
+                    r_in,
+                    wall_t,
+                    sup.opening_angle,
+                    count,
+                    jaw_margin_deg=jaw_margin_deg,
+                    allow_shared_wall=False,
+                )
+            # Equal jaw margins on both sides, with a column dead-center on each shared wall
+            stops = [min_ang, *shared_angs, max_ang]
+            spans = [b - a for a, b in zip(stops, stops[1:])]
+            gaps = [1] * len(spans)
+            if honeycomb:
+                # Fit the short jaw-to-shared-wall arc first, then match that pitch elsewhere
+                short = min(spans)
+                step = short / max(1, round(short / math.degrees((cut.width + rib_h) / r_in)))
+                gaps = [max(1, round(span / step)) for span in spans]
+            else:
+                while sum(gaps) < count - 1:
+                    k = max(range(len(spans)), key=lambda i: spans[i] / gaps[i])
+                    gaps[k] += 1
+            angles = [min_ang]
+            for a, span, g in zip(stops, spans, gaps):
+                angles += [a + span * (j + 1) / g for j in range(g)]
+            step = min(span / g for span, g in zip(spans, gaps))
+            return (angles, max(3.0, math.radians(step) * r_in - 3.0))
+
+        if honeycomb and cut.shared_wall and shared_angs:
+            angles, max_slot_w = _columns(0)  # pitch comes from the hex size, not a count
+        elif honeycomb:
+            # The most columns that still fit full-width hexes plus a web between them
+            min_step = math.degrees((cut.width + rib_h) / r_in)
+            count = int(360.0 / min_step) + 1
+            angles, max_slot_w = _columns(count)
+            while count > 2 and any(b - a < min_step - 1e-6 for a, b in zip(angles, angles[1:])):
+                count -= 1
+                angles, max_slot_w = _columns(count)
+        else:
+            angles, max_slot_w = _columns(cut.count)
+
+        if not angles:
+            plans.append(None)
+            continue
+
+        steps = [b - a for a, b in zip(angles, angles[1:])]
+        pitch = math.radians(min(steps)) * r_in if steps else cut.width + rib_h
+        tiers = _tiers(sleeve_h, pitch)
+        if tiers is None:
+            plans.append(None)
+            continue
+        eff_w = min(cut.width, tiers[3] if honeycomb else min(max_slot_w, tiers[3]))
+        plans.append((angles, eff_w, tiers) if eff_w >= 3.0 else None)
+
     all_cutters: list[Shape] = []
     tool_cache: dict[tuple[float, float, float, float], Part] = {}
 
@@ -1020,99 +1118,76 @@ def _subtract_sleeve_cutouts(
             tool_cache[key] = _make_single_cutout_tool(cut_depth, eff_w, tier_h, r_start, cut.shape)
         return tool_cache[key]
 
-    # 1. Cutouts along each tower's unobstructed outer/back C-arc
-    for idx, (stack, sleeve_h) in enumerate(zip(stacks, sleeve_heights)):
+    def _row_angles(angles: list[float], offset_row: bool) -> list[float]:
+        """Column angles for one tier; honeycomb odd tiers sit between neighbouring columns."""
+        if not offset_row:
+            return angles
+        steps = [b - a for a, b in zip(angles, angles[1:])]
+        if not steps:
+            return []
+        # A much wider gap is a blocked span (neighbouring tower), not a column pitch
+        limit = 1.5 * min(steps)
+        return [a + d / 2.0 for a, d in zip(angles, steps) if d <= limit]
+
+    # Shared-wall angles handled by the pierce pass, keyed by tower index
+    pierced: list[list[float]] = [
+        shared_angles_per_stack[i] if cut.shared_wall else [] for i in range(len(stacks))
+    ]
+
+    # 2. Radial cutouts along each tower's outer/back C-arc
+    for idx, (stack, plan) in enumerate(zip(stacks, plans)):
+        if plan is None:
+            continue
+        angles, eff_w, (n_tiers, tier_h, z_step, _) = plan
         r_in = stack.well_od / 2.0
-        band_bot = cut.bottom_margin
-        band_top = cut.top_margin
-        avail_h = sleeve_h - band_bot - band_top
-        if avail_h < 10.0:
-            continue
-
-        max_fit_rows = max(1, int((avail_h + rib_h) // (min_cell_h + rib_h)))
-        n_tiers = max(1, min(cut.rows, max_fit_rows))
-        tier_h = (avail_h - (n_tiers - 1) * rib_h) / n_tiers
-        est_w = min(cut.width, max(3.0, tier_h - 1.0))
-        jaw_margin_deg = math.degrees((cut.edge_margin + est_w / 2.0) / r_in)
-
-        shared_angs = shared_angles_per_stack[idx]
-        if cut.shared_wall and shared_angs:
-            jaw_half = sup.opening_angle / 2.0
-            min_ang = -90.0 + jaw_half + jaw_margin_deg
-            max_ang = 270.0 - jaw_half - jaw_margin_deg
-            right_shared = [a for a in shared_angs if a < 90.0]
-            left_shared = [a for a in shared_angs if a >= 90.0]
-            a_start = max(right_shared) if right_shared else min_ang
-            a_end = min(left_shared) if left_shared else max_ang
-
-            if cut.count == 1 or a_end <= a_start + 1.0:
-                clear_angles = []
-                max_slot_w = cut.width
-            else:
-                step = (a_end - a_start) / (cut.count - 1)
-                all_pts = [a_start + k * step for k in range(cut.count)]
-                clear_angles = [
-                    a for a in all_pts
-                    if all(abs(a - sa) > 1.0 for sa in shared_angs)
-                ]
-                arc_pitch = math.radians(step) * r_in
-                max_slot_w = max(3.0, arc_pitch - 3.0)
-        else:
-            clear_angles, max_slot_w = _compute_clear_cutout_angles(
-                stack,
-                stacks,
-                r_in,
-                wall_t,
-                sup.opening_angle,
-                cut.count,
-                jaw_margin_deg=jaw_margin_deg,
-                allow_shared_wall=False,
-            )
-
-        eff_w = min(cut.width, max_slot_w, tier_h - 1.0)
-        if not clear_angles or eff_w < 3.0:
-            continue
-
         tool = _get_tool(wall_t + 3.0, eff_w, tier_h, r_in - 1.5)
-        z_bot = base_z + band_bot
-        for theta in clear_angles:
-            for t_idx in range(n_tiers):
-                zc = z_bot + t_idx * (tier_h + rib_h) + tier_h / 2.0
-                all_cutters.append(Pos(stack.cx, stack.cy, zc) * Rot(0.0, 0.0, theta) * tool)
+        z_first = base_z + cut.bottom_margin + tier_h / 2.0
+        for t_idx in range(n_tiers):
+            offset_row = honeycomb and t_idx % 2 == 1
+            for theta in _row_angles(angles, offset_row):
+                # Skip columns that go through a shared wall (cut once, below)
+                reach = 1.0
+                if offset_row:
+                    reach += max(b - a for a, b in zip(angles, angles[1:])) / 2.0
+                if any(abs(theta - sa) < reach for sa in pierced[idx]):
+                    continue
+                all_cutters.append(
+                    Pos(stack.cx, stack.cy, z_first + t_idx * z_step) * Rot(0.0, 0.0, theta) * tool
+                )
 
-    # 2. Single clean perpendicular cutout column dead-center through each shared inner wall
+    # 3. Straight-through cutouts in each shared wall, on the same grid as the outer arc
     if cut.shared_wall:
         for i, j in shared_pairs:
             s1, s2 = stacks[i], stacks[j]
+            plan = plans[i] if sleeve_heights[i] <= sleeve_heights[j] else plans[j]
+            if plan is None:
+                continue
+            _, _, (n_tiers, tier_h, z_step, _) = plan
+            eff_w = min(p[1] for p in (plans[i], plans[j]) if p is not None)
             dx = s2.cx - s1.cx
             dy = s2.cy - s1.cy
-            dist = math.hypot(dx, dy)
-            if dist < 1e-3:
-                continue
             ang_deg = math.degrees(math.atan2(dy, dx))
             r1_in = s1.well_od / 2.0
-            r2_in = s2.well_od / 2.0
-            shared_t = max(wall_t, dist - r1_in - r2_in)
-            min_h = min(sleeve_heights[i], sleeve_heights[j])
-            band_bot = cut.bottom_margin
-            band_top = cut.top_margin
-            avail_h = min_h - band_bot - band_top
-            if avail_h < 10.0:
-                continue
-
-            max_fit_rows = max(1, int((avail_h + rib_h) // (min_cell_h + rib_h)))
-            n_tiers = max(1, min(cut.rows, max_fit_rows))
-            tier_h = (avail_h - (n_tiers - 1) * rib_h) / n_tiers
-            min_r = min(r1_in, r2_in)
-            eff_w = min(cut.width, min_r * 0.48, tier_h - 1.0)
-            if eff_w < 3.0:
-                continue
-
+            shared_t = max(wall_t, math.hypot(dx, dy) - r1_in - s2.well_od / 2.0)
             tool = _get_tool(shared_t + 6.0, eff_w, tier_h, r1_in - 3.0)
-            z_bot = base_z + band_bot
+            z_first = base_z + cut.bottom_margin + tier_h / 2.0
+
+            # Honeycomb odd tiers: a mirrored pair half a pitch either side of center
+            half_pitch = 0.0
+            angs = plans[i][0] if plans[i] is not None else []
+            near = [b - a for a, b in zip(angs, angs[1:]) if a - 1.0 < (ang_deg + 90.0) % 360.0 - 90.0 < b + 1.0]
+            if near:
+                half_pitch = r1_in * math.sin(math.radians(min(near) / 2.0))
+
             for t_idx in range(n_tiers):
-                zc = z_bot + t_idx * (tier_h + rib_h) + tier_h / 2.0
-                all_cutters.append(Pos(s1.cx, s1.cy, zc) * Rot(0.0, 0.0, ang_deg) * tool)
+                offsets = (-half_pitch, half_pitch) if honeycomb and t_idx % 2 == 1 else (0.0,)
+                for off in offsets:
+                    all_cutters.append(
+                        Pos(s1.cx, s1.cy, z_first + t_idx * z_step)
+                        * Rot(0.0, 0.0, ang_deg)
+                        * Pos(0.0, off, 0.0)
+                        * tool
+                    )
 
     if all_cutters:
         insert(Compound(children=all_cutters), mode=Mode.SUBTRACT)
