@@ -1,0 +1,292 @@
+"""Parametric T-slot joining plate (straight, L, T, and cross).
+
+Flat structural joining plates with profile-pitched fastener holes, optional
+countersunk/counterbored/slotted holes, corner gussets on L/T shapes, and
+optional anti-rotation alignment tabs.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal, Optional
+
+from build123d import (
+    Align,
+    Axis,
+    BuildPart,
+    BuildSketch,
+    Compound,
+    Locations,
+    Mode,
+    Part,
+    Plane,
+    Polygon,
+    Pos,
+    Rectangle,
+    Rot,
+    chamfer,
+    extrude,
+    fillet,
+    insert,
+)
+from slidercad import default_preset, group, param, register_libraries, run_model
+
+register_libraries(__file__)
+from helpers.fasteners import (
+    FastenerParams,
+    create_fastener_cutout,
+    resolve_fastener,
+)
+from tslot.tslot_helpers import AlignmentTabParams, create_alignment_tab
+from tslot.tslot_profile import TSlotProfileParams, create_tslot_profile
+
+# ==============================================================================
+# Standardized Export Configuration
+# ==============================================================================
+EXPORT_STL: bool = False      # Save .stl to repo-root exports/ (default: False)
+EXPORT_STEP: bool = False     # Save .step to repo-root exports/ (default: False)
+
+
+@dataclass
+class JoiningPlateCoreParams:
+    """Plate shape, hole counts, thickness, and edge finishing."""
+
+    shape: Literal["straight", "L", "T", "cross"] = param(
+        "straight",
+        label="Plate Shape",
+        desc="Joining plate layout: straight bar, L-bracket, T-plate, or cross",
+    )
+    holes_x: int = param(
+        2,
+        label="Holes Along X",
+        desc="Number of holes along the primary horizontal arm",
+        min=2, max=8, step=1,
+    )
+    holes_y: int = param(
+        2,
+        label="Holes Along Y",
+        desc="Number of holes along the perpendicular arm",
+        min=2, max=6, step=1,
+        when={"shape": ["L", "T", "cross"]},
+    )
+    gusset_corner: bool = param(
+        False,
+        label="Corner Web Gusset",
+        desc="Fill the inside corner(s) with a triangular stiffening web",
+        when={"shape": ["L", "T"]},
+    )
+    plate_thickness: float = param(
+        6.0,
+        label="Plate Thickness",
+        desc="Overall thickness of the joining plate",
+        unit="mm", min=2.5, max=15.0, step=0.5,
+    )
+    width_override: Optional[float] = param(
+        None,
+        label="Arm Width Override",
+        desc="Custom arm width (Auto uses profile width - 2 mm)",
+        unit="mm", min=12.0, max=80.0, step=0.5,
+    )
+    hole_pitch_override: Optional[float] = param(
+        None,
+        label="Hole Pitch Override",
+        desc="Custom hole center-to-center pitch (Auto uses profile width)",
+        unit="mm", min=15.0, max=80.0, step=0.5,
+    )
+    corner_radius: float = param(
+        3.0,
+        label="Corner Radius",
+        desc="2D fillet radius on outer plate corners",
+        unit="mm", min=0.0, max=12.0, step=0.5,
+    )
+    top_chamfer: float = param(
+        0.8,
+        label="Top Edge Chamfer",
+        desc="Chamfer around the top outer perimeter of the plate",
+        unit="mm", min=0.0, max=3.0, step=0.1,
+    )
+
+
+@default_preset(
+    "15 Series 2-Hole Straight Plate",
+    desc="Flat 2-hole straight joining plate for 15-series T-slot extrusion",
+)
+@dataclass
+class JoiningPlateParams:
+    """Parameters for a T-slot joining plate."""
+
+    profile: TSlotProfileParams = group(TSlotProfileParams)
+    core: JoiningPlateCoreParams = group(JoiningPlateCoreParams)
+    fastener: FastenerParams = group(FastenerParams, params={"head_style": "through"})
+    tabs: AlignmentTabParams = group(AlignmentTabParams, params={"enabled": False})
+
+
+def _compute_layout(
+    core: JoiningPlateCoreParams,
+    pitch: float,
+    arm_w: float,
+) -> tuple[
+    list[tuple[float, float, float, float]],
+    list[list[tuple[float, float]]],
+    list[tuple[float, float, Literal["X", "Y"]]],
+]:
+    """Return (arm_rects, gusset_triangles, holes) in XY."""
+    half_w = arm_w / 2.0
+    rects: list[tuple[float, float, float, float]] = []
+    tris: list[list[tuple[float, float]]] = []
+    holes: list[tuple[float, float, Literal["X", "Y"]]] = []
+
+    if core.shape == "straight":
+        x_coords = [(i - (core.holes_x - 1) / 2.0) * pitch for i in range(core.holes_x)]
+        rects.append((x_coords[0] - half_w, x_coords[-1] + half_w, -half_w, half_w))
+        holes = [(x, 0.0, "X") for x in x_coords]
+    elif core.shape == "L":
+        x_max = (core.holes_x - 1) * pitch + half_w
+        y_max = (core.holes_y - 1) * pitch + half_w
+        rects.append((-half_w, x_max, -half_w, half_w))
+        rects.append((-half_w, half_w, -half_w, y_max))
+        if core.gusset_corner:
+            gx = min(pitch, (core.holes_x - 1) * pitch)
+            gy = min(pitch, (core.holes_y - 1) * pitch)
+            tris.append([(half_w, half_w), (half_w + gx, half_w), (half_w, half_w + gy)])
+        holes.append((0.0, 0.0, "X"))
+        holes.extend((i * pitch, 0.0, "X") for i in range(1, core.holes_x))
+        holes.extend((0.0, j * pitch, "Y") for j in range(1, core.holes_y))
+    elif core.shape == "T":
+        x_coords = [(i - (core.holes_x - 1) / 2.0) * pitch for i in range(core.holes_x)]
+        y_min = -((core.holes_y - 1) * pitch + half_w)
+        rects.append((x_coords[0] - half_w, x_coords[-1] + half_w, -half_w, half_w))
+        rects.append((-half_w, half_w, y_min, half_w))
+        if core.gusset_corner:
+            gx = min(pitch, (x_coords[-1] - half_w) if x_coords[-1] > half_w else pitch * 0.5)
+            gy = min(pitch, (core.holes_y - 1) * pitch)
+            if gx > 1.0 and gy > 1.0:
+                tris.append([(half_w, -half_w), (half_w + gx, -half_w), (half_w, -half_w - gy)])
+                tris.append([(-half_w, -half_w), (-half_w - gx, -half_w), (-half_w, -half_w - gy)])
+        holes.extend((x, 0.0, "X") for x in x_coords)
+        holes.extend((0.0, -j * pitch, "Y") for j in range(1, core.holes_y))
+    else:  # cross
+        x_coords = [(i - (core.holes_x - 1) / 2.0) * pitch for i in range(core.holes_x)]
+        y_coords = [(j - (core.holes_y - 1) / 2.0) * pitch for j in range(core.holes_y)]
+        rects.append((x_coords[0] - half_w, x_coords[-1] + half_w, -half_w, half_w))
+        rects.append((-half_w, half_w, y_coords[0] - half_w, y_coords[-1] + half_w))
+        seen: set[tuple[float, float]] = set()
+        for x in x_coords:
+            key = (round(x, 4), 0.0)
+            seen.add(key)
+            holes.append((x, 0.0, "X"))
+        for y in y_coords:
+            key = (0.0, round(y, 4))
+            if key not in seen:
+                seen.add(key)
+                holes.append((0.0, y, "Y"))
+
+    return rects, tris, holes
+
+
+def _layout(params: JoiningPlateParams):
+    profile = params.profile
+    core = params.core
+    pitch = (
+        core.hole_pitch_override
+        if core.hole_pitch_override is not None
+        else profile.profile_width
+    )
+    arm_w = (
+        core.width_override
+        if core.width_override is not None
+        else max(12.0, profile.profile_width - 2.0)
+    )
+    resolved = resolve_fastener(params.fastener, auto_bolt=profile.default_bolt)
+    rects, tris, holes = _compute_layout(core, pitch, arm_w)
+    return pitch, arm_w, resolved, rects, tris, holes
+
+
+def create_joining_plate(params: JoiningPlateParams) -> Part:
+    """Build a parametric T-slot joining plate."""
+    profile = params.profile
+    core = params.core
+    pitch, arm_w, resolved, rects, tris, holes = _layout(params)
+
+    with BuildPart() as plate:
+        with BuildSketch(Plane.XY) as sk:
+            for x_min, x_max, y_min, y_max in rects:
+                with Locations(((x_min + x_max) / 2.0, (y_min + y_max) / 2.0)):
+                    Rectangle(x_max - x_min, y_max - y_min)
+            for tri in tris:
+                Polygon(*tri, align=Align.NONE)
+
+            safe_r = min(core.corner_radius, arm_w * 0.4)
+            if safe_r > 0.1 and sk.vertices():
+                fillet(sk.vertices(), radius=safe_r)
+
+        extrude(amount=core.plate_thickness)
+
+        for hx, hy, axis in holes:
+            cutter = create_fastener_cutout(
+                resolved,
+                depth=core.plate_thickness,
+                head_face_z=core.plate_thickness,
+                min_remaining_wall=2.0,
+                slot_axis=axis,
+            )
+            with Locations((hx, hy, 0)):
+                insert(cutter, mode=Mode.SUBTRACT)
+
+        if params.tabs.enabled:
+            hole_clear = resolved.hole_diameter + resolved.slot_elongation + 4.0
+            tab_len = max(5.0, pitch - hole_clear)
+            tab_part = create_alignment_tab(params.tabs, profile, length=tab_len)
+            x_holes = sorted(hx for hx, hy, _ in holes if abs(hy) < 1e-4)
+            y_holes = sorted(hy for hx, hy, _ in holes if abs(hx) < 1e-4)
+
+            for x0, x1 in zip(x_holes, x_holes[1:]):
+                mid_x = (x0 + x1) / 2.0
+                if all(((hx - mid_x) ** 2 + hy ** 2) ** 0.5 > (hole_clear / 2.0) for hx, hy, _ in holes):
+                    insert(Pos(mid_x, 0, 0) * tab_part)
+
+            for y0, y1 in zip(y_holes, y_holes[1:]):
+                mid_y = (y0 + y1) / 2.0
+                if all((hx ** 2 + (hy - mid_y) ** 2) ** 0.5 > (hole_clear / 2.0) for hx, hy, _ in holes):
+                    insert(Pos(0, mid_y, 0) * Rot(0, 0, 90) * tab_part)
+
+        safe_chamfer = min(core.top_chamfer, core.plate_thickness * 0.3)
+        if safe_chamfer > 0.05:
+            top_face = plate.faces().sort_by(Axis.Z)[-1]
+            chamfer(top_face.outer_wire().edges(), length=safe_chamfer)
+
+    part = plate.part
+    part.label = "Joining Plate"
+    return part
+
+
+def preview_joining_plate(params: JoiningPlateParams) -> Part:
+    """Context T-slot extrusion bar beneath the joining plate."""
+    profile = params.profile
+    _, _, _, rects, _, _ = _layout(params)
+    x_span = max(abs(x_min) for x_min, _, _, _ in rects) + max(abs(x_max) for _, x_max, _, _ in rects)
+    x_center = (min(x_min for x_min, _, _, _ in rects) + max(x_max for _, x_max, _, _ in rects)) / 2.0
+    ref_bar = (
+        Pos(x_center, 0, -profile.profile_width / 2.0)
+        * Rot(0, 0, 90)
+        * create_tslot_profile(profile, length=max(80.0, x_span + 20.0))
+    )
+    ref_bar.label = "Reference Extrusion"
+    return ref_bar
+
+
+def export_filename(params: JoiningPlateParams) -> str:
+    shape = params.core.shape.lower()
+    return f"joining_plate_{params.profile.profile_width:g}mm_{shape}_{params.core.holes_x}h"
+
+
+if __name__ == "__main__":
+    params = JoiningPlateParams()
+    part = create_joining_plate(params)
+    run_model(
+        part,
+        export_filename(params),
+        preview=preview_joining_plate(params),
+        stl=EXPORT_STL,
+        step=EXPORT_STEP,
+    )

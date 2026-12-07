@@ -1,0 +1,57 @@
+{
+  "presets": {
+    "15_series_4hole_straight": {
+      "label": "15 Series — 4-Hole Straight Plate",
+      "description": "4-hole straight joining plate for 15-series T-slot extrusion",
+      "params": {
+        "core": {
+          "holes_x": 4
+        }
+      }
+    },
+    "15_series_5hole_L_gusset": {
+      "label": "15 Series — 5-Hole L-Plate (Gusseted)",
+      "description": "5-hole L-shaped joining plate with stiffening inside corner web",
+      "params": {
+        "core": {
+          "shape": "L",
+          "holes_x": 3,
+          "holes_y": 3,
+          "gusset_corner": true
+        }
+      }
+    },
+    "15_series_5hole_T": {
+      "label": "15 Series — 5-Hole T-Plate",
+      "description": "5-hole T-shaped joining plate for 15-series T-slot extrusion",
+      "params": {
+        "core": {
+          "shape": "T",
+          "holes_x": 3,
+          "holes_y": 3
+        }
+      }
+    },
+    "40_series_8mm_2hole_straight": {
+      "label": "40 Series (8mm Slot) — 2-Hole Straight",
+      "description": "2-hole straight joining plate for 40 mm (8 mm slot) extrusion with M8 holes",
+      "component_presets": {
+        "profile": "40_series_8mm"
+      }
+    },
+    "40_series_10mm_L": {
+      "label": "40 Series (10mm Slot) — 5-Hole L-Plate",
+      "description": "5-hole L-plate for 40 mm Bosch-style (10 mm slot) extrusion",
+      "component_presets": {
+        "profile": "40_series_10mm"
+      },
+      "params": {
+        "core": {
+          "shape": "L",
+          "holes_x": 3,
+          "holes_y": 3
+        }
+      }
+    }
+  }
+}
