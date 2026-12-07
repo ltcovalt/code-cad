@@ -1,21 +1,23 @@
-"""Parametric T-slot utility hook (quarter-turn or bolted; J, L, or double-prong).
+"""Parametric T-slot utility hook (2-piece quarter-turn or bolted; J, L, or double-prong).
 
-Supports tool-free quarter-turn drop-in mounting for light-duty cable/tool hooks
-and bolted + alignment-tab mounting for heavy-duty loads.
+Supports support-free 2-piece quarter-turn drop-in mounting (via the shared
+``quarter_turn_lug`` symmetric dovetail interface) as well as bolted T-nut
+mounting for heavy-duty loads. Prints flat on its side on Z=0 for continuous
+perimeter strength around the hook curve and zero bridging.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, Optional
 
 from build123d import (
     Align,
     Axis,
-    Box,
     BuildPart,
     BuildSketch,
     Compound,
+    Location,
     Locations,
     Mode,
     Part,
@@ -23,6 +25,7 @@ from build123d import (
     Polygon,
     Pos,
     Rot,
+    chamfer,
     extrude,
     fillet,
     insert,
@@ -32,10 +35,18 @@ from slidercad import default_preset, group, param, register_libraries, run_mode
 register_libraries(__file__)
 from helpers.fasteners import (
     FastenerParams,
+    ResolvedFastener,
     create_fastener_cutout,
     resolve_fastener,
 )
-from tslot.quarter_turn_lug import QuarterTurnLugParams, create_quarter_turn_lug
+from tslot.quarter_turn_lug import (
+    DovetailSpec,
+    QuarterTurnLugParams,
+    compute_dovetail_spec,
+    create_lug_dovetail_socket,
+    create_quarter_turn_lug,
+    orient_lug_for_print,
+)
 from tslot.tslot_helpers import AlignmentTabParams, create_alignment_tab
 from tslot.tslot_profile import TSlotProfileParams, create_tslot_profile
 
@@ -48,53 +59,59 @@ EXPORT_STEP: bool = False     # Save .step to repo-root exports/ (default: False
 
 @dataclass
 class HookMountParams:
-    """Mounting interface and backing plate dimensions."""
+    """Mounting interface, part output layout, and backing plate dimensions."""
 
     mount_type: Literal["quarter_turn", "bolted"] = param(
         "quarter_turn",
         label="Mount Type",
-        desc="Drop-in quarter-turn lug (no hardware) or bolted T-nut mount",
+        desc="Support-free 2-piece drop-in quarter-turn lug or bolted T-nut mount",
+    )
+    part_mode: Literal["print_plate", "assembled", "hook", "lug"] = param(
+        "print_plate",
+        label="Part Output",
+        desc="Both pieces flat on Z=0 for support-free printing, assembled preview, or single piece",
+        when={"mount_type": "quarter_turn"},
     )
     base_height: float = param(
-        32.0,
+        34.0,
         label="Backing Plate Height",
         desc="Vertical height of the backing plate against the extrusion",
-        unit="mm", min=20.0, max=80.0, step=1.0,
+        unit="mm", min=22.0, max=80.0, step=1.0,
     )
     base_thickness: float = param(
-        6.0,
+        8.0,
         label="Backing Plate Thickness",
-        desc="Thickness of the backing plate",
-        unit="mm", min=4.0, max=14.0, step=0.5,
+        desc="Thickness of the backing plate (accommodates the dovetail socket or bolt head)",
+        unit="mm", min=5.5, max=16.0, step=0.5,
     )
 
 
 @dataclass
 class HookBodyParams:
-    """Hook silhouette, reach, lip height, and arm cross-section."""
+    """Hook silhouette, reach, lip height, curve radii, and edge smoothing."""
 
     style: Literal["J", "L", "double_prong"] = param(
         "J",
         label="Hook Style",
-        desc="Curved J-hook, square L-hook, or dual-prong tool/cable hook",
+        desc="Sweeping J-hook, crisp utility L-hook, or dual-prong tool/cable hook",
     )
     reach: float = param(
-        30.0,
+        32.0,
         label="Hook Reach",
         desc="Horizontal projection from the front of the backing plate",
-        unit="mm", min=10.0, max=120.0, step=1.0,
+        unit="mm", min=12.0, max=120.0, step=1.0,
     )
     lip_height: float = param(
-        15.0,
+        16.0,
         label="Upward Lip Height",
         desc="Height of the upward retention tip above the hook arm",
-        unit="mm", min=5.0, max=50.0, step=1.0,
+        unit="mm", min=6.0, max=50.0, step=1.0,
     )
     hook_width: float = param(
         14.0,
         label="Hook Prong Width",
         desc="Width of each hook prong along the extrusion slot",
-        unit="mm", min=8.0, max=40.0, step=1.0,
+        unit="mm", min=10.0, max=40.0, step=1.0,
     )
     arm_thickness: float = param(
         7.0,
@@ -112,20 +129,38 @@ class HookBodyParams:
     gusset_size: float = param(
         10.0,
         label="Root Gusset Size",
-        desc="Triangular stiffening gusset above the hook arm root (0 = none)",
-        unit="mm", min=0.0, max=30.0, step=1.0,
+        desc="Diagonal stiffening transition above the hook arm root (0 = none)",
+        unit="mm", min=0.0, max=30.0, step=0.5,
+    )
+    bend_radius: Optional[float] = param(
+        None,
+        label="Inner Bend Radius",
+        desc="Override inner bend radius (Auto uses a sweeping curve for J-hooks and a crisp radius for L-hooks)",
+        unit="mm", min=1.0, max=40.0, step=0.5,
+    )
+    root_fillet: float = param(
+        5.0,
+        label="Root Transition Fillet",
+        desc="Smooth concave fillet blending the hook arm and gusset into the backing plate",
+        unit="mm", min=0.0, max=15.0, step=0.5,
+    )
+    corner_radius: float = param(
+        3.0,
+        label="Backing Corner Radius",
+        desc="Rounding radius on the top front corner of the backing plate",
+        unit="mm", min=0.0, max=10.0, step=0.5,
     )
     edge_fillet: float = param(
         1.5,
-        label="Arm Edge Fillet",
-        desc="Rounding radius on the hook prong edges",
-        unit="mm", min=0.0, max=4.0, step=0.25,
+        label="Edge Smoothing",
+        desc="Top perimeter fillet radius (build-plate side receives a matching 45° support-free chamfer)",
+        unit="mm", min=0.0, max=4.0, step=0.1,
     )
 
 
 @default_preset(
     "15 Series Quarter-Turn J-Hook",
-    desc="Drop-in quarter-turn J-hook for cables and light tools on 15-series T-slot extrusion",
+    desc="Support-free 2-piece drop-in quarter-turn J-hook for cables and light tools on 15-series extrusion",
 )
 @dataclass
 class TSlotHookParams:
@@ -135,7 +170,7 @@ class TSlotHookParams:
     mount: HookMountParams = group(HookMountParams)
     lug: QuarterTurnLugParams = group(
         QuarterTurnLugParams,
-        hide=("profile",),
+        hide=("profile", "standalone_style", "test_label"),
         when={"mount.mount_type": "quarter_turn"},
     )
     fastener: FastenerParams = group(
@@ -149,86 +184,19 @@ class TSlotHookParams:
     hook: HookBodyParams = group(HookBodyParams)
 
 
-def _build_single_prong(
-    hook: HookBodyParams,
-    *,
-    base_t: float,
-    z0: float,
-    max_gusset_z: float,
-) -> Part:
-    """Build one hook prong (with rounded tip and optional root gusset) in Plane.XZ."""
-    t = hook.arm_thickness
-    x0 = base_t - 1.0
-    x_tip = base_t + hook.reach
-    z_top = z0 + t + hook.lip_height
-
-    with BuildPart() as prong:
-        with BuildSketch(Plane.XZ) as sk:
-            Polygon(
-                (x0, z0),
-                (x_tip, z0),
-                (x_tip, z_top),
-                (x_tip - t, z_top),
-                (x_tip - t, z0 + t),
-                (x0, z0 + t),
-                align=Align.NONE,
-            )
-            verts = sk.vertices()
-            outer_bend = [
-                v for v in verts if abs(v.X - x_tip) < 0.05 and abs(v.Z - z0) < 0.05
-            ]
-            inner_bend = [
-                v
-                for v in verts
-                if abs(v.X - (x_tip - t)) < 0.05 and abs(v.Z - (z0 + t)) < 0.05
-            ]
-            tip_verts = [v for v in verts if abs(v.Z - z_top) < 0.05]
-
-            if hook.style == "L":
-                r_outer = min(t * 0.75, hook.reach * 0.35)
-                r_inner = min(t * 0.35, hook.reach * 0.25, hook.lip_height * 0.35)
-            else:
-                r_outer = min(hook.reach * 0.48, t + hook.lip_height * 0.45)
-                r_inner = min(hook.reach * 0.35, hook.lip_height * 0.45)
-
-            r_tip = min(t / 2.0 - 0.05, hook.lip_height * 0.45)
-            if outer_bend and r_outer > 0.1:
-                fillet(outer_bend, radius=r_outer)
-            if inner_bend and r_inner > 0.1:
-                fillet(inner_bend, radius=r_inner)
-            if tip_verts and r_tip > 0.1:
-                fillet(tip_verts, radius=r_tip)
-
-        extrude(amount=hook.hook_width / 2.0, both=True)
-
-        safe_fillet = min(hook.edge_fillet, t * 0.28, hook.hook_width * 0.28)
-        if safe_fillet > 0.05:
-            fillet_edges = [
-                e
-                for e in prong.edges()
-                if e.center().X > base_t + 0.5
-                and abs(abs(e.center().Y) - hook.hook_width / 2.0) < 0.05
-            ]
-            if fillet_edges:
-                fillet(fillet_edges, radius=safe_fillet)
-
-        if hook.gusset_size > 0.5:
-            gx = min(hook.gusset_size, max(0.0, hook.reach - t - 2.0))
-            gz = min(hook.gusset_size, max(0.0, max_gusset_z))
-            if gx > 1.5 and gz > 1.5:
-                with BuildSketch(Plane.XZ):
-                    Polygon(
-                        (base_t - 1.0, z0 + t - 0.5),
-                        (base_t + gx, z0 + t - 0.5),
-                        (base_t - 1.0, z0 + t + gz),
-                        align=Align.NONE,
-                    )
-                extrude(amount=hook.hook_width / 2.0, both=True)
-
-    return prong.part
+@dataclass(frozen=True)
+class _Layout:
+    resolved: ResolvedFastener | None
+    dovetail: DovetailSpec | None
+    plate_w: float
+    plate_h: float
+    z0: float
+    z_top: float
+    z_bolt: float
+    max_gusset_z: float
 
 
-def _layout(params: TSlotHookParams):
+def _layout(params: TSlotHookParams) -> _Layout:
     profile = params.profile
     mount = params.mount
     hook = params.hook
@@ -241,105 +209,390 @@ def _layout(params: TSlotHookParams):
 
     if mount.mount_type == "bolted":
         resolved = resolve_fastener(params.fastener, auto_bolt=profile.default_bolt)
+        hole_clear = resolved.hole_diameter + resolved.slot_elongation
         min_w = resolved.head_diameter + 6.0
-        min_h = hook.arm_thickness + resolved.head_diameter + 10.0
+        if params.tabs.enabled:
+            min_w = max(min_w, hole_clear + 2.0 * 4.5 + 4.0)
         plate_w = max(arm_span_y, min_w)
+        # Keep the bolt centerline at Z=0 so bolt and alignment tabs mate with the horizontal slot.
+        z_bolt = 0.0
+        z_top = max(resolved.head_diameter / 2.0 + 3.5, profile.slot_opening / 2.0 + 3.0)
+        min_h = z_top + resolved.head_diameter / 2.0 + hook.arm_thickness + 4.0
         plate_h = max(mount.base_height, min_h)
-        z_bolt = plate_h / 2.0 - resolved.head_diameter / 2.0 - 3.5
-        z0 = -plate_h / 2.0
+        z0 = z_top - plate_h
         max_gusset_z = (z_bolt - resolved.head_diameter / 2.0 - 2.0) - (z0 + hook.arm_thickness)
+        dovetail = None
     else:
         resolved = None
-        min_w = profile.slot_opening + 4.0
+        min_w = profile.slot_opening + 4.5
         plate_w = max(arm_span_y, min_w)
-        plate_h = max(mount.base_height, hook.arm_thickness + 10.0)
+        plate_h = max(mount.base_height, hook.arm_thickness + 14.0)
         z0 = -plate_h / 2.0
+        z_top = plate_h / 2.0
         z_bolt = 0.0
-        max_gusset_z = plate_h - hook.arm_thickness - 2.0
-    return resolved, plate_w, plate_h, z0, z_bolt, max_gusset_z
+        max_gusset_z = plate_h - hook.arm_thickness - 3.0
+        dt_max_depth = max(2.2, min(4.0, mount.base_thickness - 2.4))
+        dt_max_flare = max(1.2, min(3.0, (plate_h / 2.0 - profile.slot_opening / 2.0) - 2.5))
+        dovetail = compute_dovetail_spec(
+            params.lug,
+            profile,
+            slide_axis="Y",
+            max_depth=dt_max_depth,
+            max_flare=dt_max_flare,
+            open_y_extent=plate_w,
+            open_side="-Y",
+        )
+
+    return _Layout(
+        resolved=resolved,
+        dovetail=dovetail,
+        plate_w=plate_w,
+        plate_h=plate_h,
+        z0=z0,
+        z_top=z_top,
+        z_bolt=z_bolt,
+        max_gusset_z=max_gusset_z,
+    )
 
 
-def create_tslot_hook(params: TSlotHookParams) -> Part:
-    """Build a quarter-turn or bolted T-slot utility hook."""
+def _print_transform(plate_w: float) -> Location:
+    """Map canonical (X, Y, Z) -> print-plate (X, Z, plate_w/2 - Y) lying flat on Z=0."""
+    return Pos(0, 0, plate_w / 2.0) * Rot(-90, 0, 0)
+
+
+def _draw_hook_2d_profile(
+    hook: HookBodyParams,
+    *,
+    base_t: float,
+    y0: float,
+    y_top: float,
+    max_gusset_y: float,
+    include_backing_plate: bool,
+) -> BuildSketch:
+    """Draw a smooth unified 2D hook profile in Plane.XY (X = reach, Y = vertical height)."""
+    t = hook.arm_thickness
+    x_start = 0.0 if include_backing_plate else base_t - 1.5
+    x_tip = base_t + hook.reach
+    y_arm_top = y0 + t
+    y_lip_top = y_arm_top + hook.lip_height
+
+    gx = min(hook.gusset_size, max(0.0, hook.reach - t - 3.0))
+    gy = min(hook.gusset_size, max(0.0, max_gusset_y))
+    has_gusset = hook.gusset_size > 0.5 and gx > 1.0 and gy > 1.0
+
+    # Build one unified CCW outer contour so every bend and root transition can be smoothly filleted.
+    pts: list[tuple[float, float]] = [
+        (x_start, y0),
+        (x_tip, y0),
+        (x_tip, y_lip_top),
+        (x_tip - t, y_lip_top),
+        (x_tip - t, y_arm_top),
+    ]
+    if has_gusset:
+        pts.append((base_t + gx, y_arm_top))
+        pts.append((base_t, y_arm_top + gy))
+    else:
+        pts.append((base_t, y_arm_top))
+
+    if include_backing_plate:
+        pts.append((base_t, y_top))
+        pts.append((0.0, y_top))
+    else:
+        pts.append((x_start, y_arm_top + (gy if has_gusset else 0.0)))
+
+    r_tip = min(t / 2.0 - 0.05, hook.lip_height * 0.45)
+    clear_x = max(0.5, (x_tip - t) - (base_t + (gx if has_gusset else 0.0)))
+    clear_y = max(0.5, hook.lip_height - r_tip)
+
+    if hook.bend_radius is not None:
+        r_inner = min(hook.bend_radius, clear_x * 0.85, clear_y * 0.88)
+        r_outer = min(r_inner + t, hook.reach * 0.85, (t + hook.lip_height - r_tip) * 0.9)
+    elif hook.style == "L":
+        r_inner = min(2.0, clear_x * 0.3, clear_y * 0.3)
+        r_outer = min(r_inner + t * 0.55, hook.reach * 0.32, (t + hook.lip_height - r_tip) * 0.45)
+    else:
+        # Sweeping concentric J-curve maintaining constant arm thickness around the bend.
+        r_inner = min(max(4.0, clear_x * 0.72), max(4.0, clear_y * 0.78))
+        r_outer = min(r_inner + t, hook.reach * 0.78, (t + hook.lip_height - r_tip) * 0.88)
+
+    with BuildSketch(Plane.XY) as sk:
+        Polygon(*pts, align=Align.NONE)
+
+        # 1. Semicircular rounded tip.
+        v_tip = [v for v in sk.vertices() if abs(v.Y - y_lip_top) < 0.05]
+        if v_tip and r_tip > 0.1:
+            fillet(v_tip, radius=r_tip)
+
+        # 2. Outer and inner bend curves (distinct J vs L silhouettes).
+        v_outer = [
+            v for v in sk.vertices() if abs(v.X - x_tip) < 0.05 and abs(v.Y - y0) < 0.05
+        ]
+        if v_outer and r_outer > 0.1:
+            fillet(v_outer, radius=r_outer)
+
+        v_inner = [
+            v
+            for v in sk.vertices()
+            if abs(v.X - (x_tip - t)) < 0.05 and abs(v.Y - y_arm_top) < 0.05
+        ]
+        if v_inner and r_inner > 0.1:
+            fillet(v_inner, radius=r_inner)
+
+        # 3. Backing plate top-front corner rounding.
+        r_corner = 0.0
+        if include_backing_plate and hook.corner_radius > 0.1:
+            rem_top = y_top - (y_arm_top + (gy if has_gusset else 0.0))
+            r_corner = min(hook.corner_radius, base_t * 0.45, max(0.0, rem_top * 0.45))
+            v_top_front = [
+                v for v in sk.vertices() if abs(v.X - base_t) < 0.05 and abs(v.Y - y_top) < 0.05
+            ]
+            if v_top_front and r_corner > 0.1:
+                fillet(v_top_front, radius=r_corner)
+
+        # 4. Smooth concave root / gusset transition fillets.
+        if hook.root_fillet > 0.1:
+            if has_gusset:
+                diag_len = (gx ** 2 + gy ** 2) ** 0.5
+                rem_arm = max(0.0, clear_x - r_inner)
+                r_g_arm = min(hook.root_fillet, rem_arm * 0.75, diag_len * 0.4)
+                v_g_arm = [
+                    v
+                    for v in sk.vertices()
+                    if abs(v.X - (base_t + gx)) < 0.05 and abs(v.Y - y_arm_top) < 0.05
+                ]
+                if v_g_arm and r_g_arm > 0.15:
+                    fillet(v_g_arm, radius=r_g_arm)
+
+                if include_backing_plate:
+                    rem_plate = max(0.0, (y_top - r_corner) - (y_arm_top + gy))
+                    r_g_plate = min(hook.root_fillet, rem_plate * 0.75, diag_len * 0.4)
+                    v_g_plate = [
+                        v
+                        for v in sk.vertices()
+                        if abs(v.X - base_t) < 0.05 and abs(v.Y - (y_arm_top + gy)) < 0.05
+                    ]
+                    if v_g_plate and r_g_plate > 0.15:
+                        fillet(v_g_plate, radius=r_g_plate)
+            elif include_backing_plate:
+                rem_arm = max(0.0, clear_x - r_inner)
+                rem_plate = max(0.0, (y_top - r_corner) - y_arm_top)
+                r_root = min(hook.root_fillet, rem_arm * 0.75, rem_plate * 0.75)
+                v_root = [
+                    v
+                    for v in sk.vertices()
+                    if abs(v.X - base_t) < 0.05 and abs(v.Y - y_arm_top) < 0.05
+                ]
+                if v_root and r_root > 0.15:
+                    fillet(v_root, radius=r_root)
+
+    return sk
+
+
+def _build_hook_body(params: TSlotHookParams, lay: _Layout) -> Part:
+    """Build the hook body directly in print orientation (flat on Z=0, extending to Z=plate_w)."""
     profile = params.profile
     mount = params.mount
     hook = params.hook
+    xform = _print_transform(lay.plate_w)
 
-    resolved, plate_w, plate_h, z0, z_bolt, max_gusset_z = _layout(params)
+    unified_single = hook.style != "double_prong" and abs(lay.plate_w - hook.hook_width) < 1e-3
 
     with BuildPart() as body:
-        with Locations((0, 0, 0)):
-            Box(
-                mount.base_thickness,
-                plate_w,
-                plate_h,
-                align=(Align.MIN, Align.CENTER, Align.CENTER),
+        if unified_single:
+            sk = _draw_hook_2d_profile(
+                hook,
+                base_t=mount.base_thickness,
+                y0=lay.z0,
+                y_top=lay.z_top,
+                max_gusset_y=lay.max_gusset_z,
+                include_backing_plate=True,
             )
-        plate_edges = [
-            e
-            for e in body.edges().filter_by(Axis.X)
-            if e.center().X > mount.base_thickness * 0.5
-        ]
-        if plate_edges:
-            fillet(plate_edges, radius=min(2.0, plate_w * 0.15))
+            with BuildSketch(Plane.XY):
+                insert(sk.sketch)
+            extrude(amount=lay.plate_w)
 
-        prong = _build_single_prong(
-            hook,
-            base_t=mount.base_thickness,
-            z0=z0,
-            max_gusset_z=max_gusset_z,
-        )
-        if hook.style == "double_prong":
-            offset_y = (hook.prong_gap + hook.hook_width) / 2.0
-            for sign in (-1.0, 1.0):
-                with Locations((0, sign * offset_y, 0)):
-                    insert(prong)
+            # Smooth the continuous top perimeter (fillet) and build-plate edge (45° chamfer).
+            safe_fillet = min(hook.edge_fillet, hook.arm_thickness * 0.3, lay.plate_w * 0.3)
+            if safe_fillet > 0.08:
+                top_face = body.faces().sort_by(Axis.Z)[-1]
+                fillet(top_face.outer_wire().edges(), radius=safe_fillet)
+                bot_chamfer = min(safe_fillet * 0.5, 0.8)
+                if bot_chamfer > 0.08:
+                    bot_face = body.faces().sort_by(Axis.Z)[0]
+                    chamfer(bot_face.outer_wire().edges(), length=bot_chamfer)
         else:
-            insert(prong)
+            # Backing plate spanning full Z = [0, plate_w] with rounded top-front corner.
+            with BuildSketch(Plane.XY) as plate_sk:
+                Polygon(
+                    (0.0, lay.z0),
+                    (mount.base_thickness, lay.z0),
+                    (mount.base_thickness, lay.z_top),
+                    (0.0, lay.z_top),
+                    align=Align.NONE,
+                )
+                r_c = min(hook.corner_radius, mount.base_thickness * 0.45, lay.plate_h * 0.25)
+                if r_c > 0.1:
+                    v_c = [
+                        v
+                        for v in plate_sk.vertices()
+                        if abs(v.X - mount.base_thickness) < 0.05 and abs(v.Y - lay.z_top) < 0.05
+                    ]
+                    if v_c:
+                        fillet(v_c, radius=r_c)
+            extrude(amount=lay.plate_w)
 
+            prong_sk = _draw_hook_2d_profile(
+                hook,
+                base_t=mount.base_thickness,
+                y0=lay.z0,
+                y_top=lay.z_top,
+                max_gusset_y=lay.max_gusset_z,
+                include_backing_plate=False,
+            )
+            with BuildPart() as single_prong:
+                with BuildSketch(Plane.XY):
+                    insert(prong_sk.sketch)
+                extrude(amount=hook.hook_width)
+                safe_f = min(hook.edge_fillet, hook.arm_thickness * 0.28, hook.hook_width * 0.28)
+                if safe_f > 0.08:
+                    p_top = single_prong.faces().sort_by(Axis.Z)[-1]
+                    top_edges = [e for e in p_top.outer_wire().edges() if e.center().X > mount.base_thickness - 0.5]
+                    if top_edges:
+                        fillet(top_edges, radius=safe_f)
+                    p_bot = single_prong.faces().sort_by(Axis.Z)[0]
+                    bot_edges = [e for e in p_bot.outer_wire().edges() if e.center().X > mount.base_thickness - 0.5]
+                    bot_c = min(safe_f * 0.5, 0.8)
+                    if bot_edges and bot_c > 0.08:
+                        chamfer(bot_edges, length=bot_c)
+
+            if hook.style == "double_prong":
+                z_positions = [0.0, lay.plate_w - hook.hook_width]
+            else:
+                # Place narrow single prong flush with Z=0 so it sits flat on the build plate.
+                z_positions = [0.0]
+
+            for zp in z_positions:
+                with Locations((0, 0, zp)):
+                    insert(single_prong.part)
+
+        # Mounting interface (transformed from canonical extrusion coordinates into print frame).
         if mount.mount_type == "quarter_turn":
-            insert(create_quarter_turn_lug(params.lug, profile=profile, overlap=1.0))
+            assert lay.dovetail is not None
+            socket = xform * create_lug_dovetail_socket(lay.dovetail)
+            insert(socket, mode=Mode.SUBTRACT)
         else:
-            assert resolved is not None
+            assert lay.resolved is not None
             cutter = create_fastener_cutout(
-                resolved,
+                lay.resolved,
                 depth=mount.base_thickness,
                 head_face_z=mount.base_thickness,
                 min_remaining_wall=2.0,
                 slot_axis="Y",
             )
-            with Locations(Pos(0, 0, z_bolt) * Rot(0, 90, 0)):
-                insert(cutter, mode=Mode.SUBTRACT)
+            insert(xform * Pos(0, 0, lay.z_bolt) * Rot(0, 90, 0) * cutter, mode=Mode.SUBTRACT)
 
             if params.tabs.enabled:
-                z_tab = z_bolt - resolved.head_diameter / 2.0 - profile.slot_opening / 2.0 - 2.5
-                if z_tab - profile.slot_opening / 2.0 >= -plate_h / 2.0 + 1.0:
-                    tab_len = max(6.0, min(14.0, plate_w - 4.0))
+                hole_clear = lay.resolved.hole_diameter + lay.resolved.slot_elongation
+                y_start = hole_clear / 2.0 + 1.5
+                y_end = lay.plate_w / 2.0 - 0.5
+                tab_len = min(12.0, y_end - y_start)
+                if tab_len >= 3.5:
+                    y_tab = y_start + tab_len / 2.0
                     tab_part = create_alignment_tab(params.tabs, profile, length=tab_len)
-                    insert(Pos(0, 0, z_tab) * Rot(0, 90, 0) * Rot(0, 0, 90) * tab_part)
+                    for sign in (-1.0, 1.0):
+                        insert(
+                            xform
+                            * Pos(0, sign * y_tab, 0)
+                            * Rot(0, 90, 0)
+                            * Rot(0, 0, 90)
+                            * tab_part
+                        )
 
     part = body.part
     part.label = "Utility Hook"
     return part
 
 
+def create_tslot_hook(params: TSlotHookParams) -> Part | Compound:
+    """Build a support-free 2-piece quarter-turn or bolted T-slot utility hook."""
+    lay = _layout(params)
+    mount = params.mount
+
+    if mount.mount_type == "bolted":
+        return _build_hook_body(params, lay)
+
+    assert lay.dovetail is not None
+    mode = mount.part_mode
+
+    if mode == "hook":
+        return _build_hook_body(params, lay)
+
+    lug_assembled = create_quarter_turn_lug(
+        params.lug,
+        profile=params.profile,
+        dovetail=lay.dovetail,
+    )
+
+    if mode == "lug":
+        return orient_lug_for_print(lug_assembled, lay.dovetail)
+
+    hook_body = _build_hook_body(params, lay)
+    xform = _print_transform(lay.plate_w)
+
+    if mode == "assembled":
+        lug_in_place = xform * lug_assembled
+        lug_in_place.label = "Quarter-Turn Lug Insert"
+        return Compound(children=[hook_body, lug_in_place])
+
+    # Default: "print_plate" — hook body and flat lug insert side-by-side on Z=0.
+    flat_lug = orient_lug_for_print(lug_assembled, lay.dovetail)
+    lug_bb = flat_lug.bounding_box()
+    hook_bb = hook_body.bounding_box()
+    placed_lug = Pos(
+        -lug_bb.min.X,
+        hook_bb.max.Y + 8.0 - lug_bb.min.Y,
+        0,
+    ) * flat_lug
+    placed_lug.label = "Quarter-Turn Lug Insert"
+    return Compound(children=[hook_body, placed_lug])
+
+
 def preview_tslot_hook(params: TSlotHookParams) -> Part:
     """Context T-slot extrusion bar behind the utility hook."""
     profile = params.profile
-    _, plate_w, _, _, _, _ = _layout(params)
-    ref_bar = Pos(-profile.profile_width / 2.0, 0, 0) * create_tslot_profile(
-        profile,
-        length=max(60.0, plate_w + 20.0),
+    lay = _layout(params)
+
+    if params.mount.mount_type == "quarter_turn" and params.mount.part_mode == "lug":
+        assert lay.dovetail is not None
+        canonical_bar = (
+            Pos(-profile.profile_width / 2.0, 0, 0)
+            * Rot(90, 0, 0)
+            * create_tslot_profile(profile, length=60.0, centered=True)
+        )
+        ref_bar = orient_lug_for_print(canonical_bar, lay.dovetail)
+        ref_bar.label = "Reference Extrusion"
+        return ref_bar
+
+    canonical_bar = (
+        Pos(-profile.profile_width / 2.0, 0, 0)
+        * Rot(90, 0, 0)
+        * create_tslot_profile(profile, length=max(60.0, lay.plate_w + 20.0), centered=True)
     )
+    ref_bar = _print_transform(lay.plate_w) * canonical_bar
     ref_bar.label = "Reference Extrusion"
     return ref_bar
 
 
 def export_filename(params: TSlotHookParams) -> str:
     style = params.hook.style.lower()
+    suffix = (
+        f"_{params.mount.part_mode}"
+        if params.mount.mount_type == "quarter_turn"
+        else ""
+    )
     return (
         f"tslot_hook_{params.profile.profile_width:g}mm_"
-        f"{params.mount.mount_type}_{style}_{params.hook.reach:g}mm"
+        f"{params.mount.mount_type}_{style}_{params.hook.reach:g}mm{suffix}"
     )
 
 
