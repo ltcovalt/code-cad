@@ -16,6 +16,7 @@ from build123d import (
     BuildPart,
     BuildSketch,
     Compound,
+    Location,
     Locations,
     Mode,
     Part,
@@ -118,7 +119,7 @@ class JoiningPlateParams:
     profile: TSlotProfileParams = group(TSlotProfileParams)
     core: JoiningPlateCoreParams = group(JoiningPlateCoreParams)
     fastener: FastenerParams = group(FastenerParams, params={"head_style": "through"})
-    tabs: AlignmentTabParams = group(AlignmentTabParams, params={"enabled": False})
+    tabs: AlignmentTabParams = group(AlignmentTabParams)
 
 
 def _compute_layout(
@@ -202,6 +203,13 @@ def _layout(params: JoiningPlateParams):
     return pitch, arm_w, resolved, rects, tris, holes
 
 
+def _print_transform(params: JoiningPlateParams) -> Location:
+    """Keep the flat plate face on Z=0 (flip upside-down when alignment tabs protrude)."""
+    if params.tabs.enabled:
+        return Pos(0, 0, params.core.plate_thickness) * Rot(180, 0, 0)
+    return Location()
+
+
 def create_joining_plate(params: JoiningPlateParams) -> Part:
     """Build a parametric T-slot joining plate."""
     profile = params.profile
@@ -239,6 +247,7 @@ def create_joining_plate(params: JoiningPlateParams) -> Part:
             tab_part = create_alignment_tab(params.tabs, profile, length=tab_len)
             x_holes = sorted(hx for hx, hy, _ in holes if abs(hy) < 1e-4)
             y_holes = sorted(hy for hx, hy, _ in holes if abs(hx) < 1e-4)
+            joint_half = profile.profile_width / 2.0 + 1.0
 
             for x0, x1 in zip(x_holes, x_holes[1:]):
                 mid_x = (x0 + x1) / 2.0
@@ -247,6 +256,9 @@ def create_joining_plate(params: JoiningPlateParams) -> Part:
 
             for y0, y1 in zip(y_holes, y_holes[1:]):
                 mid_y = (y0 + y1) / 2.0
+                # Skip tabs that would cross the perpendicular X-bar butt joint at |Y| <= pw/2.
+                if abs(mid_y) - tab_len / 2.0 < joint_half:
+                    continue
                 if all((hx ** 2 + (hy - mid_y) ** 2) ** 0.5 > (hole_clear / 2.0) for hx, hy, _ in holes):
                     insert(Pos(0, mid_y, 0) * Rot(0, 0, 90) * tab_part)
 
@@ -255,24 +267,87 @@ def create_joining_plate(params: JoiningPlateParams) -> Part:
             top_face = plate.faces().sort_by(Axis.Z)[-1]
             chamfer(top_face.outer_wire().edges(), length=safe_chamfer)
 
-    part = plate.part
+    part = _print_transform(params) * plate.part
     part.label = "Joining Plate"
     return part
 
 
-def preview_joining_plate(params: JoiningPlateParams) -> Part:
-    """Context T-slot extrusion bar beneath the joining plate."""
+def preview_joining_plate(params: JoiningPlateParams) -> Compound | Part:
+    """Context T-slot extrusion bar(s) mating with the joining plate."""
     profile = params.profile
+    core = params.core
+    pw = profile.profile_width
     _, _, _, rects, _, _ = _layout(params)
-    x_span = max(abs(x_min) for x_min, _, _, _ in rects) + max(abs(x_max) for _, x_max, _, _ in rects)
-    x_center = (min(x_min for x_min, _, _, _ in rects) + max(x_max for _, x_max, _, _ in rects)) / 2.0
-    ref_bar = (
-        Pos(x_center, 0, -profile.profile_width / 2.0)
-        * Rot(0, 0, 90)
-        * create_tslot_profile(profile, length=max(80.0, x_span + 20.0))
-    )
-    ref_bar.label = "Reference Extrusion"
-    return ref_bar
+    xform = _print_transform(params)
+
+    x_min = min(r[0] for r in rects)
+    x_max = max(r[1] for r in rects)
+    y_min = min(r[2] for r in rects)
+    y_max = max(r[3] for r in rects)
+
+    bars: list[Part] = []
+
+    if core.shape == "L":
+        bx_min = -pw / 2.0
+        bx_max = max(pw / 2.0 + 20.0, x_max + 15.0)
+        bar_x = (
+            xform
+            * Pos((bx_min + bx_max) / 2.0, 0, -pw / 2.0)
+            * Rot(0, 90, 0)
+            * create_tslot_profile(profile, length=bx_max - bx_min, centered=True)
+        )
+        bar_x.label = "Reference Extrusion X"
+        bars.append(bar_x)
+
+        by_min = pw / 2.0
+        by_max = max(by_min + 20.0, y_max + 15.0)
+        bar_y = (
+            xform
+            * Pos(0, (by_min + by_max) / 2.0, -pw / 2.0)
+            * Rot(90, 0, 0)
+            * create_tslot_profile(profile, length=by_max - by_min, centered=True)
+        )
+        bar_y.label = "Reference Extrusion Y"
+        bars.append(bar_y)
+    else:
+        bx_min = x_min - 15.0
+        bx_max = x_max + 15.0
+        bar_x = (
+            xform
+            * Pos((bx_min + bx_max) / 2.0, 0, -pw / 2.0)
+            * Rot(0, 90, 0)
+            * create_tslot_profile(profile, length=max(80.0, bx_max - bx_min), centered=True)
+        )
+        bar_x.label = "Reference Extrusion X"
+        bars.append(bar_x)
+
+        if core.shape in ("T", "cross"):
+            by_max = -pw / 2.0
+            by_min = min(by_max - 20.0, y_min - 15.0)
+            bar_y_neg = (
+                xform
+                * Pos(0, (by_min + by_max) / 2.0, -pw / 2.0)
+                * Rot(90, 0, 0)
+                * create_tslot_profile(profile, length=by_max - by_min, centered=True)
+            )
+            bar_y_neg.label = "Reference Extrusion -Y"
+            bars.append(bar_y_neg)
+
+        if core.shape == "cross":
+            by_min = pw / 2.0
+            by_max = max(by_min + 20.0, y_max + 15.0)
+            bar_y_pos = (
+                xform
+                * Pos(0, (by_min + by_max) / 2.0, -pw / 2.0)
+                * Rot(90, 0, 0)
+                * create_tslot_profile(profile, length=by_max - by_min, centered=True)
+            )
+            bar_y_pos.label = "Reference Extrusion +Y"
+            bars.append(bar_y_pos)
+
+    if len(bars) == 1:
+        return bars[0]
+    return Compound(children=bars)
 
 
 def export_filename(params: JoiningPlateParams) -> str:
