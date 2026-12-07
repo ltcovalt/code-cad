@@ -18,18 +18,57 @@ from build123d import (
     BuildSketch,
     Cone,
     Cylinder,
+    Edge,
+    Face,
     Locations,
     Part,
     Plane,
     Rot,
     SlotCenterToCenter,
+    Wire,
     extrude,
     loft,
+    sweep,
 )
 from slidercad import param
 
 BoltSize = Literal["auto", "5/16", "1/4", "M8", "M6", "M5", "M4", "M3", "custom"]
 HeadStyle = Literal["through", "counterbore", "countersunk"]
+ThreadSize = Literal["M4", "M5", "M6", "M8", "1/4-20", "5/16-18", "custom"]
+SelfTapSize = Literal["M3", "M4", "M5", "M6", "M8", "1/4-20", "5/16-18", "custom"]
+HeatSetSize = Literal["M3", "M4", "M5", "M6", "1/4-20", "5/16-18", "custom"]
+
+
+# Nominal (major_diameter_mm, pitch_mm) for standard coarse ISO metric & UNC threads.
+THREAD_SPECS: dict[str, tuple[float, float]] = {
+    "M4": (4.0, 0.7),
+    "M5": (5.0, 0.8),
+    "M6": (6.0, 1.0),
+    "M8": (8.0, 1.25),
+    "1/4-20": (6.35, 1.27),
+    "5/16-18": (7.9375, 25.4 / 18.0),
+}
+
+# Recommended FDM plastic self-tapping pilot diameters (mm) for standard machine bolts.
+SELF_TAP_SPECS: dict[str, float] = {
+    "M3": 2.6,
+    "M4": 3.4,
+    "M5": 4.3,
+    "M6": 5.2,
+    "M8": 7.0,
+    "1/4-20": 5.3,
+    "5/16-18": 6.7,
+}
+
+# Standard brass heat-set insert (hole_diameter_mm, insert_depth_mm, bolt_clearance_mm).
+HEAT_SET_SPECS: dict[str, tuple[float, float, float]] = {
+    "M3": (4.7, 5.7, 3.4),
+    "M4": (5.6, 8.1, 4.5),
+    "M5": (6.4, 9.5, 5.5),
+    "M6": (8.0, 12.7, 6.6),
+    "1/4-20": (8.2, 12.7, 6.8),
+    "5/16-18": (9.9, 12.7, 8.4),
+}
 
 
 @dataclass(frozen=True)
@@ -247,3 +286,84 @@ def create_fastener_cutout(
             )
 
     return cutter.part
+
+
+def create_internal_thread_features(
+    *,
+    major_diameter: float,
+    pitch: float,
+    z_bottom: float,
+    z_top: float,
+    clearance: float = 0.3,
+) -> tuple[Part, Part]:
+    """Build ``(bore_cutter, thread_ridge)`` for a 3D-printable vertical ISO 60° internal thread.
+
+    Subtract ``bore_cutter`` (major-diameter cylinder + top/bottom lead-in chamfers)
+    from the host solid, then union ``thread_ridge`` (inward-pointing helical thread
+    coil overlapping into the bore wall) for reliable single-solid OCCT booleans.
+    """
+    eff_major = max(2.0, major_diameter + max(0.0, clearance))
+    safe_pitch = max(0.4, pitch)
+    height = max(safe_pitch * 3.0, z_top - z_bottom)
+    h_tri = safe_pitch * math.sqrt(3.0) / 2.0
+    minor_r = max(0.6, eff_major / 2.0 - 5.0 * h_tri / 8.0)
+    major_r = eff_major / 2.0
+    lead = min(safe_pitch * 0.9, 1.0, height * 0.2)
+
+    with BuildPart() as bore:
+        with Locations((0, 0, z_bottom - 0.5)):
+            Cylinder(
+                radius=major_r,
+                height=height + 1.0,
+                align=(Align.CENTER, Align.CENTER, Align.MIN),
+            )
+        if lead > 0.1:
+            with Locations((0, 0, z_top - lead)):
+                Cone(
+                    bottom_radius=major_r,
+                    top_radius=major_r + 0.4,
+                    height=lead + 0.25,
+                    align=(Align.CENTER, Align.CENTER, Align.MIN),
+                )
+            with Locations((0, 0, z_bottom - 0.25)):
+                Cone(
+                    bottom_radius=major_r + 0.4,
+                    top_radius=major_r,
+                    height=lead + 0.25,
+                    align=(Align.CENTER, Align.CENTER, Align.MIN),
+                )
+
+    eps = 0.25
+    hw_crest = 0.125 * safe_pitch
+    hw_root = 0.42 * safe_pitch
+    z_start = z_bottom + lead + hw_root
+    z_end = z_top - lead - hw_root
+    thread_h = max(safe_pitch, z_end - z_start)
+
+    helix = Edge.make_helix(
+        pitch=safe_pitch,
+        height=thread_h,
+        radius=major_r,
+        center=(0, 0, z_start),
+    )
+    z_axis_edge = Edge.make_line(
+        (0, 0, z_start - safe_pitch),
+        (0, 0, z_start + thread_h + safe_pitch),
+    )
+    # Profile normal points along +Y (matching helix start tangent) for valid outward solid orientation.
+    profile_face = Face(
+        Wire.make_polygon(
+            [
+                (minor_r, 0.0, z_start + hw_crest),
+                (major_r + eps, 0.0, z_start + hw_root),
+                (major_r + eps, 0.0, z_start - hw_root),
+                (minor_r, 0.0, z_start - hw_crest),
+            ]
+        )
+    )
+    # Build inside an isolated BuildPart so sweep() never leaks into a caller's active BuildPart.
+    with BuildPart() as ridge_part:
+        sweep(profile_face, path=helix, binormal=z_axis_edge)
+    # Rotate slightly around Z so the helical seam never coincides with the bore cylinder seam.
+    ridge = Rot(0, 0, 17.0) * ridge_part.part
+    return bore.part, ridge
