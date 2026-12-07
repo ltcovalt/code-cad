@@ -17,9 +17,9 @@ class AlignmentTabParams:
     """Anti-rotation alignment boss engaged in the extrusion T-slot."""
 
     enabled: bool = param(
-        True,
+        False,
         label="Alignment Tabs",
-        desc="Add anti-rotation tabs that index into the T-slot opening",
+        desc="Add anti-rotation tabs that index into the T-slot opening (off by default for support-free printing)",
     )
     depth: float = param(
         2.5,

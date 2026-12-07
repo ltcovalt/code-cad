@@ -85,7 +85,7 @@ class TSlotProfileParams:
         1.4,
         label="Drop-Lock Face Angle",
         desc="Inward outer-face slope from corners toward slot opening (EX-1515 = 1.4°, flat metric = 0°)",
-        unit="deg", min=0.0, max=3.0, step=0.1,
+        unit="°", min=0.0, max=3.0, step=0.1,
     )
     default_bolt: Literal["5/16", "1/4", "M8", "M6", "M5"] = param(
         "5/16",
@@ -118,8 +118,9 @@ def create_tslot_profile(
     params: TSlotProfileParams,
     *,
     length: float = 80.0,
+    centered: bool = False,
 ) -> Part:
-    """Build an accurate 4-sided T-slot extrusion bar running along the Y axis."""
+    """Build an accurate 4-sided T-slot extrusion bar standing along +Z (Z=0..length by default)."""
     width = max(12.0, params.profile_width)
     half = width / 2.0
     scale = width / 38.1
@@ -338,9 +339,12 @@ def create_tslot_profile(
             fillet(mouth_verts, radius=r_tip)
 
     with BuildPart() as bar:
-        with BuildSketch(Plane.XZ):
+        with BuildSketch(Plane.XY):
             insert(sk_xy.sketch)
-        extrude(amount=length / 2.0, both=True)
+        if centered:
+            extrude(amount=length / 2.0, both=True)
+        else:
+            extrude(amount=length)
 
     return bar.part
 
