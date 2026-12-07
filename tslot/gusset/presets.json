@@ -1,0 +1,53 @@
+{
+  "presets": {
+    "15_series_4hole_heavy": {
+      "label": "15 Series — 4-Hole Heavy Gusset",
+      "description": "2 holes per arm heavy-duty 90° gusset for 15-series extrusion",
+      "params": {
+        "core": {
+          "holes_x": 2,
+          "holes_z": 2
+        }
+      }
+    },
+    "15_series_1530_wide": {
+      "label": "15 Series — 1530 Double-Slot Gusset",
+      "description": "Two-slot wide 90° gusset spanning 1530 (1.5\" × 3.0\") extrusions",
+      "params": {
+        "core": {
+          "slot_count": 2
+        }
+      }
+    },
+    "15_series_enclosed": {
+      "label": "15 Series — Enclosed Solid Gusset",
+      "description": "Enclosed solid gusset with recessed bolt-access pockets",
+      "params": {
+        "core": {
+          "rib_style": "enclosed"
+        }
+      }
+    },
+    "40_series_8mm": {
+      "label": "40 Series (8mm Slot) — 2-Hole Gusset",
+      "description": "90° corner gusset for 40 mm (8 mm slot) extrusion with M8 hardware",
+      "component_presets": {
+        "profile": "40_series_8mm"
+      }
+    },
+    "40_series_10mm_heavy": {
+      "label": "40 Series (10mm Slot) — 4-Hole Heavy",
+      "description": "Heavy 4-hole gusset for 40 mm Bosch-style (10 mm slot) extrusion",
+      "component_presets": {
+        "profile": "40_series_10mm"
+      },
+      "params": {
+        "core": {
+          "holes_x": 2,
+          "holes_z": 2,
+          "wall_thickness": 8.0
+        }
+      }
+    }
+  }
+}
