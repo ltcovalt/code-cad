@@ -1,0 +1,41 @@
+{
+  "presets": {
+    "15_series_quarter_inch_thin_nut": {
+      "label": "15 Series — 1/4\" Panel (Thin DIN 562 Nut)",
+      "description": "Flush 1/4\" (6.35 mm) panel mount block sized for 3.2 mm thick DIN 562 M6 square nuts",
+      "params": {
+        "nut": {
+          "nut_thickness": 3.2
+        }
+      }
+    },
+    "15_series_eighth_inch_panel": {
+      "label": "15 Series — 1/8\" Panel (3.18 mm)",
+      "description": "Flush 1/8\" (3.18 mm) acrylic/polycarbonate panel mount block for 15-series extrusion",
+      "params": {
+        "panel": {
+          "panel_thickness": 3.18
+        }
+      }
+    },
+    "40_series_8mm_quarter_inch": {
+      "label": "40 Series (8mm Slot) — 1/4\" Panel",
+      "description": "40 mm extrusion (8 mm slot) flush panel mount block for 1/4\" panels",
+      "component_presets": {
+        "profile": "40_series_8mm"
+      }
+    },
+    "40_series_10mm_6mm_panel": {
+      "label": "40 Series (10mm Slot) — 6mm Panel",
+      "description": "40 mm Bosch-style extrusion (10 mm slot) flush panel mount block for 6 mm panels",
+      "component_presets": {
+        "profile": "40_series_10mm"
+      },
+      "params": {
+        "panel": {
+          "panel_thickness": 6.0
+        }
+      }
+    }
+  }
+}
