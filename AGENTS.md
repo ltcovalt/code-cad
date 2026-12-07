@@ -8,20 +8,27 @@ This folder is a [SliderCAD](https://github.com/slidercad/slidercad) model libra
 No folder name carries meaning — SliderCAD finds a model wherever it sits, and a model's ID comes
 from its path. These are conventions, not rules:
 
-- `models/<model_name>/<model_name>.py` (or `<model_name>/<model_name>.py` at the root), with
-  optional `presets.json` and `README.md` beside it.
-- `utils/params.py` and `utils/runner.py`: parameter helpers, standalone cross-library registration
-  (`register_libraries`), and the `__main__` runner.
+- `models/<model_name>/<model_name>.py` or domain folders like `tslot/<model_name>/<model_name>.py`,
+  with optional `presets.json` and `README.md` beside it.
+- `slidercad` Python package (bundled in SliderCAD and on PyPI): parameter helpers (`param`,
+  `param_list`, `group`, `default_preset`), library registration (`register_libraries`), and the
+  `__main__` runner (`run_model`, `show_reference`). Legacy models may still import `utils/params.py`
+  and `utils/runner.py`.
 - `library.json`: declares `"id": "code_cad"` and `"requires"` for cross-library imports.
 
 ## Rules
 
-- Declare parameters with the helpers in `utils/params.py`. Do not modify that file.
-- Import components from another library via its namespace (e.g.
+- Declare parameters with `from slidercad import default_preset, group, param, param_list, register_libraries, run_model` for new models (do not modify `utils/params.py`).
+- Import components/specs from another library via its namespace (e.g.
   `from slidercad_models.components.pull_tab import ...`), never bare `components/` or `utils/`
   across libraries.
-- A reusable part declares `__role__ = "component"` at module level.
-- A support module that would otherwise look like a model declares `__role__ = "helper"`.
+- Declare module roles explicitly at module level when not a standalone model:
+  - `__role__ = "component"` for a reusable printable sub-part embedded via `insert(...)`.
+  - `__role__ = "spec"` for a shared parameter specification / physical standard (compact preset picker by default in parents).
+  - `__role__ = "helper"` for a support module that would otherwise look like a model.
+- Use `group(..., show=(...), hide=(...))` to scope component/spec fields in parent models (only hiding a field such as `profile` when the parent's `create_*` supplies it explicitly).
+- Keep `create_<stem>(params)` strictly to printable geometry; return mating reference shapes from an optional `preview_<stem>(params)` sibling in the exact same coordinate frame.
+- **Optimize for 3D printing & align to build plate (`Z = 0`)**: Orient every printable model and standalone component in its optimal FDM printing orientation by default (maximizing bed adhesion, layer-line strength, and support-free printability), with the build-plate face sitting flush on the XY reference grid at `Z = 0` (`part.bounding_box().min.Z == 0`, extending into `+Z` — never letting the grid pass through the center of the part). Apply the exact same print transform to `preview_<stem>(params)` so context geometry stays aligned.
 - Put geometry into a builder with `insert(...)`. `add(...)` is deprecated in `build123d` 0.13.
 - Never commit or keep generated `.stl`, `.step` or `.3mf` files in this tree.
 

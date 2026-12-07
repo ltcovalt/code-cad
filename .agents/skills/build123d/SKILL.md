@@ -37,10 +37,11 @@ This skill is **automatically invoked** whenever you request a build123d modelin
      - Import `run_model` from `utils.runner`.
      - Instantiate `params = <Model>Params()` with no hardcoded parameter overrides so the defaults at the top of the file directly govern execution.
      - Call the generator function and pass the part to `run_model(part, export_filename(params), stl=EXPORT_STL, step=EXPORT_STEP)`.
-2. **Prefer Builder API**: Use `with BuildPart()`, `with BuildSketch()`, and `with BuildLine()` context managers unless algebra syntax (`+`, `-`, `&`) is explicitly requested.
+2. **Prefer Builder API & `insert(...)`**: Use `with BuildPart()`, `with BuildSketch()`, and `with BuildLine()` context managers unless algebra syntax (`+`, `-`, `&`) is explicitly requested. Put geometry into a builder with `insert(...)` (`add(...)` is deprecated in `build123d` 0.13).
 3. **Topology Selectors**: Use `part.faces().sort_by(Axis.Z)[-1]` or `part.edges().filter_by(Axis.Z)` to select edges/faces robustly without hardcoded indices.
 4. **Operations Chain**: Perform fillets and chamfers as the final step in part generation.
 5. **Manufacturing Clearances**: Apply a default tolerance of `0.2mm` for mating 3D printed components.
+6. **Print Orientation & Build-Plate Alignment (`Z = 0`)**: Always orient printable models and standalone components in their optimal FDM printing orientation by default (flat face on the build plate, optimal layer-line strength, minimal or zero supports), with the build-plate face sitting flush on the XY reference grid at `Z = 0` (`part.bounding_box().min.Z == 0`, extending into `+Z`). Keep optional `preview_<stem>(params)` context geometry in the exact same coordinate frame.
 
 ## Complete API Reference Files
 
