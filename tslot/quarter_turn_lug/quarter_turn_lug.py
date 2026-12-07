@@ -1,8 +1,9 @@
 """Drop-in quarter-turn T-slot locking lug component.
 
 Drops straight into a T-slot opening and locks with a 90° turn, featuring
-asymmetric sweeping cam corners, optional 90° hard-stop corners, and 45° back
-bevels to clear diagonal extrusion webs (such as TNUTZ EX-1515).
+sweep corners on an arc centred on the turn axis, optional square stop
+shoulders that bear on the cavity walls at exactly 90°, and 45° back bevels to
+clear diagonal extrusion webs (such as TNUTZ EX-1515).
 
 Also provides a reusable 2-piece sliding dovetail interface so parent models
 can print support-free in their ideal orientation while the lug prints flat on
@@ -39,7 +40,6 @@ from build123d import (
     Rectangle,
     Rot,
     Text,
-    chamfer,
     extrude,
     fillet,
     insert,
@@ -79,8 +79,8 @@ class QuarterTurnLugParams:
     )
     cavity_clearance: float = param(
         0.2,
-        label="Cavity Length Clearance",
-        desc="Per-side clearance between the locked T-head wings and the inner slot cavity",
+        label="Sweep Clearance",
+        desc="Per-side clearance between the cavity walls and the rounded T-head corners that lead the turn",
         unit="mm", min=0.05, max=1.0, step=0.05,
     )
     neck_clearance: float = param(
@@ -104,12 +104,19 @@ class QuarterTurnLugParams:
     rotation_stop: bool = param(
         True,
         label="90° Rotation Stop",
-        desc="Keep crisp square stop corners on two diagonal edges to arrest rotation at 90°",
+        desc="Square stop shoulders on two diagonal quadrants that bear on the cavity walls at 90°",
     )
     turn_direction: Literal["clockwise", "counterclockwise"] = param(
         "clockwise",
         label="Lock Turn Direction",
         desc="Quarter-turn direction to lock (viewed from outside the extrusion face)",
+        when={"rotation_stop": True},
+    )
+    stop_clearance: float = param(
+        0.0,
+        label="Stop Clearance",
+        desc="Per-side gap between the square stop shoulders and the cavity walls at 90° (0 = stops at exactly 90°, negative = snug wedge just before 90°)",
+        unit="mm", min=-0.2, max=0.5, step=0.05,
         when={"rotation_stop": True},
     )
     lead_in_chamfer: float = param(
@@ -328,33 +335,56 @@ def _draw_head_profile(
     plane: Plane,
     *,
     width: float,
-    length: float,
+    cavity_width: float,
+    sweep_clearance: float,
+    stop_clearance: float,
     rotation_stop: bool,
     turn_direction: Literal["clockwise", "counterclockwise"] = "clockwise",
 ) -> BuildSketch:
-    """Draw a cam-profiled T-head cross-section in local 2D sketch coordinates."""
-    r_sweep = min(width / 2.0 - 0.05, length / 2.0 - 0.25)
-    r_stop = min(0.15, width / 12.0)
+    """Draw one T-head cross-section in local 2D sketch coordinates.
+
+    Local X is the head width (it passes through the slot opening) and local Y is
+    its length (it spans the cavity once locked). The sweep quadrants follow an arc
+    centred on the turn axis, so they clear the cavity walls by ``sweep_clearance``
+    through the whole turn. The stop quadrants are square out to ``stop_clearance``
+    from the walls: every point in them is farthest across the cavity exactly at
+    90°, so they bear on the walls at 90° instead of after rotating through the
+    clearance gap.
+    """
+    half_w = width / 2.0
+    r_sweep = max(half_w + 0.15, cavity_width / 2.0 - sweep_clearance)
+    step = sweep_clearance - stop_clearance
+    v_stop = r_sweep + step
+
+    # Inside BuildSketch(Plane.YZ), local +X = world +Y (right) and local +Y = world +Z (up)
+    # when viewed from +X toward -X. Clockwise-to-lock sweeps the top-right/bottom-left
+    # quadrants and stops on the top-left/bottom-right quadrants.
+    stop_sign = -1.0 if turn_direction == "clockwise" else 1.0
+
     with BuildSketch(plane) as sk:
-        Rectangle(width, length)
-        verts = sk.vertices()
-        # Inside BuildSketch(Plane.YZ), local +X = world +Y (right) and local +Y = world +Z (up)
-        # when viewed from +X toward -X. Clockwise-to-lock sweeps top-right/bottom-left corners
-        # and arrests against sharp top-left/bottom-right stop corners.
-        diag_pos = [v for v in verts if (v.X > 0 and v.Y > 0) or (v.X < 0 and v.Y < 0)]
-        diag_neg = [v for v in verts if (v.X < 0 and v.Y > 0) or (v.X > 0 and v.Y < 0)]
-        if turn_direction == "clockwise":
-            sweep_verts, stop_verts = diag_pos, diag_neg
-        else:
-            sweep_verts, stop_verts = diag_neg, diag_pos
+        Circle(r_sweep)
+        Rectangle(width, 2.0 * r_sweep, mode=Mode.INTERSECT)
         if rotation_stop:
-            if sweep_verts and r_sweep > 0.05:
-                fillet(sweep_verts, radius=r_sweep)
-            if stop_verts and r_stop > 0.05:
-                fillet(stop_verts, radius=r_stop)
-        else:
-            if verts and r_sweep > 0.05:
-                fillet(verts, radius=r_sweep)
+            ramp = min(max(step, 0.0), half_w * 0.5)
+            for end in (1.0, -1.0):
+                u = stop_sign * end
+                if step > 0.01:
+                    # 45° ramp up from the sweep arc keeps the end face free of slivers.
+                    pts = [
+                        (0.0, 0.0),
+                        (0.0, end * r_sweep),
+                        (u * ramp, end * (r_sweep + ramp)),
+                        (u * half_w, end * v_stop),
+                        (u * half_w, 0.0),
+                    ]
+                else:
+                    pts = [
+                        (0.0, 0.0),
+                        (0.0, end * v_stop),
+                        (u * half_w, end * v_stop),
+                        (u * half_w, 0.0),
+                    ]
+                Polygon(*pts, align=Align.NONE)
     return sk
 
 
@@ -442,7 +472,7 @@ def _build_lug_part(
     if not has_bead_step:
         cand.append(profile.effective_lip_depth + 0.45 * r_cav)
         cand.append(profile.effective_lip_depth + r_cav)
-    cand.extend([d_web - 0.25, d_tan])
+    cand.extend([d_web, d_tan])
     if back_depth - d_tan > 1.2:
         cand.append((d_tan + back_depth) / 2.0)
     cand.sort()
@@ -453,31 +483,41 @@ def _build_lug_part(
             depths.append(d)
     depths.append(back_depth)
 
+    def section(depth: float, *, inset: float = 0.0, cavity_depth: float | None = None):
+        return _draw_head_profile(
+            Plane.YZ.offset(-depth),
+            width=neck_w - 2.0 * inset,
+            cavity_width=_cavity_width_at_depth(
+                profile, depth if cavity_depth is None else cavity_depth
+            ) - 2.0 * inset,
+            sweep_clearance=params.cavity_clearance,
+            stop_clearance=params.stop_clearance,
+            rotation_stop=params.rotation_stop,
+            turn_direction=params.turn_direction,
+        ).sketch
+
+    # The back lead-in is a final ruled section inset on every side rather than a
+    # chamfer operation, which fails on the short ramps beside the stop shoulders.
+    lead_in = min(
+        params.lead_in_chamfer,
+        (depths[-1] - depths[-2]) * 0.4,
+        head_t * 0.25,
+        neck_w * 0.15,
+    )
+    if lead_in > 0.05:
+        depths[-1] = back_depth - lead_in
+
     with BuildPart() as lug:
         for d0, d1 in zip(depths, depths[1:]):
-            l0 = max(neck_w + 0.3, _cavity_width_at_depth(profile, d0) - 2.0 * params.cavity_clearance)
-            l1 = max(neck_w + 0.3, _cavity_width_at_depth(profile, d1) - 2.0 * params.cavity_clearance)
-            sk0 = _draw_head_profile(
-                Plane.YZ.offset(-d0),
-                width=neck_w,
-                length=l0,
-                rotation_stop=params.rotation_stop,
-                turn_direction=params.turn_direction,
+            loft([section(d0), section(d1)], ruled=True)
+        if lead_in > 0.05:
+            loft(
+                [
+                    section(depths[-1]),
+                    section(back_depth, inset=lead_in, cavity_depth=depths[-1]),
+                ],
+                ruled=True,
             )
-            sk1 = _draw_head_profile(
-                Plane.YZ.offset(-d1),
-                width=neck_w,
-                length=l1,
-                rotation_stop=params.rotation_stop,
-                turn_direction=params.turn_direction,
-            )
-            loft([sk0.sketch, sk1.sketch], ruled=True)
-
-        last_seg = depths[-1] - depths[-2]
-        safe_chamfer = min(params.lead_in_chamfer, last_seg * 0.4, head_t * 0.25, neck_w * 0.15)
-        if safe_chamfer > 0.05:
-            back_face = lug.faces().sort_by(Axis.X)[0]
-            chamfer(back_face.edges(), length=safe_chamfer)
 
         with BuildSketch(Plane.YZ.offset(overlap)):
             Circle(neck_w / 2.0)

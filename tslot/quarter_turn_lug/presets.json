@@ -13,7 +13,8 @@
       "params": {
         "cavity_clearance": 0.35,
         "neck_clearance": 0.2,
-        "width_clearance": 0.4
+        "width_clearance": 0.4,
+        "stop_clearance": 0.1
       }
     },
     "tight_preload": {
@@ -22,7 +23,8 @@
       "params": {
         "cavity_clearance": 0.15,
         "neck_clearance": -0.05,
-        "width_clearance": 0.2
+        "width_clearance": 0.2,
+        "stop_clearance": -0.05
       }
     }
   }
