@@ -1,0 +1,29 @@
+{
+  "presets": {
+    "loose_fit": {
+      "label": "Loose Drop-In Fit",
+      "description": "Extra clearance for uncalibrated printers or painted/powder-coated extrusions",
+      "params": {
+        "width_clearance": 0.4,
+        "cavity_clearance": 0.45,
+        "neck_clearance": 0.2
+      }
+    },
+    "tight_preload": {
+      "label": "Tight Cam Preload",
+      "description": "Minimal neck clearance for firm clamping against drop-lock lips",
+      "params": {
+        "width_clearance": 0.2,
+        "cavity_clearance": 0.25,
+        "neck_clearance": -0.05
+      }
+    },
+    "bidirectional": {
+      "label": "Bidirectional (No Stop)",
+      "description": "All four corners rounded for 360° rotation in either direction",
+      "params": {
+        "rotation_stop": false
+      }
+    }
+  }
+}
