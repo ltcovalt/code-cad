@@ -11,7 +11,7 @@
       "label": "Loose Drop-In Fit",
       "description": "Extra clearance for uncalibrated printers or painted/powder-coated extrusions",
       "params": {
-        "cavity_clearance": 0.45,
+        "cavity_clearance": 0.35,
         "neck_clearance": 0.2,
         "width_clearance": 0.4
       }
@@ -20,7 +20,7 @@
       "label": "Tight Cam Preload",
       "description": "Minimal neck clearance for firm clamping against drop-lock lips",
       "params": {
-        "cavity_clearance": 0.25,
+        "cavity_clearance": 0.15,
         "neck_clearance": -0.05,
         "width_clearance": 0.2
       }

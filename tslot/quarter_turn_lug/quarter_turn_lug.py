@@ -78,10 +78,10 @@ class QuarterTurnLugParams:
         unit="mm", min=0.05, max=0.8, step=0.05,
     )
     cavity_clearance: float = param(
-        0.3,
+        0.2,
         label="Cavity Length Clearance",
         desc="Per-side clearance between the locked T-head wings and the inner slot cavity",
-        unit="mm", min=0.1, max=1.0, step=0.05,
+        unit="mm", min=0.05, max=1.0, step=0.05,
     )
     neck_clearance: float = param(
         0.05,
@@ -89,21 +89,33 @@ class QuarterTurnLugParams:
         desc="Neck offset relative to extrusion lip thickness (0 = flush behind lip)",
         unit="mm", min=-0.2, max=0.8, step=0.05,
     )
-    head_thickness: float = param(
-        3.5,
-        label="T-Head Thickness",
-        desc="Axial thickness of the locking T-head flange inside the slot cavity",
-        unit="mm", min=1.8, max=7.0, step=0.1,
+    head_thickness: Optional[float] = param(
+        None,
+        label="T-Head Depth Override",
+        desc="Axial thickness of the locking T-head (Auto fills down to the slot floor to bottom out cleanly)",
+        unit="mm", min=2.0, max=14.0, step=0.1,
+    )
+    floor_clearance: float = param(
+        0.25,
+        label="Slot Floor Clearance",
+        desc="Clearance between the back of the lug and the slot floor when auto-sizing depth",
+        unit="mm", min=0.05, max=2.0, step=0.05,
     )
     rotation_stop: bool = param(
         True,
         label="90° Rotation Stop",
-        desc="Keep square stop corners on two diagonal edges to arrest rotation at 90°",
+        desc="Keep crisp square stop corners on two diagonal edges to arrest rotation at 90°",
+    )
+    turn_direction: Literal["clockwise", "counterclockwise"] = param(
+        "clockwise",
+        label="Lock Turn Direction",
+        desc="Quarter-turn direction to lock (viewed from outside the extrusion face)",
+        when={"rotation_stop": True},
     )
     lead_in_chamfer: float = param(
         0.5,
-        label="Lead-In Chamfer",
-        desc="Chamfer on the T-head faces for smooth drop-in insertion and cam engagement",
+        label="Back Lead-In Chamfer",
+        desc="Chamfer on the back face of the T-head for smooth drop-in insertion",
         unit="mm", min=0.0, max=1.5, step=0.1,
     )
     dovetail_clearance: float = param(
@@ -318,20 +330,23 @@ def _draw_head_profile(
     width: float,
     length: float,
     rotation_stop: bool,
+    turn_direction: Literal["clockwise", "counterclockwise"] = "clockwise",
 ) -> BuildSketch:
     """Draw a cam-profiled T-head cross-section in local 2D sketch coordinates."""
-    r_sweep = min(width / 2.0 - 0.05, length / 2.0 - 0.4)
-    r_stop = min(0.4, width / 4.0)
+    r_sweep = min(width / 2.0 - 0.05, length / 2.0 - 0.25)
+    r_stop = min(0.15, width / 12.0)
     with BuildSketch(plane) as sk:
         Rectangle(width, length)
         verts = sk.vertices()
-        # Note: inside BuildSketch(Plane.YZ), vertices are in local 2D (X, Y) coordinates.
-        sweep_verts = [
-            v for v in verts if (v.X < 0 and v.Y > 0) or (v.X > 0 and v.Y < 0)
-        ]
-        stop_verts = [
-            v for v in verts if (v.X > 0 and v.Y > 0) or (v.X < 0 and v.Y < 0)
-        ]
+        # Inside BuildSketch(Plane.YZ), local +X = world +Y (right) and local +Y = world +Z (up)
+        # when viewed from +X toward -X. Clockwise-to-lock sweeps top-right/bottom-left corners
+        # and arrests against sharp top-left/bottom-right stop corners.
+        diag_pos = [v for v in verts if (v.X > 0 and v.Y > 0) or (v.X < 0 and v.Y < 0)]
+        diag_neg = [v for v in verts if (v.X < 0 and v.Y > 0) or (v.X > 0 and v.Y < 0)]
+        if turn_direction == "clockwise":
+            sweep_verts, stop_verts = diag_pos, diag_neg
+        else:
+            sweep_verts, stop_verts = diag_neg, diag_pos
         if rotation_stop:
             if sweep_verts and r_sweep > 0.05:
                 fillet(sweep_verts, radius=r_sweep)
@@ -341,6 +356,44 @@ def _draw_head_profile(
             if verts and r_sweep > 0.05:
                 fillet(verts, radius=r_sweep)
     return sk
+
+
+def _cavity_width_at_depth(profile: TSlotProfileParams, depth: float) -> float:
+    """Return the exact clear internal cavity width of ``profile`` at ``depth`` from the outer face."""
+    width = max(12.0, profile.profile_width)
+    scale = width / 38.1
+    slot_open = min(profile.slot_opening, width * 0.45)
+    lip_t = max(1.0, min(profile.lip_thickness, profile.slot_depth - 1.5))
+    inner_w = max(slot_open + 1.0, min(profile.slot_inner_width, width - 3.2 * scale))
+    floor_w = max(2.0, min(profile.slot_floor_width, inner_w - 0.5))
+
+    w = min(inner_w, floor_w + 2.0 * max(0.0, profile.slot_depth - depth))
+
+    # Floor-to-web sweep fillet (EX-1515 R4.76 * scale).
+    r_floor = min(4.76 * scale, floor_w * 0.42 / math.tan(math.pi / 8.0))
+    t_fillet = r_floor * math.tan(math.pi / 8.0)
+    d_tan = profile.slot_depth - t_fillet / math.sqrt(2.0)
+    if depth > d_tan:
+        dz = depth - (profile.slot_depth - r_floor)
+        if dz < r_floor:
+            y_arc = (floor_w / 2.0 - t_fillet) + math.sqrt(max(0.0, r_floor ** 2 - dz ** 2))
+            w = min(w, 2.0 * y_arc)
+        else:
+            w = min(w, floor_w - 2.0 * t_fillet)
+
+    # Outer cavity corner fillet on non-beaded (flat-back-lip) profiles.
+    lip_bead_half = min(
+        slot_open / 2.0 + 2.795 * scale,
+        slot_open / 2.0 + (inner_w - slot_open) * 0.42,
+    )
+    has_bead_step = (inner_w / 2.0 - lip_bead_half) >= 1.6 * scale and lip_t >= 2.2
+    if not has_bead_step:
+        r_cav = min(1.27 * scale, (inner_w / 2.0 - slot_open / 2.0) * 0.42)
+        d_from_lip = depth - profile.effective_lip_depth
+        if 0.0 <= d_from_lip < r_cav:
+            dy = r_cav - math.sqrt(max(0.0, r_cav ** 2 - (r_cav - d_from_lip) ** 2))
+            w = min(w, inner_w - 2.0 * dy)
+    return w
 
 
 def _standalone_transform(params: QuarterTurnLugParams) -> Location:
@@ -355,51 +408,80 @@ def _build_lug_part(
     *,
     overlap: float,
 ) -> Part:
-    """Build the raw lug solid with mounting plane at X=0 and head along -X."""
+    """Build the raw full-depth cavity-matched lug solid (mounting plane at X=0, head along -X)."""
     neck_w = _neck_width(params, profile)
-    head_l_front = max(neck_w + 1.2, profile.slot_inner_width - 2.0 * params.cavity_clearance)
     neck_len = max(1.0, profile.effective_lip_depth + params.neck_clearance)
-    head_t = min(params.head_thickness, max(1.5, profile.slot_depth - neck_len - 0.8))
-
-    # Taper the back of the T-head only where 45° diagonal webs narrow below slot_inner_width.
+    max_head_t = max(1.5, profile.slot_depth - neck_len - params.floor_clearance)
+    head_t = (
+        min(params.head_thickness, max_head_t)
+        if params.head_thickness is not None
+        else max_head_t
+    )
     back_depth = neck_len + head_t
-    cavity_w_back = min(
-        profile.slot_inner_width,
-        profile.slot_floor_width + 2.0 * max(0.0, profile.slot_depth - back_depth),
+
+    width = max(12.0, profile.profile_width)
+    scale = width / 38.1
+    slot_open = min(profile.slot_opening, width * 0.45)
+    lip_t = max(1.0, min(profile.lip_thickness, profile.slot_depth - 1.5))
+    inner_w = max(slot_open + 1.0, min(profile.slot_inner_width, width - 3.2 * scale))
+    floor_w = max(2.0, min(profile.slot_floor_width, inner_w - 0.5))
+    r_floor = min(4.76 * scale, floor_w * 0.42 / math.tan(math.pi / 8.0))
+    t_fillet = r_floor * math.tan(math.pi / 8.0)
+    d_web = profile.slot_depth - (inner_w - floor_w) / 2.0
+    d_tan = profile.slot_depth - t_fillet / math.sqrt(2.0)
+    lip_bead_half = min(
+        slot_open / 2.0 + 2.795 * scale,
+        slot_open / 2.0 + (inner_w - slot_open) * 0.42,
     )
-    head_l_back = min(
-        head_l_front,
-        max(neck_w + 0.4, cavity_w_back - 2.0 * params.cavity_clearance),
-    )
+    has_bead_step = (inner_w / 2.0 - lip_bead_half) >= 1.6 * scale and lip_t >= 2.2
+    r_cav = min(1.27 * scale, (inner_w / 2.0 - slot_open / 2.0) * 0.42)
+
+    # Sample exact cavity transitions so the straight side-wall stop zone stays full width
+    # and the 45° web bevel follows the extrusion cavity down to the slot floor.
+    cand: list[float] = []
+    if not has_bead_step:
+        cand.append(profile.effective_lip_depth + 0.45 * r_cav)
+        cand.append(profile.effective_lip_depth + r_cav)
+    cand.extend([d_web - 0.25, d_tan])
+    if back_depth - d_tan > 1.2:
+        cand.append((d_tan + back_depth) / 2.0)
+    cand.sort()
+
+    depths = [neck_len]
+    for d in cand:
+        if depths[-1] + 0.35 < d < back_depth - 0.45:
+            depths.append(d)
+    depths.append(back_depth)
 
     with BuildPart() as lug:
-        front_sk = _draw_head_profile(
-            Plane.YZ.offset(-neck_len),
-            width=neck_w,
-            length=head_l_front,
-            rotation_stop=params.rotation_stop,
-        )
-        back_sk = _draw_head_profile(
-            Plane.YZ.offset(-(neck_len + head_t)),
-            width=neck_w,
-            length=head_l_back,
-            rotation_stop=params.rotation_stop,
-        )
-        loft([front_sk.sketch, back_sk.sketch])
+        for d0, d1 in zip(depths, depths[1:]):
+            l0 = max(neck_w + 0.3, _cavity_width_at_depth(profile, d0) - 2.0 * params.cavity_clearance)
+            l1 = max(neck_w + 0.3, _cavity_width_at_depth(profile, d1) - 2.0 * params.cavity_clearance)
+            sk0 = _draw_head_profile(
+                Plane.YZ.offset(-d0),
+                width=neck_w,
+                length=l0,
+                rotation_stop=params.rotation_stop,
+                turn_direction=params.turn_direction,
+            )
+            sk1 = _draw_head_profile(
+                Plane.YZ.offset(-d1),
+                width=neck_w,
+                length=l1,
+                rotation_stop=params.rotation_stop,
+                turn_direction=params.turn_direction,
+            )
+            loft([sk0.sketch, sk1.sketch], ruled=True)
 
-        safe_chamfer = min(params.lead_in_chamfer, head_t * 0.35, neck_w * 0.2)
-        front_chamfer = min(params.lead_in_chamfer, head_t * 0.25, neck_w * 0.15)
+        last_seg = depths[-1] - depths[-2]
+        safe_chamfer = min(params.lead_in_chamfer, last_seg * 0.4, head_t * 0.25, neck_w * 0.15)
         if safe_chamfer > 0.05:
-            x_faces = lug.faces().sort_by(Axis.X)
-            chamfer(x_faces[0].edges(), length=safe_chamfer)
-        if front_chamfer > 0.05:
-            x_faces = lug.faces().sort_by(Axis.X)
-            chamfer(x_faces[-1].edges(), length=front_chamfer)
+            back_face = lug.faces().sort_by(Axis.X)[0]
+            chamfer(back_face.edges(), length=safe_chamfer)
 
-        neck_embed = max(0.5, front_chamfer + 0.2)
         with BuildSketch(Plane.YZ.offset(overlap)):
             Circle(neck_w / 2.0)
-        extrude(amount=-(neck_len + neck_embed + overlap))
+        extrude(amount=-(neck_len + 0.8 + overlap))
 
     return lug.part
 
@@ -506,7 +588,7 @@ def create_quarter_turn_lug(
 
     plug_part = _standalone_transform(params) * plug.part
 
-    # Deboss identification text on the top face (Z = neck_w) of the thumb-turn paddle.
+    # Deboss clearance text on the top face (Z = neck_w) of the thumb-turn paddle.
     label_lines = _resolve_test_label_lines(params)
     if label_lines:
         deboss_depth = min(0.6, neck_w * 0.15)
