@@ -45,7 +45,7 @@
         "core": {
           "holes_x": 2,
           "holes_z": 2,
-          "wall_thickness": 8.0
+          "wall_thickness": 10.0
         }
       }
     }

@@ -8,6 +8,7 @@ or open L), configurable fasteners, and anti-rotation alignment tabs.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import math
 from typing import Literal, Optional
 
 from build123d import (
@@ -16,6 +17,7 @@ from build123d import (
     BuildPart,
     BuildSketch,
     Compound,
+    Location,
     Locations,
     Mode,
     Part,
@@ -111,7 +113,7 @@ class GussetCoreParams:
 
 @default_preset(
     "15 Series 2-Hole Corner Gusset",
-    desc="90° corner gusset bracket for 15-series T-slot extrusion with side webs and anti-rotation tabs",
+    desc="90° corner gusset bracket for 15-series T-slot extrusion with side webs",
 )
 @dataclass
 class GussetParams:
@@ -202,6 +204,30 @@ def _layout(params: GussetParams):
     return resolved, lx, x_holes, lz, z_holes
 
 
+def _print_transform(params: GussetParams) -> Location:
+    """Orient the gusset for support-free FDM printing flush on Z=0.
+
+    Ribbed styles rest flat on their diagonal hypotenuse (with both arms rising at 45°);
+    open L-brackets (rib_style='none') lie flat on their side.
+    """
+    core = params.core
+    if core.rib_style == "none":
+        width = core.slot_count * params.profile.profile_width - 0.6
+        return Pos(0, 0, width / 2.0) * Rot(-90, 0, 0)
+
+    wall = core.wall_thickness
+    _, lx, _, lz, _ = _layout(params)
+    dx = lx - wall
+    dz = lz - wall
+    theta = math.pi - math.atan2(dz, dx)
+    cos_t = math.cos(theta)
+    sin_t = math.sin(theta)
+    x1 = lx * cos_t + wall * sin_t
+    x2 = wall * cos_t + lz * sin_t
+    z_hyp = -lx * sin_t + wall * cos_t
+    return Pos(-(x1 + x2) / 2.0, 0, -z_hyp) * Rot(0, math.degrees(theta), 0)
+
+
 def create_gusset(params: GussetParams) -> Part:
     """Build a 90° T-slot corner gusset bracket."""
     profile = params.profile
@@ -228,9 +254,11 @@ def create_gusset(params: GussetParams) -> Part:
         extrude(amount=width / 2.0, both=True)
 
         rib_poly = [
-            (wall - 0.5, wall - 0.5),
-            (lx - 0.5, wall - 0.5),
-            (wall - 0.5, lz - 0.5),
+            (wall - 1.0, wall - 1.0),
+            (lx, wall - 1.0),
+            (lx, wall),
+            (wall, lz),
+            (wall - 1.0, lz),
         ]
         if core.rib_style == "side_webs":
             max_side_t = max(2.0, (width - resolved.head_diameter - 2.0) / 2.0)
@@ -317,30 +345,45 @@ def create_gusset(params: GussetParams) -> Part:
             if target_edges:
                 chamfer(target_edges, length=safe_chamfer)
 
-    part = bracket.part
+    part = _print_transform(params) * bracket.part
     part.label = "Gusset"
     return part
 
 
 def preview_gusset(params: GussetParams) -> Compound:
-    """Two 90° context T-slot extrusion bars mating with the gusset."""
+    """90° context T-slot extrusion bar(s) mating with the gusset."""
     profile = params.profile
     pw = profile.profile_width
     _, lx, _, lz, _ = _layout(params)
+    y_slots = slot_center_offsets(params.core.slot_count, pw)
+    xform = _print_transform(params)
 
-    bar_x = (
-        Pos(lx / 2.0, 0, -pw / 2.0)
-        * Rot(0, 0, 90)
-        * create_tslot_profile(profile, length=max(60.0, lx + 15.0))
-    )
-    bar_x.label = "Reference Extrusion X"
-    bar_z = (
-        Pos(-pw / 2.0, 0, lz / 2.0)
-        * Rot(90, 0, 0)
-        * create_tslot_profile(profile, length=max(60.0, lz + 15.0))
-    )
-    bar_z.label = "Reference Extrusion Z"
-    return Compound(children=[bar_x, bar_z])
+    x_start = -pw
+    x_end = max(45.0, lx + 15.0)
+    z_start = 0.0
+    z_end = max(45.0, lz + 15.0)
+
+    bars: list[Part] = []
+    for idx, hy in enumerate(y_slots):
+        suffix = f" {idx + 1}" if len(y_slots) > 1 else ""
+        bar_x = (
+            xform
+            * Pos((x_start + x_end) / 2.0, hy, -pw / 2.0)
+            * Rot(0, 90, 0)
+            * create_tslot_profile(profile, length=x_end - x_start, centered=True)
+        )
+        bar_x.label = f"Reference Extrusion X{suffix}"
+        bars.append(bar_x)
+
+        bar_z = (
+            xform
+            * Pos(-pw / 2.0, hy, (z_start + z_end) / 2.0)
+            * create_tslot_profile(profile, length=z_end - z_start, centered=True)
+        )
+        bar_z.label = f"Reference Extrusion Z{suffix}"
+        bars.append(bar_z)
+
+    return Compound(children=bars)
 
 
 def export_filename(params: GussetParams) -> str:
