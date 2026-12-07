@@ -1,0 +1,94 @@
+{
+  "default": {
+    "verification": {
+      "status": "verified",
+      "note": "Dimensions taken directly from official TNUTZ EX-1515 engineering drawing"
+    }
+  },
+  "presets": {
+    "40_series_8mm": {
+      "label": "40 Series — 8mm Slot (Nominal 4040)",
+      "description": "Nominal 40 mm × 40 mm extrusion with 8.2 mm slot opening (M8 hardware; verify against your bar)",
+      "params": {
+        "profile_width": 40.0,
+        "slot_opening": 8.2,
+        "slot_inner_width": 18.0,
+        "lip_thickness": 4.5,
+        "slot_depth": 11.0,
+        "slot_floor_width": 9.5,
+        "drop_lock_angle": 0.0,
+        "default_bolt": "M8"
+      }
+    },
+    "40_series_8mm_item": {
+      "label": "40 Series — 8mm Slot (Item Line 8 / I-Type Nominal)",
+      "description": "Nominal 40 mm × 40 mm I-type extrusion with narrower 13.5 mm internal cavity",
+      "params": {
+        "profile_width": 40.0,
+        "slot_opening": 8.0,
+        "slot_inner_width": 13.5,
+        "lip_thickness": 4.5,
+        "slot_depth": 11.5,
+        "slot_floor_width": 8.5,
+        "drop_lock_angle": 0.0,
+        "default_bolt": "M8"
+      }
+    },
+    "40_series_10mm": {
+      "label": "40 Series — 10mm Slot (Bosch / B-Type Nominal)",
+      "description": "Nominal 40 mm × 40 mm B-type extrusion with 10 mm slot and 5.5 mm lips",
+      "params": {
+        "profile_width": 40.0,
+        "slot_opening": 10.0,
+        "slot_inner_width": 18.0,
+        "lip_thickness": 5.5,
+        "slot_depth": 11.8,
+        "slot_floor_width": 10.5,
+        "drop_lock_angle": 0.0,
+        "default_bolt": "M8"
+      }
+    },
+    "30_series": {
+      "label": "30 Series (30 mm / 8mm Slot Nominal)",
+      "description": "Nominal 30 mm × 30 mm metric extrusion with 8.0 mm slot opening (M6 hardware)",
+      "params": {
+        "profile_width": 30.0,
+        "slot_opening": 8.0,
+        "slot_inner_width": 14.0,
+        "lip_thickness": 3.5,
+        "slot_depth": 8.5,
+        "slot_floor_width": 8.0,
+        "drop_lock_angle": 0.0,
+        "default_bolt": "M6"
+      }
+    },
+    "20_series": {
+      "label": "20 Series (20 mm / 6mm Slot Nominal)",
+      "description": "Nominal 20 mm × 20 mm metric extrusion with 6.0 mm slot opening (M5 hardware)",
+      "params": {
+        "profile_width": 20.0,
+        "slot_opening": 6.0,
+        "slot_inner_width": 10.5,
+        "lip_thickness": 1.8,
+        "slot_depth": 5.5,
+        "slot_floor_width": 6.0,
+        "drop_lock_angle": 0.0,
+        "default_bolt": "M5"
+      }
+    },
+    "10_series": {
+      "label": "10 Series (1.0\" / 25.4 mm Nominal)",
+      "description": "Nominal 1.0\" (25.4 mm) imperial extrusion with 6.5 mm slot opening (1/4-20 hardware)",
+      "params": {
+        "profile_width": 25.4,
+        "slot_opening": 6.5,
+        "slot_inner_width": 13.0,
+        "lip_thickness": 2.7,
+        "slot_depth": 7.2,
+        "slot_floor_width": 7.0,
+        "drop_lock_angle": 1.4,
+        "default_bolt": "1/4"
+      }
+    }
+  }
+}
