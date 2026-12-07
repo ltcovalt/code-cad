@@ -3,6 +3,14 @@
 Drops straight into a T-slot opening and locks with a 90° turn, featuring
 asymmetric sweeping cam corners, optional 90° hard-stop corners, and 45° back
 bevels to clear diagonal extrusion webs (such as TNUTZ EX-1515).
+
+Also provides a reusable 2-piece sliding dovetail interface so parent models
+can print support-free in their ideal orientation while the lug prints flat on
+its side for maximum tensile and torsional layer strength:
+- ``slide_axis="Z"``: vertical bottom-entry half-dovetail with a self-supporting
+  45° top stop (for upright-printed parts like ``panel_mount_block``).
+- ``slide_axis="Y"``: side-entry symmetric dovetail with a closed floor stop
+  (for side-printed parts like ``tslot_hook``).
 """
 
 from __future__ import annotations
@@ -10,6 +18,8 @@ from __future__ import annotations
 __role__ = "component"
 
 from dataclasses import dataclass
+import math
+from typing import Literal, Optional
 
 from build123d import (
     Align,
@@ -18,15 +28,21 @@ from build123d import (
     BuildPart,
     BuildSketch,
     Circle,
-    Compound,
+    FontStyle,
+    Location,
     Locations,
+    Mode,
     Part,
     Plane,
+    Polygon,
     Pos,
     Rectangle,
+    Rot,
+    Text,
     chamfer,
     extrude,
     fillet,
+    insert,
     loft,
 )
 from slidercad import default_preset, group, param, register_libraries, run_model
@@ -47,9 +63,14 @@ EXPORT_STEP: bool = False     # Save .step to repo-root exports/ (default: False
 )
 @dataclass
 class QuarterTurnLugParams:
-    """Clearances, head thickness, and cam-stop geometry for quarter-turn T-lugs."""
+    """Clearances, head thickness, cam-stop geometry, and dovetail fit for quarter-turn T-lugs."""
 
     profile: TSlotProfileParams = group(TSlotProfileParams)
+    standalone_style: Literal["test_plug", "dovetail_vertical", "dovetail_side"] = param(
+        "dovetail_side",
+        label="Standalone Output",
+        desc="Thumb-turn test plug, vertical 45° half-dovetail insert, or symmetric side-entry dovetail insert",
+    )
     width_clearance: float = param(
         0.25,
         label="Slot Width Clearance",
@@ -82,9 +103,213 @@ class QuarterTurnLugParams:
     lead_in_chamfer: float = param(
         0.5,
         label="Lead-In Chamfer",
-        desc="Chamfer on the back face of the T-head for smooth drop-in insertion",
+        desc="Chamfer on the T-head faces for smooth drop-in insertion and cam engagement",
         unit="mm", min=0.0, max=1.5, step=0.1,
     )
+    dovetail_clearance: float = param(
+        0.15,
+        label="Dovetail Fit Clearance",
+        desc="Per-side sliding clearance between the lug dovetail tenon and parent socket",
+        unit="mm", min=0.05, max=0.5, step=0.05,
+        when={"standalone_style": ["dovetail_vertical", "dovetail_side"]},
+    )
+    test_label: Optional[str] = param(
+        None,
+        label="Test Plug Marking",
+        desc="Text debossed on the test plug handle (Auto stamps width & neck clearances; empty string disables)",
+        when={"standalone_style": "test_plug"},
+    )
+
+
+@dataclass(frozen=True)
+class DovetailSpec:
+    """Computed sliding-dovetail geometry shared by a lug tenon and its parent socket."""
+
+    slide_axis: Literal["Z", "Y"]
+    neck_w: float
+    depth: float
+    flare: float
+    clearance: float
+    # Used when slide_axis == "Z" (45°-stopped bottom-entry half-dovetail):
+    z_bottom: float = 0.0
+    z_back: float = 0.0
+    # Used when slide_axis == "Y" (side-entry symmetric dovetail):
+    open_y_extent: float = 0.0
+    open_side: Literal["-Y", "+Y"] = "-Y"
+
+
+def _neck_width(params: QuarterTurnLugParams, profile: TSlotProfileParams) -> float:
+    return max(2.5, profile.slot_opening - 2.0 * params.width_clearance)
+
+
+def compute_dovetail_spec(
+    params: QuarterTurnLugParams,
+    profile: TSlotProfileParams,
+    *,
+    slide_axis: Literal["Z", "Y"],
+    max_depth: float = 4.2,
+    max_flare: float = 3.2,
+    z_bottom: float = -10.0,
+    max_z_top: float = 12.0,
+    open_y_extent: float = 14.0,
+    open_side: Literal["-Y", "+Y"] = "-Y",
+) -> DovetailSpec:
+    """Compute validated dovetail dimensions for either upright (``Z``) or side-printed (``Y``) hosts."""
+    neck_w = _neck_width(params, profile)
+    depth = max(2.2, min(4.2, max_depth))
+    flare = max(1.0, min(3.2, depth * 0.75, max_flare))
+    tol = params.dovetail_clearance
+
+    if slide_axis == "Z":
+        tol_z_45 = tol * math.sqrt(2.0)
+        max_z_back = max_z_top - depth - tol_z_45 - 1.5
+        z_back = min(max_z_back, max(neck_w / 2.0 + 1.0, 5.2))
+        neck_overlap = min(1.5, depth * 0.5)
+        if z_back + (depth - neck_overlap) <= neck_w / 2.0 + 0.3:
+            raise ValueError(
+                "Insufficient ceiling height above the lug neck for a 45°-stopped dovetail."
+            )
+        return DovetailSpec(
+            slide_axis="Z",
+            neck_w=neck_w,
+            depth=depth,
+            flare=flare,
+            clearance=tol,
+            z_bottom=z_bottom,
+            z_back=z_back,
+        )
+
+    return DovetailSpec(
+        slide_axis="Y",
+        neck_w=neck_w,
+        depth=depth,
+        flare=flare,
+        clearance=tol,
+        open_y_extent=open_y_extent,
+        open_side=open_side,
+    )
+
+
+def create_lug_dovetail_socket(
+    spec: DovetailSpec,
+    *,
+    sweep_width: float = 60.0,
+) -> Part:
+    """Build the matching dovetail socket cutter (subtract from host via ``Mode.SUBTRACT``)."""
+    tol = spec.clearance
+    slope = spec.flare / spec.depth
+    tol_slope = tol * math.hypot(spec.depth, spec.flare) / spec.depth
+    x_open = -0.5
+    x_back = spec.depth + tol
+
+    if spec.slide_axis == "Z":
+        tol_z_45 = tol * math.sqrt(2.0)
+        y0 = -spec.neck_w / 2.0 - tol
+        y1_nom = spec.neck_w / 2.0
+        y_open_top = y1_nom + tol_slope + slope * x_open
+        y_back_top = y1_nom + tol_slope + slope * x_back
+        z_roof_open = spec.z_back + tol_z_45 + (spec.depth - x_open)
+        z_roof_back = spec.z_back + tol_z_45 + (spec.depth - x_back)
+        z_sock_min = spec.z_bottom - 0.5
+
+        with BuildPart() as cutter:
+            with BuildSketch(Plane.XY.offset(z_sock_min)):
+                Polygon(
+                    (x_open, y0),
+                    (x_back, y0),
+                    (x_back, y_back_top),
+                    (x_open, y_open_top),
+                    align=Align.NONE,
+                )
+            extrude(amount=(z_roof_open - z_sock_min) + 1.0)
+            with BuildSketch(Plane.XZ):
+                Polygon(
+                    (x_open - 0.5, z_sock_min - 0.5),
+                    (x_back + 0.5, z_sock_min - 0.5),
+                    (x_back + 0.5, z_roof_back - 0.5),
+                    (x_open - 0.5, z_roof_open + 0.5),
+                    align=Align.NONE,
+                )
+            extrude(amount=sweep_width, both=True, mode=Mode.INTERSECT)
+        return cutter.part
+
+    # slide_axis == "Y": symmetric 60° dovetail in Plane.XZ extruded along Y from open side to stop wall.
+    z_nom = spec.neck_w / 2.0
+    z_open = z_nom + tol_slope + slope * x_open
+    z_back = z_nom + tol_slope + slope * x_back
+    if spec.open_side == "-Y":
+        y_start = -(spec.open_y_extent / 2.0 + 0.5)
+        y_end = spec.neck_w / 2.0 + tol
+    else:
+        y_start = -(spec.neck_w / 2.0 + tol)
+        y_end = spec.open_y_extent / 2.0 + 0.5
+
+    # Note: Plane.XZ has normal (0, -1, 0), so Plane.XZ.offset(-y) sits at world Y = y,
+    # and extrude(amount=-length) sweeps toward +Y.
+    with BuildPart() as cutter:
+        with BuildSketch(Plane.XZ.offset(-y_start)):
+            Polygon(
+                (x_open, -z_open),
+                (x_back, -z_back),
+                (x_back, z_back),
+                (x_open, z_open),
+                align=Align.NONE,
+            )
+        extrude(amount=-(y_end - y_start))
+    return cutter.part
+
+
+def _build_dovetail_tenon(spec: DovetailSpec) -> Part:
+    """Build the integral dovetail tenon on +X matching ``spec``."""
+    if spec.slide_axis == "Z":
+        y0 = -spec.neck_w / 2.0
+        y1 = spec.neck_w / 2.0
+        y2 = spec.neck_w / 2.0 + spec.flare
+        z_front = spec.z_back + spec.depth
+        z_back = spec.z_back
+
+        with BuildPart() as tenon:
+            with BuildSketch(Plane.XY.offset(spec.z_bottom)):
+                Polygon(
+                    (0.0, y0),
+                    (spec.depth, y0),
+                    (spec.depth, y2),
+                    (0.0, y1),
+                    align=Align.NONE,
+                )
+            extrude(amount=(z_front - spec.z_bottom) + 1.0)
+            with BuildSketch(Plane.XZ):
+                Polygon(
+                    (-0.5, spec.z_bottom - 0.5),
+                    (spec.depth + 0.5, spec.z_bottom - 0.5),
+                    (spec.depth + 0.5, z_back - 0.5),
+                    (-0.5, z_front + 0.5),
+                    align=Align.NONE,
+                )
+            extrude(amount=spec.neck_w + spec.flare + 2.0, both=True, mode=Mode.INTERSECT)
+        return tenon.part
+
+    # slide_axis == "Y": full symmetric dovetail in Plane.XZ with uniform thickness neck_w along Y.
+    z_mouth = spec.neck_w / 2.0
+    z_back = z_mouth + spec.flare
+    with BuildPart() as tenon:
+        with BuildSketch(Plane.XZ):
+            Polygon(
+                (0.0, -z_mouth),
+                (spec.depth, -z_back),
+                (spec.depth, z_back),
+                (0.0, z_mouth),
+                align=Align.NONE,
+            )
+        extrude(amount=spec.neck_w / 2.0, both=True)
+    return tenon.part
+
+
+def orient_lug_for_print(lug_part: Part, spec: DovetailSpec) -> Part:
+    """Lay any dovetail lug insert flat on its -Y face at Z=0 for zero-support printing."""
+    flat = Pos(0, 0, spec.neck_w / 2.0) * Rot(90, 0, 0) * lug_part
+    flat.label = "Quarter-Turn Lug Insert"
+    return flat
 
 
 def _draw_head_profile(
@@ -118,6 +343,12 @@ def _draw_head_profile(
     return sk
 
 
+def _standalone_transform(params: QuarterTurnLugParams) -> Location:
+    """Lay the standalone lug flat on Z=0 for support-free, maximum-strength printing."""
+    neck_w = _neck_width(params, params.profile)
+    return Pos(0, 0, neck_w / 2.0) * Rot(90, 0, 0)
+
+
 def _build_lug_part(
     params: QuarterTurnLugParams,
     profile: TSlotProfileParams,
@@ -125,7 +356,7 @@ def _build_lug_part(
     overlap: float,
 ) -> Part:
     """Build the raw lug solid with mounting plane at X=0 and head along -X."""
-    neck_w = max(2.5, profile.slot_opening - 2.0 * params.width_clearance)
+    neck_w = _neck_width(params, profile)
     head_l_front = max(neck_w + 1.2, profile.slot_inner_width - 2.0 * params.cavity_clearance)
     neck_len = max(1.0, profile.effective_lip_depth + params.neck_clearance)
     head_t = min(params.head_thickness, max(1.5, profile.slot_depth - neck_len - 0.8))
@@ -157,15 +388,46 @@ def _build_lug_part(
         loft([front_sk.sketch, back_sk.sketch])
 
         safe_chamfer = min(params.lead_in_chamfer, head_t * 0.35, neck_w * 0.2)
+        front_chamfer = min(params.lead_in_chamfer, head_t * 0.25, neck_w * 0.15)
         if safe_chamfer > 0.05:
-            back_face = lug.faces().sort_by(Axis.X)[0]
-            chamfer(back_face.edges(), length=safe_chamfer)
+            x_faces = lug.faces().sort_by(Axis.X)
+            chamfer(x_faces[0].edges(), length=safe_chamfer)
+        if front_chamfer > 0.05:
+            x_faces = lug.faces().sort_by(Axis.X)
+            chamfer(x_faces[-1].edges(), length=front_chamfer)
 
+        neck_embed = max(0.5, front_chamfer + 0.2)
         with BuildSketch(Plane.YZ.offset(overlap)):
             Circle(neck_w / 2.0)
-        extrude(amount=-(neck_len + 0.5 + overlap))
+        extrude(amount=-(neck_len + neck_embed + overlap))
 
     return lug.part
+
+
+def _format_clearance_short(val: float, *, signed: bool = False) -> str:
+    """Format a small mm clearance compactly for debossed text (e.g. .25, +.05, -.05, 0)."""
+    if abs(val) < 1e-4:
+        return "0"
+    sign = "-" if val < 0 else ("+" if signed else "")
+    mag = abs(val)
+    text = f"{mag:.2f}".rstrip("0") if mag >= 1.0 else f"{mag:.2f}".lstrip("0")
+    if text.endswith("."):
+        text += "0"
+    return f"{sign}{text}"
+
+
+def _resolve_test_label_lines(params: QuarterTurnLugParams) -> list[str]:
+    """Return 0–2 compact lines to deboss onto the standalone test plug handle."""
+    if params.test_label is not None:
+        raw = params.test_label.strip()
+        if not raw:
+            return []
+        return [line.strip() for line in raw.replace("/", "\n").splitlines() if line.strip()][:2]
+
+    return [
+        _format_clearance_short(params.width_clearance),
+        _format_clearance_short(params.neck_clearance),
+    ]
 
 
 def create_quarter_turn_lug(
@@ -173,41 +435,116 @@ def create_quarter_turn_lug(
     *,
     profile: TSlotProfileParams | None = None,
     overlap: float = 1.0,
+    dovetail: DovetailSpec | None = None,
 ) -> Part:
-    """Build a quarter-turn T-lug (standalone test plug when ``profile`` is None, or lug solid when embedded).
+    """Build a quarter-turn T-lug (standalone piece, raw lug, or dovetail insert).
 
-    When a parent model passes ``profile`` explicitly, that parent profile
-    overrides ``params.profile`` so all features stay synchronized.
+    - When ``profile`` is ``None`` (standalone): builds the selected ``standalone_style``
+      laid flat on ``Z = 0`` for support-free printing.
+    - When ``profile`` is passed and ``dovetail`` is ``None``: returns the raw canonical
+      lug solid (mounting plane at ``X = 0``, head along ``-X``).
+    - When ``profile`` and ``dovetail`` are passed: returns the canonical lug fused with
+      its integral dovetail tenon along ``+X`` (call ``orient_lug_for_print`` to lay flat).
     """
     standalone = profile is None
     active_profile = params.profile if standalone else profile
 
     if not standalone:
-        return _build_lug_part(params, active_profile, overlap=overlap)
+        if dovetail is None:
+            return _build_lug_part(params, active_profile, overlap=overlap)
+        tenon = _build_dovetail_tenon(dovetail)
+        lug_part = _build_lug_part(
+            params,
+            active_profile,
+            overlap=min(1.5, dovetail.depth * 0.5),
+        )
+        with BuildPart() as insert_part:
+            insert(tenon)
+            insert(lug_part)
+        out = insert_part.part
+        out.label = "Quarter-Turn Lug Insert"
+        return out
 
+    if params.standalone_style == "dovetail_vertical":
+        neck_w = _neck_width(params, active_profile)
+        lug_half_z = max(neck_w + 1.2, active_profile.slot_inner_width - 2.0 * params.cavity_clearance) / 2.0
+        dt = compute_dovetail_spec(
+            params,
+            active_profile,
+            slide_axis="Z",
+            z_bottom=-lug_half_z,
+            max_z_top=active_profile.profile_width / 2.0 - 4.0,
+        )
+        return orient_lug_for_print(
+            create_quarter_turn_lug(params, profile=active_profile, dovetail=dt),
+            dt,
+        )
+
+    if params.standalone_style == "dovetail_side":
+        dt = compute_dovetail_spec(params, active_profile, slide_axis="Y")
+        return orient_lug_for_print(
+            create_quarter_turn_lug(params, profile=active_profile, dovetail=dt),
+            dt,
+        )
+
+    neck_w = _neck_width(params, active_profile)
+    paddle_len = 18.0
+    paddle_w = 20.0
     lug_part = _build_lug_part(params, active_profile, overlap=1.0)
     with BuildPart() as plug:
         with Locations((0, 0, 0)):
             Box(
-                12.0,
-                14.0,
-                18.0,
+                paddle_len,
+                neck_w,
+                paddle_w,
                 align=(Align.MIN, Align.CENTER, Align.CENTER),
             )
-        fillet(plug.edges().filter_by(Axis.X), radius=1.5)
-        plug.part = plug.part + lug_part
+        outer_corners = [e for e in plug.edges().filter_by(Axis.Y) if e.center().X > 1.0]
+        if outer_corners:
+            fillet(outer_corners, radius=2.0)
+        insert(lug_part)
 
-    plug_part = plug.part
+    plug_part = _standalone_transform(params) * plug.part
+
+    # Deboss identification text on the top face (Z = neck_w) of the thumb-turn paddle.
+    label_lines = _resolve_test_label_lines(params)
+    if label_lines:
+        deboss_depth = min(0.6, neck_w * 0.15)
+        n = len(label_lines)
+        max_chars = max(len(line) for line in label_lines)
+        if n == 1:
+            font_sz = min(8.0, (paddle_len - 4.0) / max(1.0, max_chars * 0.6))
+            y_positions = [0.0]
+        else:
+            font_sz = min(6.6, (paddle_len - 4.0) / max(1.0, max_chars * 0.58))
+            y_positions = [4.0, -4.0]
+
+        with BuildPart() as marked:
+            insert(plug_part)
+            with BuildSketch(Plane.XY.offset(neck_w)):
+                for line, y_pos in zip(label_lines, y_positions):
+                    with Locations((paddle_len / 2.0, y_pos)):
+                        Text(
+                            line,
+                            font_size=max(3.5, font_sz),
+                            font_style=FontStyle.BOLD,
+                            align=(Align.CENTER, Align.CENTER),
+                        )
+            extrude(amount=-deboss_depth, mode=Mode.SUBTRACT)
+        plug_part = marked.part
+
     plug_part.label = "Quarter-Turn Lug (Test Plug)"
     return plug_part
 
 
 def preview_quarter_turn_lug(params: QuarterTurnLugParams) -> Part:
     """Context T-slot extrusion bar for standalone preview."""
-    ref_bar = Pos(-params.profile.profile_width / 2.0, 0, 0) * create_tslot_profile(
-        params.profile,
-        length=50.0,
+    canonical_bar = (
+        Pos(-params.profile.profile_width / 2.0, 0, 0)
+        * Rot(90, 0, 0)
+        * create_tslot_profile(params.profile, length=50.0, centered=True)
     )
+    ref_bar = _standalone_transform(params) * canonical_bar
     ref_bar.label = "Reference Extrusion"
     return ref_bar
 
@@ -216,7 +553,7 @@ def export_filename(params: QuarterTurnLugParams) -> str:
     mode = "stop" if params.rotation_stop else "bi"
     return (
         f"quarter_turn_lug_{params.profile.profile_width:g}mm_"
-        f"c{params.width_clearance:g}mm_{mode}"
+        f"{params.standalone_style}_c{params.width_clearance:g}mm_{mode}"
     )
 
 
