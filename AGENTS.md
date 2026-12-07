@@ -31,6 +31,7 @@ from its path. These are conventions, not rules:
 - **Optimize for 3D printing & align to build plate (`Z = 0`)**: Orient every printable model and standalone component in its optimal FDM printing orientation by default (maximizing bed adhesion, layer-line strength, and support-free printability), with the build-plate face sitting flush on the XY reference grid at `Z = 0` (`part.bounding_box().min.Z == 0`, extending into `+Z` — never letting the grid pass through the center of the part). Apply the exact same print transform to `preview_<stem>(params)` so context geometry stays aligned.
 - Put geometry into a builder with `insert(...)`. `add(...)` is deprecated in `build123d` 0.13.
 - Never commit or keep generated `.stl`, `.step` or `.3mf` files in this tree.
+- **No AI attribution**: add no AI attribution to commits or pull requests: no `Assisted-by:` or `Co-authored-by:` trailer naming an AI tool, and no generated-by footer in PR descriptions.
 
 ## Authoring guidance
 

@@ -84,4 +84,5 @@ When building CAD models in this repository:
 6. **Git & Commit Protocol**:
    - **Commit Format (Conventional Commits v1.0.0)**: Use `<type>(<scope>): <imperative lowercase subject>` (≤ 72 chars, no trailing period). Standard types: `feat`, `fix`, `refactor`, `perf`, `docs`, `chore`. Canonical scopes: `<model_name>`, `utils`, `components`, `docs`, `chore`.
    - **Per-Model Commit Isolation**: Always keep commits for each model separate (scoping model changes to their respective `models/<model_name>/` directory and related index entry, and keeping repo-level config/rule changes in separate commits) so the git history for any specific model directory remains clean and easy to inspect.
+   - **No AI attribution**: add no AI attribution to commits or pull requests: no `Assisted-by:` or `Co-authored-by:` trailer naming an AI tool, and no generated-by footer in PR descriptions.
    - **Commit & Push Policy**: Local commits do not require prior approval once validation passes. Never push changes to a remote without presenting a summary and receiving explicit user approval (invoking `/ship` counts as approval).
