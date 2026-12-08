@@ -135,7 +135,7 @@ class QuarterTurnLugParams:
     test_label: Optional[str] = param(
         None,
         label="Test Plug Marking",
-        desc="Text debossed on the test plug handle (Auto stamps width & neck clearances; empty string disables)",
+        desc="Text debossed on the test plug handle, up to 3 lines split by / (Auto stamps W width, S stop and N neck clearances; empty string disables)",
         when={"standalone_style": "test_plug"},
     )
 
@@ -539,17 +539,24 @@ def _format_clearance_short(val: float, *, signed: bool = False) -> str:
 
 
 def _resolve_test_label_lines(params: QuarterTurnLugParams) -> list[str]:
-    """Return 0–2 compact lines to deboss onto the standalone test plug handle."""
+    """Return 0–3 compact lines to deboss onto the standalone test plug handle.
+
+    Auto marks the three settings that change the fit, each with a letter: ``W``
+    width clearance (drop-in and neck wobble), ``S`` stop clearance (lock angle),
+    and ``N`` neck offset (axial clamp). Sweep clearance only sets the gap during
+    the turn, so it is left off. ``S`` is dropped when there is no rotation stop.
+    """
     if params.test_label is not None:
         raw = params.test_label.strip()
         if not raw:
             return []
-        return [line.strip() for line in raw.replace("/", "\n").splitlines() if line.strip()][:2]
+        return [line.strip() for line in raw.replace("/", "\n").splitlines() if line.strip()][:3]
 
-    return [
-        _format_clearance_short(params.width_clearance),
-        _format_clearance_short(params.neck_clearance),
-    ]
+    lines = [f"W{_format_clearance_short(params.width_clearance)}"]
+    if params.rotation_stop:
+        lines.append(f"S{_format_clearance_short(params.stop_clearance, signed=True)}")
+    lines.append(f"N{_format_clearance_short(params.neck_clearance, signed=True)}")
+    return lines
 
 
 def create_quarter_turn_lug(
@@ -634,12 +641,9 @@ def create_quarter_turn_lug(
         deboss_depth = min(0.6, neck_w * 0.15)
         n = len(label_lines)
         max_chars = max(len(line) for line in label_lines)
-        if n == 1:
-            font_sz = min(8.0, (paddle_len - 4.0) / max(1.0, max_chars * 0.6))
-            y_positions = [0.0]
-        else:
-            font_sz = min(6.6, (paddle_len - 4.0) / max(1.0, max_chars * 0.58))
-            y_positions = [4.0, -4.0]
+        pitch = (paddle_w - 4.0) / n
+        font_sz = min(8.0 if n == 1 else pitch * 0.85, (paddle_len - 4.0) / max(1.0, max_chars * 0.6))
+        y_positions = [pitch * ((n - 1) / 2.0 - i) for i in range(n)]
 
         with BuildPart() as marked:
             insert(plug_part)
@@ -672,7 +676,7 @@ def preview_quarter_turn_lug(params: QuarterTurnLugParams) -> Part:
 
 
 def export_filename(params: QuarterTurnLugParams) -> str:
-    mode = "stop" if params.rotation_stop else "bi"
+    mode = f"stop{params.stop_clearance:g}mm" if params.rotation_stop else "bi"
     return (
         f"quarter_turn_lug_{params.profile.profile_width:g}mm_"
         f"{params.standalone_style}_c{params.width_clearance:g}mm_{mode}"
