@@ -24,7 +24,10 @@ from its path. These are conventions, not rules:
   across libraries.
 - Declare module roles explicitly at module level when not a standalone model:
   - `__role__ = "component"` for a reusable printable sub-part embedded via `insert(...)`.
-  - `__role__ = "spec"` for a shared parameter specification / physical standard (compact preset picker by default in parents).
+  - `__role__ = "spec"` for a shared parameter specification / physical standard: values only, so its fields take
+    no default (`param(unit="mm")`), every preset in its `presets.json` sets every field, it imports no `build123d`
+    and defines no `create_<stem>`. Parents link it with `group(Spec, preset="<key>")`, which is required; a
+    component such as `tslot/tslot_extrusion` draws the object.
   - `__role__ = "helper"` for a support module that would otherwise look like a model.
 - Use `group(..., show=(...), hide=(...))` to scope component/spec fields in parent models (only hiding a field such as `profile` when the parent's `create_*` supplies it explicitly).
 - Keep `create_<stem>(params)` strictly to printable geometry; return mating reference shapes from an optional `preview_<stem>(params)` sibling in the exact same coordinate frame.
