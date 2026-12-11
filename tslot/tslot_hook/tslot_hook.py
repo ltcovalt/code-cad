@@ -39,6 +39,7 @@ from helpers.fasteners import (
     create_fastener_cutout,
     resolve_fastener,
 )
+from tslot.tslot_extrusion import TslotExtrusionParams, create_tslot_extrusion
 from tslot.quarter_turn_lug import (
     DovetailSpec,
     QuarterTurnLugParams,
@@ -48,7 +49,7 @@ from tslot.quarter_turn_lug import (
     orient_lug_for_print,
 )
 from tslot.tslot_helpers import AlignmentTabParams, create_alignment_tab
-from tslot.tslot_profile import TSlotProfileParams, create_tslot_profile
+from tslot.tslot_profile import TSlotProfileParams
 
 # ==============================================================================
 # Standardized Export Configuration
@@ -166,7 +167,7 @@ class HookBodyParams:
 class TSlotHookParams:
     """Parameters for a T-slot utility hook."""
 
-    profile: TSlotProfileParams = group(TSlotProfileParams)
+    profile: TSlotProfileParams = group(TSlotProfileParams, preset="15_series")
     mount: HookMountParams = group(HookMountParams)
     lug: QuarterTurnLugParams = group(
         QuarterTurnLugParams,
@@ -567,7 +568,9 @@ def preview_tslot_hook(params: TSlotHookParams) -> Part:
         canonical_bar = (
             Pos(-profile.profile_width / 2.0, 0, 0)
             * Rot(90, 0, 0)
-            * create_tslot_profile(profile, length=60.0, centered=True)
+            * create_tslot_extrusion(
+                TslotExtrusionParams(profile=profile, length=60.0, centered=True)
+            )
         )
         ref_bar = orient_lug_for_print(canonical_bar, lay.dovetail)
         ref_bar.label = "Reference Extrusion"
@@ -576,7 +579,9 @@ def preview_tslot_hook(params: TSlotHookParams) -> Part:
     canonical_bar = (
         Pos(-profile.profile_width / 2.0, 0, 0)
         * Rot(90, 0, 0)
-        * create_tslot_profile(profile, length=max(60.0, lay.plate_w + 20.0), centered=True)
+        * create_tslot_extrusion(
+            TslotExtrusionParams(profile=profile, length=max(60.0, lay.plate_w + 20.0), centered=True)
+        )
     )
     ref_bar = _print_transform(lay.plate_w) * canonical_bar
     ref_bar.label = "Reference Extrusion"

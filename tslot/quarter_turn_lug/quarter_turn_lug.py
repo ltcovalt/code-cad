@@ -48,7 +48,8 @@ from build123d import (
 from slidercad import base_preset, group, param, register_libraries, run_model
 
 register_libraries(__file__)
-from tslot.tslot_profile import TSlotProfileParams, create_tslot_profile
+from tslot.tslot_extrusion import TslotExtrusionParams, create_tslot_extrusion
+from tslot.tslot_profile import TSlotProfileParams
 
 # ==============================================================================
 # Standardized Export Configuration
@@ -65,7 +66,7 @@ EXPORT_STEP: bool = False     # Save .step to repo-root exports/ (default: False
 class QuarterTurnLugParams:
     """Clearances, head thickness, cam-stop geometry, and dovetail fit for quarter-turn T-lugs."""
 
-    profile: TSlotProfileParams = group(TSlotProfileParams)
+    profile: TSlotProfileParams = group(TSlotProfileParams, preset="15_series")
     standalone_style: Literal["test_plug", "dovetail_vertical", "dovetail_side"] = param(
         "dovetail_side",
         label="Standalone Output",
@@ -668,7 +669,9 @@ def preview_quarter_turn_lug(params: QuarterTurnLugParams) -> Part:
     canonical_bar = (
         Pos(-params.profile.profile_width / 2.0, 0, 0)
         * Rot(90, 0, 0)
-        * create_tslot_profile(params.profile, length=50.0, centered=True)
+        * create_tslot_extrusion(
+            TslotExtrusionParams(profile=params.profile, length=50.0, centered=True)
+        )
     )
     ref_bar = _standalone_transform(params) * canonical_bar
     ref_bar.label = "Reference Extrusion"

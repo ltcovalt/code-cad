@@ -37,12 +37,13 @@ from helpers.fasteners import (
     create_fastener_cutout,
     resolve_fastener,
 )
+from tslot.tslot_extrusion import TslotExtrusionParams, create_tslot_extrusion
 from tslot.tslot_helpers import (
     AlignmentTabParams,
     create_alignment_tab,
     slot_center_offsets,
 )
-from tslot.tslot_profile import TSlotProfileParams, create_tslot_profile
+from tslot.tslot_profile import TSlotProfileParams
 
 # ==============================================================================
 # Standardized Export Configuration
@@ -119,7 +120,7 @@ class GussetCoreParams:
 class GussetParams:
     """Parameters for a 90° T-slot corner gusset bracket."""
 
-    profile: TSlotProfileParams = group(TSlotProfileParams)
+    profile: TSlotProfileParams = group(TSlotProfileParams, preset="15_series")
     core: GussetCoreParams = group(GussetCoreParams)
     fastener: FastenerParams = group(
         FastenerParams,
@@ -370,7 +371,9 @@ def preview_gusset(params: GussetParams) -> Compound:
             xform
             * Pos((x_start + x_end) / 2.0, hy, -pw / 2.0)
             * Rot(0, 90, 0)
-            * create_tslot_profile(profile, length=x_end - x_start, centered=True)
+            * create_tslot_extrusion(
+                TslotExtrusionParams(profile=profile, length=x_end - x_start, centered=True)
+            )
         )
         bar_x.label = f"Reference Extrusion X{suffix}"
         bars.append(bar_x)
@@ -378,7 +381,9 @@ def preview_gusset(params: GussetParams) -> Compound:
         bar_z = (
             xform
             * Pos(-pw / 2.0, hy, (z_start + z_end) / 2.0)
-            * create_tslot_profile(profile, length=z_end - z_start, centered=True)
+            * create_tslot_extrusion(
+                TslotExtrusionParams(profile=profile, length=z_end - z_start, centered=True)
+            )
         )
         bar_z.label = f"Reference Extrusion Z{suffix}"
         bars.append(bar_z)

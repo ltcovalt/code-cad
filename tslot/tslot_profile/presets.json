@@ -1,11 +1,24 @@
 {
-  "base": {
-    "verification": {
-      "status": "verified",
-      "note": "Dimensions taken directly from official TNUTZ EX-1515 engineering drawing"
-    }
-  },
+  "preferred": "15_series",
   "presets": {
+    "15_series": {
+      "label": "15 Series (1.5\" / TNUTZ EX-1515)",
+      "description": "Official TNUTZ EX-1515 1.5\" (38.10 mm) profile with 8.13 mm slot, 4.06 mm lip, and 45° cavity webs",
+      "verification": {
+        "status": "verified",
+        "note": "Dimensions taken directly from official TNUTZ EX-1515 engineering drawing"
+      },
+      "params": {
+        "profile_width": 38.1,
+        "slot_opening": 8.13,
+        "slot_inner_width": 20.57,
+        "lip_thickness": 4.06,
+        "slot_depth": 12.31,
+        "slot_floor_width": 9.18,
+        "drop_lock_angle": 1.4,
+        "default_bolt": "5/16"
+      }
+    },
     "40_series_8mm": {
       "label": "40 Series — 8mm Slot (Nominal 4040)",
       "description": "Nominal 40 mm × 40 mm extrusion with 8.2 mm slot opening (M8 hardware; verify against your bar)",
