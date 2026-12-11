@@ -30,7 +30,7 @@ from build123d import (
     fillet,
     insert,
 )
-from slidercad import default_preset, group, param, register_libraries, run_model
+from slidercad import base_preset, group, param, register_libraries, run_model
 
 register_libraries(__file__)
 from helpers.fasteners import (
@@ -108,7 +108,7 @@ class JoiningPlateCoreParams:
     )
 
 
-@default_preset(
+@base_preset(
     "15 Series 2-Hole Straight Plate",
     desc="Flat 2-hole straight joining plate for 15-series T-slot extrusion",
 )

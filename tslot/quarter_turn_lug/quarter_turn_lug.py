@@ -45,7 +45,7 @@ from build123d import (
     insert,
     loft,
 )
-from slidercad import default_preset, group, param, register_libraries, run_model
+from slidercad import base_preset, group, param, register_libraries, run_model
 
 register_libraries(__file__)
 from tslot.tslot_profile import TSlotProfileParams, create_tslot_profile
@@ -57,7 +57,7 @@ EXPORT_STL: bool = False      # Save .stl to repo-root exports/ (default: False)
 EXPORT_STEP: bool = False     # Save .step to repo-root exports/ (default: False)
 
 
-@default_preset(
+@base_preset(
     "Snug Cam Fit",
     desc="Drop-in quarter-turn T-lug with sweeping cam corners, 45° web bevels, and 90° hard stop",
 )

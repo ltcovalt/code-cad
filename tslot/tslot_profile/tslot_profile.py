@@ -28,7 +28,7 @@ from build123d import (
     fillet,
     insert,
 )
-from slidercad import default_preset, param, run_model
+from slidercad import base_preset, param, run_model
 
 # ==============================================================================
 # Standardized Export Configuration
@@ -37,7 +37,7 @@ EXPORT_STL: bool = False      # Save .stl to repo-root exports/ (default: False)
 EXPORT_STEP: bool = False     # Save .step to repo-root exports/ (default: False)
 
 
-@default_preset(
+@base_preset(
     "15 Series (1.5\" / TNUTZ EX-1515)",
     desc="Official TNUTZ EX-1515 1.5\" (38.10 mm) profile with 8.13 mm slot, 4.06 mm lip, and 45° cavity webs",
 )

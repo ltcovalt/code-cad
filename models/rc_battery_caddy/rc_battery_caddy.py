@@ -43,7 +43,7 @@ try:
         compute_gridfinity_footprint,
         create_gridfinity_base,
     )
-    from utils.params import default_preset, group, param
+    from utils.params import base_preset, group, param
 except ImportError:
     import sys
 
@@ -51,7 +51,7 @@ except ImportError:
         if (_p / "utils").is_dir():
             sys.path.insert(0, str(_p))
             break
-    from utils.params import default_preset, group, param, register_libraries
+    from utils.params import base_preset, group, param, register_libraries
 
     register_libraries(__file__)
     from slidercad_models.components.gridfinity_base import (
@@ -311,7 +311,7 @@ class TestFitParams:
     )
 
 
-@default_preset(
+@base_preset(
     "2S Shorty 4-Pack (Upright)",
     desc="4×1 upright pit caddy for standard 2S shorty LiPo hardcase packs (96 × 47 × 25.1 mm)",
 )

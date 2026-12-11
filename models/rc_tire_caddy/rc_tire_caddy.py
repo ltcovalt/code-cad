@@ -56,7 +56,7 @@ try:
         compute_gridfinity_footprint,
         create_gridfinity_base,
     )
-    from utils.params import default_preset, group, param
+    from utils.params import base_preset, group, param
 except ImportError:
     import sys
 
@@ -64,7 +64,7 @@ except ImportError:
         if (_p / "utils").is_dir():
             sys.path.insert(0, str(_p))
             break
-    from utils.params import default_preset, group, param, register_libraries
+    from utils.params import base_preset, group, param, register_libraries
 
     register_libraries(__file__)
     from slidercad_models.components.gridfinity_base import (
@@ -478,7 +478,7 @@ class TestFitParams:
     )
 
 
-@default_preset(
+@base_preset(
     "Single Tower + Lid - 1/10 2WD Carpet - 1 Set (4 Tires)",
     desc="Compact single-tower C-sleeve caddy with matching press-fit lid holding 1 complete set of 1/10th scale 2WD carpet tires (2 rears + 2 fronts)",
 )

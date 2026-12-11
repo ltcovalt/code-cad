@@ -29,7 +29,7 @@ from build123d import (
     extrude,
     insert,
 )
-from slidercad import default_preset, group, param, register_libraries, run_model
+from slidercad import base_preset, group, param, register_libraries, run_model
 
 register_libraries(__file__)
 from helpers.fasteners import (
@@ -111,7 +111,7 @@ class GussetCoreParams:
     )
 
 
-@default_preset(
+@base_preset(
     "15 Series 2-Hole Corner Gusset",
     desc="90° corner gusset bracket for 15-series T-slot extrusion with side webs",
 )

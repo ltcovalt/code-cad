@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "default": {
+  "base": {
     "verification": {
       "status": "unverified",
       "note": "Dimensions estimated from community latch designs; measure an original latch before printing"
