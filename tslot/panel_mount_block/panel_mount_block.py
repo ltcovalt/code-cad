@@ -50,7 +50,7 @@ from helpers.fasteners import (
     ThreadSize,
     create_internal_thread_features,
 )
-from tslot.tslot_extrusion import TslotExtrusionParams, create_tslot_extrusion
+from tslot.tslot_extrusion import reference_extrusion
 from tslot.quarter_turn_lug import (
     DovetailSpec,
     QuarterTurnLugParams,
@@ -555,9 +555,7 @@ def preview_panel_mount_block(params: PanelMountBlockParams) -> Compound | Part:
         canonical_bar = (
             Pos(-profile.profile_width / 2.0, 0, 0)
             * Rot(90, 0, 0)
-            * create_tslot_extrusion(
-                TslotExtrusionParams(profile=profile, length=60.0, centered=True)
-            )
+            * reference_extrusion(profile, 60.0)
         )
         ref_bar = orient_lug_for_print(canonical_bar, lay.dovetail)
         ref_bar.label = "Reference Extrusion"
@@ -566,7 +564,7 @@ def preview_panel_mount_block(params: PanelMountBlockParams) -> Compound | Part:
     ref_bar = (
         Pos(-profile.profile_width / 2.0, 0, -lay.z_bottom)
         * Rot(90, 0, 0)
-        * create_tslot_extrusion(TslotExtrusionParams(profile=profile, length=60.0, centered=True))
+        * reference_extrusion(profile, 60.0)
     )
     ref_bar.label = "Reference Extrusion"
 

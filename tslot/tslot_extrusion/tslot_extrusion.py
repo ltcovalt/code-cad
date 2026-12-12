@@ -295,6 +295,14 @@ def create_tslot_extrusion(params: TslotExtrusionParams) -> Part:
     return bar.part
 
 
+def reference_extrusion(profile: TSlotProfileParams, length: float) -> Part:
+    """A bar of `length` centred on Z = 0, for the extrusion a part mounts on in its preview.
+
+    Parents place and label it themselves; this only spares each preview the params wrapper.
+    """
+    return create_tslot_extrusion(TslotExtrusionParams(profile=profile, length=length, centered=True))
+
+
 def export_filename(params: TslotExtrusionParams) -> str:
     profile = params.profile
     return f"tslot_extrusion_{profile.profile_width:g}mm_slot{profile.slot_opening:g}mm_{params.length:g}mm"

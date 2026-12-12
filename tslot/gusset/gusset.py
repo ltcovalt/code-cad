@@ -37,7 +37,7 @@ from helpers.fasteners import (
     create_fastener_cutout,
     resolve_fastener,
 )
-from tslot.tslot_extrusion import TslotExtrusionParams, create_tslot_extrusion
+from tslot.tslot_extrusion import reference_extrusion
 from tslot.tslot_helpers import (
     AlignmentTabParams,
     create_alignment_tab,
@@ -371,9 +371,7 @@ def preview_gusset(params: GussetParams) -> Compound:
             xform
             * Pos((x_start + x_end) / 2.0, hy, -pw / 2.0)
             * Rot(0, 90, 0)
-            * create_tslot_extrusion(
-                TslotExtrusionParams(profile=profile, length=x_end - x_start, centered=True)
-            )
+            * reference_extrusion(profile, x_end - x_start)
         )
         bar_x.label = f"Reference Extrusion X{suffix}"
         bars.append(bar_x)
@@ -381,9 +379,7 @@ def preview_gusset(params: GussetParams) -> Compound:
         bar_z = (
             xform
             * Pos(-pw / 2.0, hy, (z_start + z_end) / 2.0)
-            * create_tslot_extrusion(
-                TslotExtrusionParams(profile=profile, length=z_end - z_start, centered=True)
-            )
+            * reference_extrusion(profile, z_end - z_start)
         )
         bar_z.label = f"Reference Extrusion Z{suffix}"
         bars.append(bar_z)

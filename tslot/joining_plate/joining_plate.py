@@ -38,7 +38,7 @@ from helpers.fasteners import (
     create_fastener_cutout,
     resolve_fastener,
 )
-from tslot.tslot_extrusion import TslotExtrusionParams, create_tslot_extrusion
+from tslot.tslot_extrusion import reference_extrusion
 from tslot.tslot_helpers import AlignmentTabParams, create_alignment_tab
 from tslot.tslot_profile import TSlotProfileParams
 
@@ -295,9 +295,7 @@ def preview_joining_plate(params: JoiningPlateParams) -> Compound | Part:
             xform
             * Pos((bx_min + bx_max) / 2.0, 0, -pw / 2.0)
             * Rot(0, 90, 0)
-            * create_tslot_extrusion(
-                TslotExtrusionParams(profile=profile, length=bx_max - bx_min, centered=True)
-            )
+            * reference_extrusion(profile, bx_max - bx_min)
         )
         bar_x.label = "Reference Extrusion X"
         bars.append(bar_x)
@@ -308,9 +306,7 @@ def preview_joining_plate(params: JoiningPlateParams) -> Compound | Part:
             xform
             * Pos(0, (by_min + by_max) / 2.0, -pw / 2.0)
             * Rot(90, 0, 0)
-            * create_tslot_extrusion(
-                TslotExtrusionParams(profile=profile, length=by_max - by_min, centered=True)
-            )
+            * reference_extrusion(profile, by_max - by_min)
         )
         bar_y.label = "Reference Extrusion Y"
         bars.append(bar_y)
@@ -321,9 +317,7 @@ def preview_joining_plate(params: JoiningPlateParams) -> Compound | Part:
             xform
             * Pos((bx_min + bx_max) / 2.0, 0, -pw / 2.0)
             * Rot(0, 90, 0)
-            * create_tslot_extrusion(
-                TslotExtrusionParams(profile=profile, length=max(80.0, bx_max - bx_min), centered=True)
-            )
+            * reference_extrusion(profile, max(80.0, bx_max - bx_min))
         )
         bar_x.label = "Reference Extrusion X"
         bars.append(bar_x)
@@ -335,9 +329,7 @@ def preview_joining_plate(params: JoiningPlateParams) -> Compound | Part:
                 xform
                 * Pos(0, (by_min + by_max) / 2.0, -pw / 2.0)
                 * Rot(90, 0, 0)
-                * create_tslot_extrusion(
-                    TslotExtrusionParams(profile=profile, length=by_max - by_min, centered=True)
-                )
+                * reference_extrusion(profile, by_max - by_min)
             )
             bar_y_neg.label = "Reference Extrusion -Y"
             bars.append(bar_y_neg)
@@ -349,9 +341,7 @@ def preview_joining_plate(params: JoiningPlateParams) -> Compound | Part:
                 xform
                 * Pos(0, (by_min + by_max) / 2.0, -pw / 2.0)
                 * Rot(90, 0, 0)
-                * create_tslot_extrusion(
-                    TslotExtrusionParams(profile=profile, length=by_max - by_min, centered=True)
-                )
+                * reference_extrusion(profile, by_max - by_min)
             )
             bar_y_pos.label = "Reference Extrusion +Y"
             bars.append(bar_y_pos)
