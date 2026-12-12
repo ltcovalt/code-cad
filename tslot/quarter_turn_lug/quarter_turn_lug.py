@@ -45,7 +45,7 @@ from build123d import (
     insert,
     loft,
 )
-from slidercad import base_preset, group, param, params_for, register_libraries, run_model
+from slidercad import base_preset, group, param, register_libraries, run_model
 
 register_libraries(__file__)
 from tslot.tslot_extrusion import reference_extrusion
@@ -676,7 +676,7 @@ def export_filename(params: QuarterTurnLugParams) -> str:
 
 
 if __name__ == "__main__":
-    params = params_for(QuarterTurnLugParams)
+    params = QuarterTurnLugParams()
     part = create_quarter_turn_lug(params)
     run_model(
         part,

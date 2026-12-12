@@ -30,7 +30,7 @@ from its path. These are conventions, not rules:
     component such as `tslot/tslot_extrusion` draws the object.
   - `__role__ = "helper"` for a support module that would otherwise look like a model.
 - Use `group(..., show=(...), hide=(...))` to scope component/spec fields in parent models. When a child needs a value the parent already has (a shared `profile` spec), bind it with `group(..., bind={"profile": "profile"})` rather than hiding it and passing the value in code.
-- Build params in `__main__` with `params_for(<Model>Params)`, not `<Model>Params()`, so presets and bindings apply as they do in SliderCAD.
+- To run a saved preset in `__main__`, build params with `load_preset(<Model>Params, "<key>")` from `slidercad`.
 - Keep `create_<stem>(params)` strictly to printable geometry; return mating reference shapes from an optional `preview_<stem>(params)` sibling in the exact same coordinate frame.
 - **Optimize for 3D printing & align to build plate (`Z = 0`)**: Orient every printable model and standalone component in its optimal FDM printing orientation by default (maximizing bed adhesion, layer-line strength, and support-free printability), with the build-plate face sitting flush on the XY reference grid at `Z = 0` (`part.bounding_box().min.Z == 0`, extending into `+Z` — never letting the grid pass through the center of the part). Apply the exact same print transform to `preview_<stem>(params)` so context geometry stays aligned.
 - Put geometry into a builder with `insert(...)`. `add(...)` is deprecated in `build123d` 0.13.

@@ -30,7 +30,7 @@ from build123d import (
     fillet,
     insert,
 )
-from slidercad import base_preset, group, param, params_for, register_libraries, run_model
+from slidercad import base_preset, group, param, register_libraries, run_model
 
 register_libraries(__file__)
 from helpers.fasteners import (
@@ -595,7 +595,7 @@ def export_filename(params: TSlotHookParams) -> str:
 
 
 if __name__ == "__main__":
-    params = params_for(TSlotHookParams)
+    params = TSlotHookParams()
     part = create_tslot_hook(params)
     run_model(
         part,
