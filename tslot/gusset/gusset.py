@@ -29,7 +29,7 @@ from build123d import (
     extrude,
     insert,
 )
-from slidercad import base_preset, group, param, register_libraries, run_model
+from slidercad import base_preset, group, param, register_libraries
 
 register_libraries(__file__)
 from helpers.fasteners import (
@@ -44,12 +44,6 @@ from tslot.tslot_helpers import (
     slot_center_offsets,
 )
 from tslot.tslot_profile import TSlotProfileParams
-
-# ==============================================================================
-# Standardized Export Configuration
-# ==============================================================================
-EXPORT_STL: bool = False      # Save .stl to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False     # Save .step to repo-root exports/ (default: False)
 
 
 @dataclass
@@ -395,12 +389,12 @@ def export_filename(params: GussetParams) -> str:
 
 
 if __name__ == "__main__":
+    from slidercad import run_model
+
     params = GussetParams()
     part = create_gusset(params)
     run_model(
         part,
         export_filename(params),
         preview=preview_gusset(params),
-        stl=EXPORT_STL,
-        step=EXPORT_STEP,
     )

@@ -40,12 +40,6 @@ except ImportError:
 
 MODEL_NAME: str = "Sterilite Gasket Latch"
 
-# ==============================================================================
-# Standardized Export Configuration
-# ==============================================================================
-EXPORT_STL: bool = False      # Save .stl to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False     # Save .step to repo-root exports/ (default: False)
-
 
 @dataclass
 class CoreParams:
@@ -351,4 +345,4 @@ if __name__ == "__main__":
 
     params = SteriliteGasketLatchParams()
     part = create_sterilite_gasket_latch(params)
-    run_model(part, export_filename(params), stl=EXPORT_STL, step=EXPORT_STEP)
+    run_model(part, export_filename(params))

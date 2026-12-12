@@ -77,12 +77,6 @@ except ImportError:
 
 MODEL_NAME: str = "RC Tire Caddy"
 
-# ==============================================================================
-# Standardized Export Configuration
-# ==============================================================================
-EXPORT_STL: bool = False      # Save .stl to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False     # Save .step to repo-root exports/ (default: False)
-
 
 # Nominal RC tire profiles: (rear_od, rear_width, front_od, front_width) in mm
 TIRE_PROFILES: dict[str, tuple[float, float, float, float]] = {
@@ -1749,4 +1743,4 @@ if __name__ == "__main__":
 
     params = RcTireCaddyParams()
     part = create_rc_tire_caddy(params)
-    run_model(part, export_filename(params), stl=EXPORT_STL, step=EXPORT_STEP)
+    run_model(part, export_filename(params))

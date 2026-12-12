@@ -18,8 +18,6 @@ from build123d import GeomType, Plane, section
 from gridfinity_bin import (
     CoreParams,
     DividersParams,
-    EXPORT_STEP,
-    EXPORT_STL,
     GridfinityBinParams,
     LabelHolderParams,
     OverhangParams,
@@ -35,11 +33,6 @@ from gridfinity_bin import (
 
 def validate():
     print("Beginning validation of modular gridfinity_bin generator...")
-
-    # 1. Verify export flags
-    assert isinstance(EXPORT_STL, bool)
-    assert isinstance(EXPORT_STEP, bool)
-    print("✓ Export configuration flags verified")
 
     # 2. Test individual standalone components on default bin
     p1 = GridfinityBinParams()

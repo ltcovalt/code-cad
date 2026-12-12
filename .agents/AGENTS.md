@@ -43,12 +43,6 @@ When building CAD models in this repository:
      - Implement CAD logic as a standalone generator function `create_<model>(params: <Model>Params) -> Part | Compound | Solid`.
      - It must accept the dataclass instance and return the generated geometry without side effects (no exports, file writes, or viewer calls inside the generator). This ensures it can be imported and plugged directly into SliderCAD or any external generator worker.
      - **Never import `ocp_viewer` / `ocp_vscode` or call `set_defaults()` at module top-level** (nor construct geometry at import time). Keep standalone execution strictly inside `if __name__ == "__main__":`.
-   - **Standardized Export Variables**:
-     Every model script must standardize on these exact top-level variable names to control standalone exports, and they **must always be set to `False` by default**:
-     ```python
-     EXPORT_STL: bool = False      # Save .stl to repo-root exports/ (default: False)
-     EXPORT_STEP: bool = False     # Save .step to repo-root exports/ (default: False)
-     ```
    - **Exports Location Standard (Gitignored Root `exports/`)**:
      Standalone script exports write to the gitignored repository-root `exports/` directory via `slidercad.run_model(...)`. Never commit generated `.stl`, `.step`, `.stp`, or `.3mf` artifacts to source control—save reusable parameter configurations in `<model_dir>/presets.json` instead.
    - **Standardized Export Filename Convention & Hook**:
@@ -69,16 +63,17 @@ When building CAD models in this repository:
      - Delegate export (to repo-root `exports/`) and `ocp_viewer` / `ocp_vscode` preview to `run_model(...)` from `slidercad` (passing `preview=preview_<model>(params)` when defined):
        ```python
        if __name__ == "__main__":
+           from slidercad import run_model
+
            params = <Model>Params()
            part = create_<model>(params)
            run_model(
                part,
                export_filename(params),
                preview=preview_<model>(params),
-               stl=EXPORT_STL,
-               step=EXPORT_STEP,
            )
        ```
+     - To export from a script, pass `stl=True`, `step=True` or `threemf=True` to `run_model(...)`.
 4. **Model Validation**: Validate models by running python scripts with `ocp_viewer` / `ocp_vscode` `show()` or checking export operations.
 5. **Clean Workspace Rule**: Do NOT create temporary test or validation scripts in the root project directory. Store reusable test/utility scripts inside `.agents/scripts/` or delete temporary scratch scripts immediately after validation completes.
 6. **Git & Commit Protocol**:

@@ -82,4 +82,4 @@ Configure parameters in `SteriliteGasketLatchParams` at the top of `sterilite_ga
 python3 sterilite_gasket_latch.py
 ```
 
-Toggle `EXPORT_STL` / `EXPORT_STEP` at the top of the file to export into the gitignored repo-root `exports/` folder.
+To export into the gitignored repo-root `exports/` folder, pass `stl=True` or `step=True` to `run_model(...)` in the file's `__main__` block.

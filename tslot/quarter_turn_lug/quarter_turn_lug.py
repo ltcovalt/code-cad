@@ -45,17 +45,11 @@ from build123d import (
     insert,
     loft,
 )
-from slidercad import base_preset, group, param, register_libraries, run_model
+from slidercad import base_preset, group, param, register_libraries
 
 register_libraries(__file__)
 from tslot.tslot_extrusion import reference_extrusion
 from tslot.tslot_profile import TSlotProfileParams
-
-# ==============================================================================
-# Standardized Export Configuration
-# ==============================================================================
-EXPORT_STL: bool = False      # Save .stl to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False     # Save .step to repo-root exports/ (default: False)
 
 
 @base_preset(
@@ -676,12 +670,12 @@ def export_filename(params: QuarterTurnLugParams) -> str:
 
 
 if __name__ == "__main__":
+    from slidercad import run_model
+
     params = QuarterTurnLugParams()
     part = create_quarter_turn_lug(params)
     run_model(
         part,
         export_filename(params),
         preview=preview_quarter_turn_lug(params),
-        stl=EXPORT_STL,
-        step=EXPORT_STEP,
     )

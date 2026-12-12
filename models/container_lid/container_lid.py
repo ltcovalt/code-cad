@@ -49,12 +49,6 @@ except ImportError:
         pull_tab_angular_clearance,
     )
 
-# ==============================================================================
-# Standardized Export Configuration
-# ==============================================================================
-EXPORT_STL: bool = False                # Save .stl to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False               # Save .step to repo-root exports/ (default: False)
-
 
 @dataclass
 class CoreParams:
@@ -726,4 +720,4 @@ if __name__ == "__main__":
 
     params = ContainerLidParams()
     lid = create_container_lid(params)
-    run_model(lid, export_filename(params), stl=EXPORT_STL, step=EXPORT_STEP)
+    run_model(lid, export_filename(params))

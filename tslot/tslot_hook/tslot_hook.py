@@ -30,7 +30,7 @@ from build123d import (
     fillet,
     insert,
 )
-from slidercad import base_preset, group, param, register_libraries, run_model
+from slidercad import base_preset, group, param, register_libraries
 
 register_libraries(__file__)
 from helpers.fasteners import (
@@ -50,12 +50,6 @@ from tslot.quarter_turn_lug import (
 )
 from tslot.tslot_helpers import AlignmentTabParams, create_alignment_tab
 from tslot.tslot_profile import TSlotProfileParams
-
-# ==============================================================================
-# Standardized Export Configuration
-# ==============================================================================
-EXPORT_STL: bool = False      # Save .stl to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False     # Save .step to repo-root exports/ (default: False)
 
 
 @dataclass
@@ -595,12 +589,12 @@ def export_filename(params: TSlotHookParams) -> str:
 
 
 if __name__ == "__main__":
+    from slidercad import run_model
+
     params = TSlotHookParams()
     part = create_tslot_hook(params)
     run_model(
         part,
         export_filename(params),
         preview=preview_tslot_hook(params),
-        stl=EXPORT_STL,
-        step=EXPORT_STEP,
     )

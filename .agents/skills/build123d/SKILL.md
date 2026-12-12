@@ -21,12 +21,6 @@ This skill is **automatically invoked** whenever you request a build123d modelin
    - **Decoupled Generator Function**:
      - Implement the CAD logic in a standalone generator function `create_<model>(params: <Model>Params) -> Part | Compound | Solid` that receives the dataclass and returns the geometry object without side effects.
      - Do not run exports or viewer calls inside the generator function so it can easily be plugged into future online generators or preview services.
-   - **Standardized Export Variables**:
-     Every script must standardize on these exact top-level variable names to control standalone exports, and they **must always be set to `False` by default**:
-     ```python
-     EXPORT_STL: bool = False      # Save .stl to repo-root exports/ (default: False)
-     EXPORT_STEP: bool = False     # Save .step to repo-root exports/ (default: False)
-     ```
    - **Exports Location Standard**:
      Standalone exports write to the gitignored repository-root `exports/` directory via `utils/runner.py` (`run_model(...)` / `get_exports_dir()`). Never commit generated `.stl`/`.step`/`.3mf` files.
    - **Standardized Export Filename Convention**:
@@ -36,7 +30,7 @@ This skill is **automatically invoked** whenever you request a build123d modelin
    - **Clean Execution Block**: In `if __name__ == "__main__":`:
      - Import `run_model` from `utils.runner`.
      - Instantiate `params = <Model>Params()` with no hardcoded parameter overrides so the defaults at the top of the file directly govern execution.
-     - Call the generator function and pass the part to `run_model(part, export_filename(params), stl=EXPORT_STL, step=EXPORT_STEP)`.
+     - Call the generator function and pass the part to `run_model(part, export_filename(params))`; add `stl=True`, `step=True` or `threemf=True` to export.
 2. **Prefer Builder API & `insert(...)`**: Use `with BuildPart()`, `with BuildSketch()`, and `with BuildLine()` context managers unless algebra syntax (`+`, `-`, `&`) is explicitly requested. Put geometry into a builder with `insert(...)` (`add(...)` is deprecated in `build123d` 0.13).
 3. **Topology Selectors**: Use `part.faces().sort_by(Axis.Z)[-1]` or `part.edges().filter_by(Axis.Z)` to select edges/faces robustly without hardcoded indices.
 4. **Operations Chain**: Perform fillets and chamfers as the final step in part generation.

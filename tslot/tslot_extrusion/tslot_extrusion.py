@@ -28,16 +28,10 @@ from build123d import (
     fillet,
     insert,
 )
-from slidercad import group, param, register_libraries, run_model
+from slidercad import group, param, register_libraries
 
 register_libraries(__file__)
 from tslot.tslot_profile import TSlotProfileParams
-
-# ==============================================================================
-# Standardized Export Configuration
-# ==============================================================================
-EXPORT_STL: bool = False      # Save .stl to repo-root exports/ (default: False)
-EXPORT_STEP: bool = False     # Save .step to repo-root exports/ (default: False)
 
 
 @dataclass
@@ -309,6 +303,8 @@ def export_filename(params: TslotExtrusionParams) -> str:
 
 
 if __name__ == "__main__":
+    from slidercad import run_model
+
     params = TslotExtrusionParams()
     part = create_tslot_extrusion(params)
-    run_model(part, export_filename(params), stl=EXPORT_STL, step=EXPORT_STEP)
+    run_model(part, export_filename(params))
