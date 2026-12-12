@@ -45,7 +45,7 @@ from build123d import (
     insert,
     loft,
 )
-from slidercad import base_preset, group, param, register_libraries, run_model
+from slidercad import base_preset, group, param, params_for, register_libraries, run_model
 
 register_libraries(__file__)
 from tslot.tslot_extrusion import reference_extrusion
@@ -560,28 +560,19 @@ def _resolve_test_label_lines(params: QuarterTurnLugParams) -> list[str]:
     return lines
 
 
-def create_quarter_turn_lug(
-    params: QuarterTurnLugParams,
-    *,
-    profile: TSlotProfileParams | None = None,
-    overlap: float = 1.0,
-    dovetail: DovetailSpec | None = None,
-) -> Part:
-    """Build a quarter-turn T-lug (standalone piece, raw lug, or dovetail insert).
+def create_quarter_turn_lug(params: QuarterTurnLugParams, *, dovetail: DovetailSpec | None = None) -> Part:
+    """Build a quarter-turn T-lug for ``params.profile``: standalone, or a host part's insert.
 
-    - When ``profile`` is ``None`` (standalone): builds the selected ``standalone_style``
-      laid flat on ``Z = 0`` for support-free printing.
-    - When ``profile`` is passed and ``dovetail`` is ``None``: returns the raw canonical
-      lug solid (mounting plane at ``X = 0``, head along ``-X``).
-    - When ``profile`` and ``dovetail`` are passed: returns the canonical lug fused with
-      its integral dovetail tenon along ``+X`` (call ``orient_lug_for_print`` to lay flat).
+    - Without ``dovetail`` (standalone): builds the selected ``standalone_style`` laid flat
+      on ``Z = 0`` for support-free printing.
+    - With ``dovetail`` (embedded in a host such as a hook or panel block): returns the
+      canonical lug fused with its integral dovetail tenon along ``+X`` (call
+      ``orient_lug_for_print`` to lay flat). A host binds the lug's profile to its own
+      (``group(QuarterTurnLugParams, bind={"profile": "profile"})``), so both match.
     """
-    standalone = profile is None
-    active_profile = params.profile if standalone else profile
+    active_profile = params.profile
 
-    if not standalone:
-        if dovetail is None:
-            return _build_lug_part(params, active_profile, overlap=overlap)
+    if dovetail is not None:
         tenon = _build_dovetail_tenon(dovetail)
         lug_part = _build_lug_part(
             params,
@@ -606,14 +597,14 @@ def create_quarter_turn_lug(
             max_z_top=active_profile.profile_width / 2.0 - 4.0,
         )
         return orient_lug_for_print(
-            create_quarter_turn_lug(params, profile=active_profile, dovetail=dt),
+            create_quarter_turn_lug(params, dovetail=dt),
             dt,
         )
 
     if params.standalone_style == "dovetail_side":
         dt = compute_dovetail_spec(params, active_profile, slide_axis="Y")
         return orient_lug_for_print(
-            create_quarter_turn_lug(params, profile=active_profile, dovetail=dt),
+            create_quarter_turn_lug(params, dovetail=dt),
             dt,
         )
 
@@ -685,7 +676,7 @@ def export_filename(params: QuarterTurnLugParams) -> str:
 
 
 if __name__ == "__main__":
-    params = QuarterTurnLugParams()
+    params = params_for(QuarterTurnLugParams)
     part = create_quarter_turn_lug(params)
     run_model(
         part,

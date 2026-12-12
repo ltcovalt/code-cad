@@ -38,7 +38,7 @@ from build123d import (
     fillet,
     insert,
 )
-from slidercad import base_preset, group, param, register_libraries, run_model
+from slidercad import base_preset, group, param, params_for, register_libraries, run_model
 
 register_libraries(__file__)
 from helpers.fasteners import (
@@ -251,7 +251,8 @@ class PanelMountBlockParams:
     profile: TSlotProfileParams = group(TSlotProfileParams, preset="15_series")
     lug: QuarterTurnLugParams = group(
         QuarterTurnLugParams,
-        hide=("profile", "standalone_style", "test_label"),
+        bind={"profile": "profile"},
+        hide=("standalone_style", "test_label"),
     )
     panel: PanelBlockCoreParams = group(PanelBlockCoreParams)
     fastener: PanelFastenerParams = group(PanelFastenerParams)
@@ -517,11 +518,7 @@ def create_panel_mount_block(params: PanelMountBlockParams) -> Part | Compound:
     if mode == "block":
         return _build_main_block(params, lay)
 
-    lug_assembled = create_quarter_turn_lug(
-        params.lug,
-        profile=params.profile,
-        dovetail=lay.dovetail,
-    )
+    lug_assembled = create_quarter_turn_lug(params.lug, dovetail=lay.dovetail)
 
     if mode == "lug":
         return orient_lug_for_print(lug_assembled, lay.dovetail)
@@ -588,7 +585,7 @@ def export_filename(params: PanelMountBlockParams) -> str:
 
 
 if __name__ == "__main__":
-    params = PanelMountBlockParams()
+    params = params_for(PanelMountBlockParams)
     part = create_panel_mount_block(params)
     run_model(
         part,

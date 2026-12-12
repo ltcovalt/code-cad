@@ -30,7 +30,7 @@ from build123d import (
     fillet,
     insert,
 )
-from slidercad import base_preset, group, param, register_libraries, run_model
+from slidercad import base_preset, group, param, params_for, register_libraries, run_model
 
 register_libraries(__file__)
 from helpers.fasteners import (
@@ -171,7 +171,8 @@ class TSlotHookParams:
     mount: HookMountParams = group(HookMountParams)
     lug: QuarterTurnLugParams = group(
         QuarterTurnLugParams,
-        hide=("profile", "standalone_style", "test_label"),
+        bind={"profile": "profile"},
+        hide=("standalone_style", "test_label"),
         when={"mount.mount_type": "quarter_turn"},
     )
     fastener: FastenerParams = group(
@@ -528,11 +529,7 @@ def create_tslot_hook(params: TSlotHookParams) -> Part | Compound:
     if mode == "hook":
         return _build_hook_body(params, lay)
 
-    lug_assembled = create_quarter_turn_lug(
-        params.lug,
-        profile=params.profile,
-        dovetail=lay.dovetail,
-    )
+    lug_assembled = create_quarter_turn_lug(params.lug, dovetail=lay.dovetail)
 
     if mode == "lug":
         return orient_lug_for_print(lug_assembled, lay.dovetail)
@@ -598,7 +595,7 @@ def export_filename(params: TSlotHookParams) -> str:
 
 
 if __name__ == "__main__":
-    params = TSlotHookParams()
+    params = params_for(TSlotHookParams)
     part = create_tslot_hook(params)
     run_model(
         part,
