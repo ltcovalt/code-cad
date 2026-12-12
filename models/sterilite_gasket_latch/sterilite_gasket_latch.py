@@ -22,21 +22,12 @@ and tune ``core``/``pins`` before final printing (see README).
 
 import math
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Literal, Optional
 
 from build123d import *
 
-try:
-    from utils.params import group, param
-except ImportError:
-    import sys
+from slidercad import group, param
 
-    for _p in Path(__file__).resolve().parents:
-        if (_p / "utils").is_dir():
-            sys.path.insert(0, str(_p))
-            break
-    from utils.params import group, param
 
 MODEL_NAME: str = "Sterilite Gasket Latch"
 
@@ -341,7 +332,7 @@ def export_filename(params: SteriliteGasketLatchParams) -> str:
 
 
 if __name__ == "__main__":
-    from utils.runner import run_model
+    from slidercad import run_model
 
     params = SteriliteGasketLatchParams()
     part = create_sterilite_gasket_latch(params)

@@ -43,37 +43,21 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Literal, Optional
 
 from build123d import *
 
-try:
-    from slidercad_models.components.gridfinity_base import (
-        GRIDFINITY_CORNER_RADIUS,
-        GRIDFINITY_FOOT_HEIGHT,
-        GridfinityBaseParams,
-        compute_gridfinity_footprint,
-        create_gridfinity_base,
-    )
-    from utils.params import base_preset, group, param
-except ImportError:
-    import sys
+from slidercad import base_preset, group, param, register_libraries
 
-    for _p in Path(__file__).resolve().parents:
-        if (_p / "utils").is_dir():
-            sys.path.insert(0, str(_p))
-            break
-    from utils.params import base_preset, group, param, register_libraries
+register_libraries(__file__)
+from slidercad_models.components.gridfinity_base import (
+    GRIDFINITY_CORNER_RADIUS,
+    GRIDFINITY_FOOT_HEIGHT,
+    GridfinityBaseParams,
+    compute_gridfinity_footprint,
+    create_gridfinity_base,
+)
 
-    register_libraries(__file__)
-    from slidercad_models.components.gridfinity_base import (
-        GRIDFINITY_CORNER_RADIUS,
-        GRIDFINITY_FOOT_HEIGHT,
-        GridfinityBaseParams,
-        compute_gridfinity_footprint,
-        create_gridfinity_base,
-    )
 
 MODEL_NAME: str = "RC Tire Caddy"
 
@@ -1739,7 +1723,7 @@ def export_filename(params: RcTireCaddyParams) -> str:
 
 
 if __name__ == "__main__":
-    from utils.runner import run_model
+    from slidercad import run_model
 
     params = RcTireCaddyParams()
     part = create_rc_tire_caddy(params)

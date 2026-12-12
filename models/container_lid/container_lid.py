@@ -22,32 +22,17 @@ from __future__ import annotations
 
 import copy
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Literal, Optional
 from build123d import *
 
-try:
-    from slidercad_models.components.pull_tab import (
-        PullTabParams,
-        create_pull_tab,
-        pull_tab_angular_clearance,
-    )
-    from utils.params import group, param
-except ImportError:
-    import sys
+from slidercad import group, param, register_libraries
 
-    for _p in Path(__file__).resolve().parents:
-        if (_p / "utils").is_dir():
-            sys.path.insert(0, str(_p))
-            break
-    from utils.params import group, param, register_libraries
-
-    register_libraries(__file__)
-    from slidercad_models.components.pull_tab import (
-        PullTabParams,
-        create_pull_tab,
-        pull_tab_angular_clearance,
-    )
+register_libraries(__file__)
+from slidercad_models.components.pull_tab import (
+    PullTabParams,
+    create_pull_tab,
+    pull_tab_angular_clearance,
+)
 
 
 @dataclass
@@ -716,7 +701,7 @@ def create_container_lid(params: ContainerLidParams) -> Solid:
 
 
 if __name__ == "__main__":
-    from utils.runner import run_model
+    from slidercad import run_model
 
     params = ContainerLidParams()
     lid = create_container_lid(params)

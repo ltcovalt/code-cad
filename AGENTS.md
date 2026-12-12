@@ -12,15 +12,14 @@ from its path. These are conventions, not rules:
   with optional `presets.json` and `README.md` beside it.
 - `slidercad` Python package (bundled in SliderCAD and on PyPI): parameter helpers (`param`,
   `param_list`, `group`, `base_preset`), library registration (`register_libraries`), and the
-  `__main__` runner (`run_model`, `show_reference`). Legacy models may still import `utils/params.py`
-  and `utils/runner.py`.
+  `__main__` runner (`run_model`, `show_reference`).
 - `library.json`: declares `"id": "code_cad"` and `"requires"` for cross-library imports.
 
 ## Rules
 
-- Declare parameters with `from slidercad import base_preset, group, param, param_list, register_libraries, run_model` for new models (do not modify `utils/params.py`).
+- Import parameter helpers from `slidercad` (`from slidercad import base_preset, group, param, param_list, register_libraries`), and import `run_model` inside `__main__`.
 - Import components/specs from another library via its namespace (e.g.
-  `from slidercad_models.components.pull_tab import ...`), never bare `components/` or `utils/`
+  `from slidercad_models.components.pull_tab import ...`), never bare `components/`
   across libraries.
 - Declare module roles explicitly at module level when not a standalone model:
   - `__role__ = "component"` for a reusable printable sub-part embedded via `insert(...)`.
