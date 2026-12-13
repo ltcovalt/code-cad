@@ -1,7 +1,11 @@
 {
+  "base": {
+    "label": "Single Tower + Lid - 1/10 2WD Carpet - 1 Set (4 Tires)",
+    "description": "Compact single-tower C-sleeve caddy with matching press-fit lid holding 1 complete set of 1/10th scale 2WD carpet tires (2 rears + 2 fronts)"
+  },
   "presets": {
     "buggy_test_fit_sleeve": {
-      "label": "C-Sleeve \u0026 Press-Fit Lid Test Ring (22 mm)",
+      "label": "C-Sleeve & Press-Fit Lid Test Ring (22 mm)",
       "description": "Fast-printing single-tower 22 mm C-sleeve ring + matching press-fit lid on one plate to verify tire OD and lid tightness",
       "params": {
         "test_fit": {

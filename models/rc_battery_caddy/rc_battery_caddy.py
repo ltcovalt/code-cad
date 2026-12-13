@@ -32,7 +32,7 @@ from typing import Literal, Optional
 
 from build123d import *
 
-from slidercad import base_preset, group, param, register_libraries
+from slidercad import group, param, register_libraries
 
 register_libraries(__file__)
 from slidercad_models.components.gridfinity_base import (
@@ -51,10 +51,10 @@ MODEL_NAME: str = "RC LiPo Battery Caddy"
 
 # Nominal ROAR/EFRA hardcase LiPo dimensions: (length, width, thickness) in mm
 BATTERY_PROFILES: dict[str, tuple[float, float, float]] = {
-    "shorty_standard": (96.0, 47.0, 25.1),   # Standard full-height 2S Shorty
-    "shorty_lcg": (96.0, 47.0, 22.5),        # Low Center of Gravity (LCG) 2S Shorty
-    "shorty_ulcg": (96.0, 47.0, 18.5),       # Ultra-LCG / Slim 2S Shorty
-    "stick_standard": (139.0, 47.0, 25.1),   # Full-length 2S Stick hardcase
+    "shorty_standard": (96.0, 47.0, 25.1),  # Standard full-height 2S Shorty
+    "shorty_lcg": (96.0, 47.0, 22.5),  # Low Center of Gravity (LCG) 2S Shorty
+    "shorty_ulcg": (96.0, 47.0, 18.5),  # Ultra-LCG / Slim 2S Shorty
+    "stick_standard": (139.0, 47.0, 25.1),  # Full-length 2S Stick hardcase
 }
 
 
@@ -82,38 +82,50 @@ class BatteryParams:
     ] = param(
         "shorty_standard",
         label="Battery Type",
-        desc="Standard RC LiPo hardcase profile (or choose custom dimensions)",
+        description="Standard RC LiPo hardcase profile (or choose custom dimensions)",
     )
     custom_length: float = param(
         96.0,
         label="Custom Length",
-        desc="Battery pack length",
-        unit="mm", min=20.0, max=200.0, step=0.5,
+        description="Battery pack length",
+        unit="mm",
+        min=20.0,
+        max=200.0,
+        step=0.5,
         when={"battery_type": "custom"},
     )
     custom_width: float = param(
         47.0,
         label="Custom Width",
-        desc="Battery pack width",
-        unit="mm", min=15.0, max=120.0, step=0.5,
+        description="Battery pack width",
+        unit="mm",
+        min=15.0,
+        max=120.0,
+        step=0.5,
         when={"battery_type": "custom"},
     )
     custom_thickness: float = param(
         25.1,
         label="Custom Thickness",
-        desc="Battery pack thickness / height",
-        unit="mm", min=10.0, max=80.0, step=0.1,
+        description="Battery pack thickness / height",
+        unit="mm",
+        min=10.0,
+        max=80.0,
+        step=0.1,
         when={"battery_type": "custom"},
     )
     orientation: Literal["upright", "on_edge", "flat"] = param(
         "upright",
-        desc="Upright on narrow end (compact), on long edge (low CG), or lying flat",
+        description="Upright on narrow end (compact), on long edge (low CG), or lying flat",
     )
     clearance: float = param(
         1.0,
         label="XY Fit Clearance",
-        desc="Total clearance added to pocket length and width (split equally per side)",
-        unit="mm", min=0.0, max=4.0, step=0.1,
+        description="Total clearance added to pocket length and width (split equally per side)",
+        unit="mm",
+        min=0.0,
+        max=4.0,
+        step=0.1,
     )
 
 
@@ -123,58 +135,74 @@ class LayoutParams:
 
     pattern: Literal["grid", "pinwheel", "auto_pack"] = param(
         "grid",
-        desc="Uniform grid, 4-pack pinwheel (fits 2×2 Gridfinity), or auto-pack to maximize slots in a target Gridfinity footprint",
+        description="Uniform grid, 4-pack pinwheel (fits 2×2 Gridfinity), or auto-pack to maximize slots in a target Gridfinity footprint",
     )
     columns: int = param(
         4,
-        desc="Number of battery slots per row (along X)",
-        min=1, max=12, step=1,
+        description="Number of battery slots per row (along X)",
+        min=1,
+        max=12,
+        step=1,
         when={"pattern": "grid"},
     )
     rows: int = param(
         1,
-        desc="Number of rows (along Y)",
-        min=1, max=6, step=1,
+        description="Number of rows (along Y)",
+        min=1,
+        max=6,
+        step=1,
         when={"pattern": "grid"},
     )
     rotate_90: bool = param(
         False,
         label="Rotate Slots 90°",
-        desc="Rotate all battery slots 90° in XY (e.g. for slim 3×1 Gridfinity strips)",
+        description="Rotate all battery slots 90° in XY (e.g. for slim 3×1 Gridfinity strips)",
         when={"pattern": "grid"},
     )
     pack_grid_x: int = param(
         3,
         label="Target Grid X",
-        desc="Target Gridfinity width in 42 mm units for auto-packing",
-        unit="U", min=1, max=8, step=1,
+        description="Target Gridfinity width in 42 mm units for auto-packing",
+        unit="U",
+        min=1,
+        max=8,
+        step=1,
         when={"pattern": "auto_pack"},
     )
     pack_grid_y: int = param(
         2,
         label="Target Grid Y",
-        desc="Target Gridfinity depth in 42 mm units for auto-packing",
-        unit="U", min=1, max=8, step=1,
+        description="Target Gridfinity depth in 42 mm units for auto-packing",
+        unit="U",
+        min=1,
+        max=8,
+        step=1,
         when={"pattern": "auto_pack"},
     )
     pinwheel_center: Literal["cubby", "pull_loop", "none"] = param(
         "cubby",
         label="Pinwheel Center",
-        desc="Center square feature: recessed storage cubby, vertical finger pull loop, or solid",
+        description="Center square feature: recessed storage cubby, vertical finger pull loop, or solid",
         when={"pattern": ["pinwheel", "auto_pack"]},
     )
     pinwheel_cubby_depth: Optional[float] = param(
         None,
         label="Center Cubby Depth",
-        desc="Depth of center cubby from the top rim (Auto = full wall height)",
-        unit="mm", min=5.0, max=120.0, step=1.0,
+        description="Depth of center cubby from the top rim (Auto = full wall height)",
+        unit="mm",
+        min=5.0,
+        max=120.0,
+        step=1.0,
         when={"pattern": ["pinwheel", "auto_pack"], "pinwheel_center": "cubby"},
     )
     pull_loop_height: float = param(
         55.0,
         label="Pull Loop Height",
-        desc="Height of pull loop above caddy rim (55 mm ≈ flush with upright shorty tops)",
-        unit="mm", min=30.0, max=110.0, step=2.0,
+        description="Height of pull loop above caddy rim (55 mm ≈ flush with upright shorty tops)",
+        unit="mm",
+        min=30.0,
+        max=110.0,
+        step=2.0,
         when={"pattern": ["pinwheel", "auto_pack"], "pinwheel_center": "pull_loop"},
     )
 
@@ -185,45 +213,69 @@ class StructureParams:
 
     wall_height: float = param(
         45.0,
-        desc="Interior pocket wall height above the floor",
-        unit="mm", min=10.0, max=120.0, step=1.0,
+        description="Interior pocket wall height above the floor",
+        unit="mm",
+        min=10.0,
+        max=120.0,
+        step=1.0,
     )
     outer_wall_thickness: float = param(
         3.0,
-        desc="Minimum exterior perimeter wall thickness",
-        unit="mm", min=1.6, max=8.0, step=0.2,
+        description="Minimum exterior perimeter wall thickness",
+        unit="mm",
+        min=1.6,
+        max=8.0,
+        step=0.2,
     )
     divider_thickness: float = param(
         2.4,
-        desc="Interior divider wall thickness between adjacent pockets",
-        unit="mm", min=1.2, max=6.0, step=0.2,
+        description="Interior divider wall thickness between adjacent pockets",
+        unit="mm",
+        min=1.2,
+        max=6.0,
+        step=0.2,
     )
     floor_thickness: float = param(
         3.0,
-        desc="Solid floor thickness above the base",
-        unit="mm", min=1.2, max=8.0, step=0.2,
+        description="Solid floor thickness above the base",
+        unit="mm",
+        min=1.2,
+        max=8.0,
+        step=0.2,
     )
     outer_corner_radius: float = param(
         5.0,
-        desc="Outer vertical corner fillet radius (Gridfinity uses standard 3.75 mm)",
-        unit="mm", min=0.0, max=15.0, step=0.5,
+        description="Outer vertical corner fillet radius (Gridfinity uses standard 3.75 mm)",
+        unit="mm",
+        min=0.0,
+        max=15.0,
+        step=0.5,
         when={"gridfinity_base": None},
     )
     pocket_corner_radius: float = param(
         2.0,
-        desc="Inner pocket corner radius to match hardcase LiPo corners",
-        unit="mm", min=0.0, max=8.0, step=0.25,
+        description="Inner pocket corner radius to match hardcase LiPo corners",
+        unit="mm",
+        min=0.0,
+        max=8.0,
+        step=0.25,
     )
     top_lead_in_chamfer: float = param(
         1.2,
         label="Top Lead-In Chamfer",
-        desc="Internal bevel around each pocket opening for smooth battery insertion",
-        unit="mm", min=0.0, max=3.0, step=0.1,
+        description="Internal bevel around each pocket opening for smooth battery insertion",
+        unit="mm",
+        min=0.0,
+        max=3.0,
+        step=0.1,
     )
     bottom_chamfer: float = param(
         1.0,
-        desc="Outer bottom perimeter chamfer to reduce elephant's foot",
-        unit="mm", min=0.0, max=3.0, step=0.1,
+        description="Outer bottom perimeter chamfer to reduce elephant's foot",
+        unit="mm",
+        min=0.0,
+        max=3.0,
+        step=0.1,
         when={"gridfinity_base": None},
     )
 
@@ -234,35 +286,42 @@ class CutoutsParams:
 
     enabled: bool = param(
         True,
-        desc="Add finger-grip cutouts and floor push-out/drainage holes",
+        description="Add finger-grip cutouts and floor push-out/drainage holes",
     )
     side_notches: bool = param(
         True,
-        desc="U-shaped finger grip and label viewing cutouts on outer walls",
+        description="U-shaped finger grip and label viewing cutouts on outer walls",
     )
     side_notch_width_ratio: float = param(
         0.55,
         label="Notch Width Ratio",
-        desc="Side notch width as a fraction of pocket width",
-        min=0.25, max=0.80, step=0.05,
+        description="Side notch width as a fraction of pocket width",
+        min=0.25,
+        max=0.80,
+        step=0.05,
         when={"side_notches": True},
     )
     side_notch_depth_ratio: float = param(
         0.55,
         label="Notch Depth Ratio",
-        desc="Side notch depth as a fraction of wall height from the top rim",
-        min=0.20, max=0.75, step=0.05,
+        description="Side notch depth as a fraction of wall height from the top rim",
+        min=0.20,
+        max=0.75,
+        step=0.05,
         when={"side_notches": True},
     )
     floor_holes: bool = param(
         True,
-        desc="Centered bottom cutouts for finger push-out, airflow, and dirt drainage (flat base)",
+        description="Centered bottom cutouts for finger push-out, airflow, and dirt drainage (flat base)",
         when={"gridfinity_base": None},
     )
     floor_ledge_width: float = param(
         5.0,
-        desc="Solid floor ledge width retained around each pocket perimeter",
-        unit="mm", min=3.0, max=12.0, step=0.5,
+        description="Solid floor ledge width retained around each pocket perimeter",
+        unit="mm",
+        min=3.0,
+        max=12.0,
+        step=0.5,
         when={"gridfinity_base": None, "floor_holes": True},
     )
 
@@ -273,24 +332,23 @@ class TestFitParams:
 
     enabled: bool = param(
         False,
-        desc="Generate a single 1×1 pocket section to test battery fit before printing the full caddy",
+        description="Generate a single 1×1 pocket section to test battery fit before printing the full caddy",
     )
     height: float = param(
         15.0,
         label="Test Section Height",
-        desc="Reduced wall height for a fast fit-check print",
-        unit="mm", min=6.0, max=60.0, step=1.0,
+        description="Reduced wall height for a fast fit-check print",
+        unit="mm",
+        min=6.0,
+        max=60.0,
+        step=1.0,
     )
     open_bottom: bool = param(
         True,
-        desc="Omit the floor so the test collar prints faster and slides along the full battery length",
+        description="Omit the floor so the test collar prints faster and slides along the full battery length",
     )
 
 
-@base_preset(
-    "2S Shorty 4-Pack (Upright)",
-    desc="4×1 upright pit caddy for standard 2S shorty LiPo hardcase packs (96 × 47 × 25.1 mm)",
-)
 @dataclass
 class RcBatteryCaddyParams:
     """Master parameter schema for the RC LiPo Battery Caddy generator."""
@@ -602,9 +660,11 @@ def _build_pinwheel_pull_loop(
         hole_chamfer = min(1.2, loop_t * 0.16, ring_wall * 0.30)
         if hole_chamfer > 0.2:
             hole_rim_edges = ring_bp.edges().filter_by(
-                lambda e: abs(abs(e.center().Y) - loop_t / 2.0) < 0.15
-                and (hole_bot_z - 0.5) <= e.center().Z <= (hole_top_z + 0.5)
-                and abs(e.center().X) <= (hole_r + 0.5)
+                lambda e: (
+                    abs(abs(e.center().Y) - loop_t / 2.0) < 0.15
+                    and (hole_bot_z - 0.5) <= e.center().Z <= (hole_top_z + 0.5)
+                    and abs(e.center().X) <= (hole_r + 0.5)
+                )
             )
             if hole_rim_edges:
                 chamfer(hole_rim_edges, length=hole_chamfer)
@@ -680,7 +740,10 @@ def _resolve_layout(
         min_outer = min_span + 2.0 * st.outer_wall_thickness
         if use_gridfinity and gf is not None:
             gx, gy, outer_x, outer_y = compute_gridfinity_footprint(
-                min_outer, min_outer, grid_x=gf.grid_x, grid_y=gf.grid_y,
+                min_outer,
+                min_outer,
+                grid_x=gf.grid_x,
+                grid_y=gf.grid_y,
             )
             span = min(outer_x, outer_y) - 2.0 * st.outer_wall_thickness
         else:
@@ -688,7 +751,11 @@ def _resolve_layout(
             outer_x = outer_y = min_outer
             span = min_span
         pockets = _build_pinwheel_pockets(
-            px, py, span, st.divider_thickness, lay.pinwheel_center == "cubby",
+            px,
+            py,
+            span,
+            st.divider_thickness,
+            lay.pinwheel_center == "cubby",
         )
         return (pockets, outer_x, outer_y, gx, gy, True)
 
@@ -705,14 +772,30 @@ def _resolve_layout(
         avail_x = outer_x - 2.0 * st.outer_wall_thickness
         avail_y = outer_y - 2.0 * st.outer_wall_thickness
         pockets, is_pinwheel = _auto_pack_pockets(
-            px, py, avail_x, avail_y, st.divider_thickness, lay.pinwheel_center == "cubby",
+            px,
+            py,
+            avail_x,
+            avail_y,
+            st.divider_thickness,
+            lay.pinwheel_center == "cubby",
         )
         # Ensure outer footprint encloses fallback pocket if target grid was tiny
-        req_x = max(p.cx + p.sx / 2.0 for p in pockets) - min(p.cx - p.sx / 2.0 for p in pockets) + 2.0 * st.outer_wall_thickness
-        req_y = max(p.cy + p.sy / 2.0 for p in pockets) - min(p.cy - p.sy / 2.0 for p in pockets) + 2.0 * st.outer_wall_thickness
+        req_x = (
+            max(p.cx + p.sx / 2.0 for p in pockets)
+            - min(p.cx - p.sx / 2.0 for p in pockets)
+            + 2.0 * st.outer_wall_thickness
+        )
+        req_y = (
+            max(p.cy + p.sy / 2.0 for p in pockets)
+            - min(p.cy - p.sy / 2.0 for p in pockets)
+            + 2.0 * st.outer_wall_thickness
+        )
         if use_gridfinity:
             gx, gy, outer_x, outer_y = compute_gridfinity_footprint(
-                max(outer_x, req_x), max(outer_y, req_y), grid_x=target_gx, grid_y=target_gy,
+                max(outer_x, req_x),
+                max(outer_y, req_y),
+                grid_x=target_gx,
+                grid_y=target_gy,
             )
         else:
             gx, gy = 0, 0
@@ -727,7 +810,10 @@ def _resolve_layout(
     min_outer_y = lay.rows * slot_y + (lay.rows - 1) * st.divider_thickness + 2.0 * st.outer_wall_thickness
     if use_gridfinity and gf is not None:
         gx, gy, outer_x, outer_y = compute_gridfinity_footprint(
-            min_outer_x, min_outer_y, grid_x=gf.grid_x, grid_y=gf.grid_y,
+            min_outer_x,
+            min_outer_y,
+            grid_x=gf.grid_x,
+            grid_y=gf.grid_y,
         )
     else:
         gx, gy = 0, 0
@@ -802,7 +888,11 @@ def create_rc_battery_caddy(params: RcBatteryCaddyParams) -> Part:
             key = (round(pk.sx, 4), round(pk.sy, 4))
             if key not in lead_in_tools:
                 lead_in_tools[key] = _make_lead_in_tool(
-                    pk.sx, pk.sy, st.pocket_corner_radius, lead_in, total_h,
+                    pk.sx,
+                    pk.sy,
+                    st.pocket_corner_radius,
+                    lead_in,
+                    total_h,
                 )
 
     with BuildPart() as caddy:
@@ -846,17 +936,17 @@ def create_rc_battery_caddy(params: RcBatteryCaddyParams) -> Part:
         if not open_bottom and wall_h >= 12.0:
             floor_fillet_r = min(1.0, wall_h * 0.15)
             inner_floor_edges = caddy.edges().filter_by(
-                lambda e: abs(e.center().Z - floor_top_z) < 0.05
-                and abs(e.center().X) < (outer_x / 2.0 - 0.5)
-                and abs(e.center().Y) < (outer_y / 2.0 - 0.5)
+                lambda e: (
+                    abs(e.center().Z - floor_top_z) < 0.05
+                    and abs(e.center().X) < (outer_x / 2.0 - 0.5)
+                    and abs(e.center().Y) < (outer_y / 2.0 - 0.5)
+                )
             )
             if inner_floor_edges:
                 fillet(inner_floor_edges, radius=floor_fillet_r)
 
         cubby_depth = (
-            wall_h
-            if params.layout.pinwheel_cubby_depth is None
-            else min(params.layout.pinwheel_cubby_depth, wall_h)
+            wall_h if params.layout.pinwheel_cubby_depth is None else min(params.layout.pinwheel_cubby_depth, wall_h)
         )
         if cubby_pockets and cubby_depth > 0.1:
             cubby_floor_z = total_h - cubby_depth

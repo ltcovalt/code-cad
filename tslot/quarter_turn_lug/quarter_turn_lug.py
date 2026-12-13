@@ -45,17 +45,13 @@ from build123d import (
     insert,
     loft,
 )
-from slidercad import base_preset, group, param, register_libraries
+from slidercad import group, param, register_libraries
 
 register_libraries(__file__)
 from tslot.tslot_extrusion import reference_extrusion
 from tslot.tslot_profile import TSlotProfileParams
 
 
-@base_preset(
-    "Snug Cam Fit",
-    desc="Drop-in quarter-turn T-lug with sweeping cam corners, 45° web bevels, and 90° hard stop",
-)
 @dataclass
 class QuarterTurnLugParams:
     """Clearances, head thickness, cam-stop geometry, and dovetail fit for quarter-turn T-lugs."""
@@ -64,73 +60,97 @@ class QuarterTurnLugParams:
     standalone_style: Literal["test_plug", "dovetail_vertical", "dovetail_side"] = param(
         "dovetail_side",
         label="Standalone Output",
-        desc="Thumb-turn test plug, vertical 45° half-dovetail insert, or symmetric side-entry dovetail insert",
+        description="Thumb-turn test plug, vertical 45° half-dovetail insert, or symmetric side-entry dovetail insert",
     )
     width_clearance: float = param(
         0.25,
         label="Slot Width Clearance",
-        desc="Per-side clearance between the lug neck/head width and the slot opening",
-        unit="mm", min=0.05, max=0.8, step=0.05,
+        description="Per-side clearance between the lug neck/head width and the slot opening",
+        unit="mm",
+        min=0.05,
+        max=0.8,
+        step=0.05,
     )
     cavity_clearance: float = param(
         0.2,
         label="Sweep Clearance",
-        desc="Per-side clearance between the cavity walls and the rounded T-head corners that lead the turn",
-        unit="mm", min=0.05, max=1.0, step=0.05,
+        description="Per-side clearance between the cavity walls and the rounded T-head corners that lead the turn",
+        unit="mm",
+        min=0.05,
+        max=1.0,
+        step=0.05,
     )
     neck_clearance: float = param(
         0.05,
         label="Neck Length Offset",
-        desc="Neck offset relative to extrusion lip thickness (0 = flush behind lip)",
-        unit="mm", min=-0.2, max=0.8, step=0.05,
+        description="Neck offset relative to extrusion lip thickness (0 = flush behind lip)",
+        unit="mm",
+        min=-0.2,
+        max=0.8,
+        step=0.05,
     )
     head_thickness: Optional[float] = param(
         None,
         label="T-Head Depth Override",
-        desc="Axial thickness of the locking T-head (Auto fills down to the slot floor to bottom out cleanly)",
-        unit="mm", min=2.0, max=14.0, step=0.1,
+        description="Axial thickness of the locking T-head (Auto fills down to the slot floor to bottom out cleanly)",
+        unit="mm",
+        min=2.0,
+        max=14.0,
+        step=0.1,
     )
     floor_clearance: float = param(
         0.25,
         label="Slot Floor Clearance",
-        desc="Clearance between the back of the lug and the slot floor when auto-sizing depth",
-        unit="mm", min=0.05, max=2.0, step=0.05,
+        description="Clearance between the back of the lug and the slot floor when auto-sizing depth",
+        unit="mm",
+        min=0.05,
+        max=2.0,
+        step=0.05,
     )
     rotation_stop: bool = param(
         True,
         label="90° Rotation Stop",
-        desc="Square stop shoulders on two diagonal quadrants that bear on the cavity walls at 90°",
+        description="Square stop shoulders on two diagonal quadrants that bear on the cavity walls at 90°",
     )
     turn_direction: Literal["clockwise", "counterclockwise"] = param(
         "clockwise",
         label="Lock Turn Direction",
-        desc="Quarter-turn direction to lock (viewed from outside the extrusion face)",
+        description="Quarter-turn direction to lock (viewed from outside the extrusion face)",
         when={"rotation_stop": True},
     )
     stop_clearance: float = param(
         0.0,
         label="Stop Clearance",
-        desc="Per-side gap between the square stop shoulders and the cavity walls at 90° (0 = stops at exactly 90°, negative = snug wedge just before 90°)",
-        unit="mm", min=-0.2, max=0.5, step=0.05,
+        description="Per-side gap between the square stop shoulders and the cavity walls at 90° (0 = stops at exactly 90°, negative = snug wedge just before 90°)",
+        unit="mm",
+        min=-0.2,
+        max=0.5,
+        step=0.05,
         when={"rotation_stop": True},
     )
     lead_in_chamfer: float = param(
         0.5,
         label="Back Lead-In Chamfer",
-        desc="Chamfer on the back face of the T-head for smooth drop-in insertion",
-        unit="mm", min=0.0, max=1.5, step=0.1,
+        description="Chamfer on the back face of the T-head for smooth drop-in insertion",
+        unit="mm",
+        min=0.0,
+        max=1.5,
+        step=0.1,
     )
     dovetail_clearance: float = param(
         0.15,
         label="Dovetail Fit Clearance",
-        desc="Per-side sliding clearance between the lug dovetail tenon and parent socket",
-        unit="mm", min=0.05, max=0.5, step=0.05,
+        description="Per-side sliding clearance between the lug dovetail tenon and parent socket",
+        unit="mm",
+        min=0.05,
+        max=0.5,
+        step=0.05,
         when={"standalone_style": ["dovetail_vertical", "dovetail_side"]},
     )
     test_label: Optional[str] = param(
         None,
         label="Test Plug Marking",
-        desc="Text debossed on the test plug handle, up to 3 lines split by / (Auto stamps W width, S stop and N neck clearances; empty string disables)",
+        description="Text debossed on the test plug handle, up to 3 lines split by / (Auto stamps W width, S stop and N neck clearances; empty string disables)",
         when={"standalone_style": "test_plug"},
     )
 
@@ -180,9 +200,7 @@ def compute_dovetail_spec(
         z_back = min(max_z_back, max(neck_w / 2.0 + 1.0, 5.2))
         neck_overlap = min(1.5, depth * 0.5)
         if z_back + (depth - neck_overlap) <= neck_w / 2.0 + 0.3:
-            raise ValueError(
-                "Insufficient ceiling height above the lug neck for a 45°-stopped dovetail."
-            )
+            raise ValueError("Insufficient ceiling height above the lug neck for a 45°-stopped dovetail.")
         return DovetailSpec(
             slide_axis="Z",
             neck_w=neck_w,
@@ -401,7 +419,7 @@ def _cavity_width_at_depth(profile: TSlotProfileParams, depth: float) -> float:
     if depth > d_tan:
         dz = depth - (profile.slot_depth - r_floor)
         if dz < r_floor:
-            y_arc = (floor_w / 2.0 - t_fillet) + math.sqrt(max(0.0, r_floor ** 2 - dz ** 2))
+            y_arc = (floor_w / 2.0 - t_fillet) + math.sqrt(max(0.0, r_floor**2 - dz**2))
             w = min(w, 2.0 * y_arc)
         else:
             w = min(w, floor_w - 2.0 * t_fillet)
@@ -416,7 +434,7 @@ def _cavity_width_at_depth(profile: TSlotProfileParams, depth: float) -> float:
         r_cav = min(1.27 * scale, (inner_w / 2.0 - slot_open / 2.0) * 0.42)
         d_from_lip = depth - profile.effective_lip_depth
         if 0.0 <= d_from_lip < r_cav:
-            dy = r_cav - math.sqrt(max(0.0, r_cav ** 2 - (r_cav - d_from_lip) ** 2))
+            dy = r_cav - math.sqrt(max(0.0, r_cav**2 - (r_cav - d_from_lip) ** 2))
             w = min(w, inner_w - 2.0 * dy)
     return w
 
@@ -437,11 +455,7 @@ def _build_lug_part(
     neck_w = _neck_width(params, profile)
     neck_len = max(1.0, profile.effective_lip_depth + params.neck_clearance)
     max_head_t = max(1.5, profile.slot_depth - neck_len - params.floor_clearance)
-    head_t = (
-        min(params.head_thickness, max_head_t)
-        if params.head_thickness is not None
-        else max_head_t
-    )
+    head_t = min(params.head_thickness, max_head_t) if params.head_thickness is not None else max_head_t
     back_depth = neck_len + head_t
 
     width = max(12.0, profile.profile_width)
@@ -482,9 +496,7 @@ def _build_lug_part(
         return _draw_head_profile(
             Plane.YZ.offset(-depth),
             width=neck_w - 2.0 * inset,
-            cavity_width=_cavity_width_at_depth(
-                profile, depth if cavity_depth is None else cavity_depth
-            ) - 2.0 * inset,
+            cavity_width=_cavity_width_at_depth(profile, depth if cavity_depth is None else cavity_depth) - 2.0 * inset,
             sweep_clearance=params.cavity_clearance,
             stop_clearance=params.stop_clearance,
             rotation_stop=params.rotation_stop,
@@ -652,9 +664,7 @@ def create_quarter_turn_lug(params: QuarterTurnLugParams, *, dovetail: DovetailS
 def preview_quarter_turn_lug(params: QuarterTurnLugParams) -> Part:
     """Context T-slot extrusion bar for standalone preview."""
     canonical_bar = (
-        Pos(-params.profile.profile_width / 2.0, 0, 0)
-        * Rot(90, 0, 0)
-        * reference_extrusion(params.profile, 50.0)
+        Pos(-params.profile.profile_width / 2.0, 0, 0) * Rot(90, 0, 0) * reference_extrusion(params.profile, 50.0)
     )
     ref_bar = _standalone_transform(params) * canonical_bar
     ref_bar.label = "Reference Extrusion"

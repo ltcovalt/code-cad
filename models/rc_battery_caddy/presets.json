@@ -1,5 +1,9 @@
 {
   "schema_version": 1,
+  "base": {
+    "label": "2S Shorty 4-Pack (Upright)",
+    "description": "4×1 upright pit caddy for standard 2S shorty LiPo hardcase packs (96 × 47 × 25.1 mm)"
+  },
   "presets": {
     "shorty_2x2_pinwheel_gridfinity": {
       "label": "2S Shorty 4-Pack Pinwheel (Gridfinity 2×2)",

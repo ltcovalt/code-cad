@@ -11,13 +11,13 @@ from its path. These are conventions, not rules:
 - `models/<model_name>/<model_name>.py` or domain folders like `tslot/<model_name>/<model_name>.py`,
   with optional `presets.json` and `README.md` beside it.
 - `slidercad` Python package (bundled in SliderCAD and on PyPI): parameter helpers (`param`,
-  `param_list`, `group`, `base_preset`), library registration (`register_libraries`), and the
+  `param_list`, `group`), library registration (`register_libraries`), and the
   `__main__` runner (`run_model`, `show_reference`).
 - `library.json`: declares `"id": "code_cad"` and `"requires"` for cross-library imports.
 
 ## Rules
 
-- Import parameter helpers from `slidercad` (`from slidercad import base_preset, group, param, param_list, register_libraries`), and import `run_model` inside `__main__`.
+- Import parameter helpers from `slidercad` (`from slidercad import group, param, param_list, register_libraries`), and import `run_model` inside `__main__`.
 - Import components/specs from another library via its namespace (e.g.
   `from slidercad_models.components.pull_tab import ...`), never bare `components/`
   across libraries.

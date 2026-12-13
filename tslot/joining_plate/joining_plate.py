@@ -30,7 +30,7 @@ from build123d import (
     fillet,
     insert,
 )
-from slidercad import base_preset, group, param, register_libraries
+from slidercad import group, param, register_libraries
 
 register_libraries(__file__)
 from helpers.fasteners import (
@@ -50,63 +50,78 @@ class JoiningPlateCoreParams:
     shape: Literal["straight", "L", "T", "cross"] = param(
         "straight",
         label="Plate Shape",
-        desc="Joining plate layout: straight bar, L-bracket, T-plate, or cross",
+        description="Joining plate layout: straight bar, L-bracket, T-plate, or cross",
     )
     holes_x: int = param(
         2,
         label="Holes Along X",
-        desc="Number of holes along the primary horizontal arm",
-        min=2, max=8, step=1,
+        description="Number of holes along the primary horizontal arm",
+        min=2,
+        max=8,
+        step=1,
     )
     holes_y: int = param(
         2,
         label="Holes Along Y",
-        desc="Number of holes along the perpendicular arm",
-        min=2, max=6, step=1,
+        description="Number of holes along the perpendicular arm",
+        min=2,
+        max=6,
+        step=1,
         when={"shape": ["L", "T", "cross"]},
     )
     gusset_corner: bool = param(
         False,
         label="Corner Web Gusset",
-        desc="Fill the inside corner(s) with a triangular stiffening web",
+        description="Fill the inside corner(s) with a triangular stiffening web",
         when={"shape": ["L", "T"]},
     )
     plate_thickness: float = param(
         6.0,
         label="Plate Thickness",
-        desc="Overall thickness of the joining plate",
-        unit="mm", min=2.5, max=15.0, step=0.5,
+        description="Overall thickness of the joining plate",
+        unit="mm",
+        min=2.5,
+        max=15.0,
+        step=0.5,
     )
     width_override: Optional[float] = param(
         None,
         label="Arm Width Override",
-        desc="Custom arm width (Auto uses profile width - 2 mm)",
-        unit="mm", min=12.0, max=80.0, step=0.5,
+        description="Custom arm width (Auto uses profile width - 2 mm)",
+        unit="mm",
+        min=12.0,
+        max=80.0,
+        step=0.5,
     )
     hole_pitch_override: Optional[float] = param(
         None,
         label="Hole Pitch Override",
-        desc="Custom hole center-to-center pitch (Auto uses profile width)",
-        unit="mm", min=15.0, max=80.0, step=0.5,
+        description="Custom hole center-to-center pitch (Auto uses profile width)",
+        unit="mm",
+        min=15.0,
+        max=80.0,
+        step=0.5,
     )
     corner_radius: float = param(
         3.0,
         label="Corner Radius",
-        desc="2D fillet radius on outer plate corners",
-        unit="mm", min=0.0, max=12.0, step=0.5,
+        description="2D fillet radius on outer plate corners",
+        unit="mm",
+        min=0.0,
+        max=12.0,
+        step=0.5,
     )
     top_chamfer: float = param(
         0.8,
         label="Top Edge Chamfer",
-        desc="Chamfer around the top outer perimeter of the plate",
-        unit="mm", min=0.0, max=3.0, step=0.1,
+        description="Chamfer around the top outer perimeter of the plate",
+        unit="mm",
+        min=0.0,
+        max=3.0,
+        step=0.1,
     )
 
 
-@base_preset(
-    "15 Series 2-Hole Straight Plate",
-    desc="Flat 2-hole straight joining plate for 15-series T-slot extrusion",
-)
 @dataclass
 class JoiningPlateParams:
     """Parameters for a T-slot joining plate."""
@@ -183,16 +198,8 @@ def _compute_layout(
 def _layout(params: JoiningPlateParams):
     profile = params.profile
     core = params.core
-    pitch = (
-        core.hole_pitch_override
-        if core.hole_pitch_override is not None
-        else profile.profile_width
-    )
-    arm_w = (
-        core.width_override
-        if core.width_override is not None
-        else max(12.0, profile.profile_width - 2.0)
-    )
+    pitch = core.hole_pitch_override if core.hole_pitch_override is not None else profile.profile_width
+    arm_w = core.width_override if core.width_override is not None else max(12.0, profile.profile_width - 2.0)
     resolved = resolve_fastener(params.fastener, auto_bolt=profile.default_bolt)
     rects, tris, holes = _compute_layout(core, pitch, arm_w)
     return pitch, arm_w, resolved, rects, tris, holes
@@ -246,7 +253,7 @@ def create_joining_plate(params: JoiningPlateParams) -> Part:
 
             for x0, x1 in zip(x_holes, x_holes[1:]):
                 mid_x = (x0 + x1) / 2.0
-                if all(((hx - mid_x) ** 2 + hy ** 2) ** 0.5 > (hole_clear / 2.0) for hx, hy, _ in holes):
+                if all(((hx - mid_x) ** 2 + hy**2) ** 0.5 > (hole_clear / 2.0) for hx, hy, _ in holes):
                     insert(Pos(mid_x, 0, 0) * tab_part)
 
             for y0, y1 in zip(y_holes, y_holes[1:]):
@@ -254,7 +261,7 @@ def create_joining_plate(params: JoiningPlateParams) -> Part:
                 # Skip tabs that would cross the perpendicular X-bar butt joint at |Y| <= pw/2.
                 if abs(mid_y) - tab_len / 2.0 < joint_half:
                     continue
-                if all((hx ** 2 + (hy - mid_y) ** 2) ** 0.5 > (hole_clear / 2.0) for hx, hy, _ in holes):
+                if all((hx**2 + (hy - mid_y) ** 2) ** 0.5 > (hole_clear / 2.0) for hx, hy, _ in holes):
                     insert(Pos(0, mid_y, 0) * Rot(0, 0, 90) * tab_part)
 
         safe_chamfer = min(core.top_chamfer, core.plate_thickness * 0.3)

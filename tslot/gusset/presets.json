@@ -1,4 +1,8 @@
 {
+  "base": {
+    "label": "15 Series 2-Hole Corner Gusset",
+    "description": "90° corner gusset bracket for 15-series T-slot extrusion with side webs"
+  },
   "presets": {
     "15_series_4hole_heavy": {
       "label": "15 Series — 4-Hole Heavy Gusset",

@@ -19,27 +19,36 @@ class AlignmentTabParams:
     enabled: bool = param(
         False,
         label="Alignment Tabs",
-        desc="Add anti-rotation tabs that index into the T-slot opening (off by default for support-free printing)",
+        description="Add anti-rotation tabs that index into the T-slot opening (off by default for support-free printing)",
     )
     depth: float = param(
         2.5,
         label="Tab Depth",
-        desc="Protrusion depth into the T-slot opening",
-        unit="mm", min=0.8, max=6.0, step=0.1,
+        description="Protrusion depth into the T-slot opening",
+        unit="mm",
+        min=0.8,
+        max=6.0,
+        step=0.1,
         when={"enabled": True},
     )
     clearance: float = param(
         0.2,
         label="Tab Width Clearance",
-        desc="Per-side clearance inside the slot opening",
-        unit="mm", min=0.05, max=0.6, step=0.05,
+        description="Per-side clearance inside the slot opening",
+        unit="mm",
+        min=0.05,
+        max=0.6,
+        step=0.05,
         when={"enabled": True},
     )
     chamfer: float = param(
         0.6,
         label="Lead-In Chamfer",
-        desc="Chamfer around the bottom tip of the alignment tab for easy seating",
-        unit="mm", min=0.0, max=2.0, step=0.1,
+        description="Chamfer around the bottom tip of the alignment tab for easy seating",
+        unit="mm",
+        min=0.0,
+        max=2.0,
+        step=0.1,
         when={"enabled": True},
     )
 

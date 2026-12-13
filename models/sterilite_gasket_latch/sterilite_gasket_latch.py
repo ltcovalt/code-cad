@@ -38,29 +38,44 @@ class CoreParams:
 
     width: float = param(
         38.0,
-        desc="Latch body width between the lid hinge ears",
-        unit="mm", min=10.0, max=100.0, step=0.1,
+        description="Latch body width between the lid hinge ears",
+        unit="mm",
+        min=10.0,
+        max=100.0,
+        step=0.1,
     )
     hinge_to_catch: float = param(
         40.0,
         label="Hinge-to-Catch Reach",
-        desc="Distance from pivot axis down to the hook's catch face (shorter = tighter clamp)",
-        unit="mm", min=10.0, max=120.0, step=0.1,
+        description="Distance from pivot axis down to the hook's catch face (shorter = tighter clamp)",
+        unit="mm",
+        min=10.0,
+        max=120.0,
+        step=0.1,
     )
     thickness: float = param(
         2.8,
-        desc="Plate thickness",
-        unit="mm", min=1.2, max=8.0, step=0.1,
+        description="Plate thickness",
+        unit="mm",
+        min=1.2,
+        max=8.0,
+        step=0.1,
     )
     inner_face_offset: Optional[float] = param(
         None,
-        desc="Horizontal distance from pivot axis to the plate's inner (box-side) face (Auto = plate centered on axis)",
-        unit="mm", min=-10.0, max=15.0, step=0.1,
+        description="Horizontal distance from pivot axis to the plate's inner (box-side) face (Auto = plate centered on axis)",
+        unit="mm",
+        min=-10.0,
+        max=15.0,
+        step=0.1,
     )
     barrel_diameter: float = param(
         7.5,
-        desc="Hinge barrel diameter around the pivot axis",
-        unit="mm", min=3.0, max=20.0, step=0.1,
+        description="Hinge barrel diameter around the pivot axis",
+        unit="mm",
+        min=3.0,
+        max=20.0,
+        step=0.1,
     )
 
 
@@ -70,28 +85,40 @@ class PinParams:
 
     style: Literal["integral", "hole"] = param(
         "integral",
-        desc="Integral printed side pins, or a through-hole for a separate dowel/filament pin",
+        description="Integral printed side pins, or a through-hole for a separate dowel/filament pin",
     )
     diameter: float = param(
         3.5,
-        desc="Nominal pivot pin diameter (lid ear hole size)",
-        unit="mm", min=1.0, max=10.0, step=0.05,
+        description="Nominal pivot pin diameter (lid ear hole size)",
+        unit="mm",
+        min=1.0,
+        max=10.0,
+        step=0.05,
     )
     length: float = param(
         2.5,
-        desc="Pin protrusion beyond each side of the latch",
-        unit="mm", min=0.5, max=10.0, step=0.1,
+        description="Pin protrusion beyond each side of the latch",
+        unit="mm",
+        min=0.5,
+        max=10.0,
+        step=0.1,
         when={"style": "integral"},
     )
     fit_clearance: float = param(
         0.15,
-        desc="Diametral clearance (integral: pin shrinks; hole: bore grows)",
-        unit="mm", min=-0.5, max=1.0, step=0.05,
+        description="Diametral clearance (integral: pin shrinks; hole: bore grows)",
+        unit="mm",
+        min=-0.5,
+        max=1.0,
+        step=0.05,
     )
     tip_chamfer: float = param(
         0.5,
-        desc="Snap-in lead chamfer on pin tips",
-        unit="mm", min=0.0, max=2.0, step=0.05,
+        description="Snap-in lead chamfer on pin tips",
+        unit="mm",
+        min=0.0,
+        max=2.0,
+        step=0.05,
         when={"style": "integral"},
     )
 
@@ -102,23 +129,35 @@ class HookParams:
 
     depth: float = param(
         4.5,
-        desc="Inward hook protrusion from the plate's inner face",
-        unit="mm", min=1.0, max=15.0, step=0.1,
+        description="Inward hook protrusion from the plate's inner face",
+        unit="mm",
+        min=1.0,
+        max=15.0,
+        step=0.1,
     )
     thickness: float = param(
         3.0,
-        desc="Vertical hook thickness below the catch face",
-        unit="mm", min=1.0, max=10.0, step=0.1,
+        description="Vertical hook thickness below the catch face",
+        unit="mm",
+        min=1.0,
+        max=10.0,
+        step=0.1,
     )
     catch_angle: float = param(
         5.0,
-        desc="Undercut angle of the catch face (positive tilts the tip up for positive retention)",
-        unit="°", min=-15.0, max=25.0, step=0.5,
+        description="Undercut angle of the catch face (positive tilts the tip up for positive retention)",
+        unit="°",
+        min=-15.0,
+        max=25.0,
+        step=0.5,
     )
     lead_in: float = param(
         1.5,
-        desc="Chamfer on the hook tip's lower corner for smooth closing",
-        unit="mm", min=0.0, max=6.0, step=0.1,
+        description="Chamfer on the hook tip's lower corner for smooth closing",
+        unit="mm",
+        min=0.0,
+        max=6.0,
+        step=0.1,
     )
 
 
@@ -128,17 +167,23 @@ class TabParams:
 
     enabled: bool = param(
         True,
-        desc="Extend a thumb tab below the hook",
+        description="Extend a thumb tab below the hook",
     )
     length: float = param(
         7.0,
-        desc="Tab length below the hook",
-        unit="mm", min=1.0, max=30.0, step=0.5,
+        description="Tab length below the hook",
+        unit="mm",
+        min=1.0,
+        max=30.0,
+        step=0.5,
     )
     flare_angle: float = param(
         20.0,
-        desc="Outward tilt of the tab away from the box (trimmed by flat back)",
-        unit="°", min=0.0, max=60.0, step=1.0,
+        description="Outward tilt of the tab away from the box (trimmed by flat back)",
+        unit="°",
+        min=0.0,
+        max=60.0,
+        step=1.0,
     )
 
 
@@ -148,17 +193,23 @@ class RibParams:
 
     enabled: bool = param(
         False,
-        desc="Add outer stiffening ribs along both long edges",
+        description="Add outer stiffening ribs along both long edges",
     )
     width: float = param(
         1.6,
-        desc="Rib width (along latch width)",
-        unit="mm", min=0.8, max=6.0, step=0.1,
+        description="Rib width (along latch width)",
+        unit="mm",
+        min=0.8,
+        max=6.0,
+        step=0.1,
     )
     height: float = param(
         1.5,
-        desc="Rib protrusion from the outer face",
-        unit="mm", min=0.4, max=6.0, step=0.1,
+        description="Rib protrusion from the outer face",
+        unit="mm",
+        min=0.4,
+        max=6.0,
+        step=0.1,
     )
 
 
@@ -168,11 +219,11 @@ class PrintParams:
 
     flat_back: bool = param(
         False,
-        desc="Trim barrel and pins flush with the outer face for support-free printing",
+        description="Trim barrel and pins flush with the outer face for support-free printing",
     )
     orientation: Literal["print", "installed"] = param(
         "print",
-        desc="Lay outer face down on the bed, or show hanging as installed on the box",
+        description="Lay outer face down on the bed, or show hanging as installed on the box",
     )
 
 
@@ -204,8 +255,7 @@ def _validate(params: SteriliteGasketLatchParams) -> None:
     barrel_r = core.barrel_diameter / 2.0
     if core.hinge_to_catch <= barrel_r + 1.0:
         raise ValueError(
-            f"core.hinge_to_catch ({core.hinge_to_catch}mm) must exceed barrel radius "
-            f"+ 1mm ({barrel_r + 1.0:.2f}mm)"
+            f"core.hinge_to_catch ({core.hinge_to_catch}mm) must exceed barrel radius + 1mm ({barrel_r + 1.0:.2f}mm)"
         )
     if pins.style == "integral":
         pin_d = pins.diameter - pins.fit_clearance
@@ -222,8 +272,7 @@ def _validate(params: SteriliteGasketLatchParams) -> None:
         hole_d = pins.diameter + pins.fit_clearance
         if core.barrel_diameter - hole_d < 2.0:
             raise ValueError(
-                f"barrel_diameter ({core.barrel_diameter}mm) must leave >= 1mm wall "
-                f"around the {hole_d:.2f}mm pin hole"
+                f"barrel_diameter ({core.barrel_diameter}mm) must leave >= 1mm wall around the {hole_d:.2f}mm pin hole"
             )
     if hook.lead_in >= min(hook.depth, hook.thickness):
         raise ValueError("hook.lead_in must be smaller than hook depth and thickness")
@@ -239,7 +288,11 @@ def create_sterilite_gasket_latch(params: SteriliteGasketLatchParams) -> Part:
     """
     _validate(params)
     core, pins, hook, tab, ribs = (
-        params.core, params.pins, params.hook, params.tab, params.ribs,
+        params.core,
+        params.pins,
+        params.hook,
+        params.tab,
+        params.ribs,
     )
 
     t = core.thickness
@@ -282,11 +335,13 @@ def create_sterilite_gasket_latch(params: SteriliteGasketLatchParams) -> Part:
             rib_top = -barrel_r
             rib_len = rib_top - z_bottom
             for sx in (-1.0, 1.0):
-                with Locations((
-                    sx * (w - ribs.width) / 2.0,
-                    y_out - ribs.height / 2.0,
-                    z_bottom + rib_len / 2.0,
-                )):
+                with Locations(
+                    (
+                        sx * (w - ribs.width) / 2.0,
+                        y_out - ribs.height / 2.0,
+                        z_bottom + rib_len / 2.0,
+                    )
+                ):
                     Box(ribs.width, ribs.height, rib_len)
 
         if pins.style == "integral":

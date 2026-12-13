@@ -30,7 +30,7 @@ from build123d import (
     fillet,
     insert,
 )
-from slidercad import base_preset, group, param, register_libraries
+from slidercad import group, param, register_libraries
 
 register_libraries(__file__)
 from helpers.fasteners import (
@@ -59,25 +59,31 @@ class HookMountParams:
     mount_type: Literal["quarter_turn", "bolted"] = param(
         "quarter_turn",
         label="Mount Type",
-        desc="Support-free 2-piece drop-in quarter-turn lug or bolted T-nut mount",
+        description="Support-free 2-piece drop-in quarter-turn lug or bolted T-nut mount",
     )
     part_mode: Literal["print_plate", "assembled", "hook", "lug"] = param(
         "print_plate",
         label="Part Output",
-        desc="Both pieces flat on Z=0 for support-free printing, assembled preview, or single piece",
+        description="Both pieces flat on Z=0 for support-free printing, assembled preview, or single piece",
         when={"mount_type": "quarter_turn"},
     )
     base_height: float = param(
         34.0,
         label="Backing Plate Height",
-        desc="Vertical height of the backing plate against the extrusion",
-        unit="mm", min=22.0, max=80.0, step=1.0,
+        description="Vertical height of the backing plate against the extrusion",
+        unit="mm",
+        min=22.0,
+        max=80.0,
+        step=1.0,
     )
     base_thickness: float = param(
         8.0,
         label="Backing Plate Thickness",
-        desc="Thickness of the backing plate (accommodates the dovetail socket or bolt head)",
-        unit="mm", min=5.5, max=16.0, step=0.5,
+        description="Thickness of the backing plate (accommodates the dovetail socket or bolt head)",
+        unit="mm",
+        min=5.5,
+        max=16.0,
+        step=0.5,
     )
 
 
@@ -88,75 +94,101 @@ class HookBodyParams:
     style: Literal["J", "L", "double_prong"] = param(
         "J",
         label="Hook Style",
-        desc="Sweeping J-hook, crisp utility L-hook, or dual-prong tool/cable hook",
+        description="Sweeping J-hook, crisp utility L-hook, or dual-prong tool/cable hook",
     )
     reach: float = param(
         32.0,
         label="Hook Reach",
-        desc="Horizontal projection from the front of the backing plate",
-        unit="mm", min=12.0, max=120.0, step=1.0,
+        description="Horizontal projection from the front of the backing plate",
+        unit="mm",
+        min=12.0,
+        max=120.0,
+        step=1.0,
     )
     lip_height: float = param(
         16.0,
         label="Upward Lip Height",
-        desc="Height of the upward retention tip above the hook arm",
-        unit="mm", min=6.0, max=50.0, step=1.0,
+        description="Height of the upward retention tip above the hook arm",
+        unit="mm",
+        min=6.0,
+        max=50.0,
+        step=1.0,
     )
     hook_width: float = param(
         14.0,
         label="Hook Prong Width",
-        desc="Width of each hook prong along the extrusion slot",
-        unit="mm", min=10.0, max=40.0, step=1.0,
+        description="Width of each hook prong along the extrusion slot",
+        unit="mm",
+        min=10.0,
+        max=40.0,
+        step=1.0,
     )
     arm_thickness: float = param(
         7.0,
         label="Arm Thickness",
-        desc="Thickness of the hook arm and upward lip",
-        unit="mm", min=4.0, max=16.0, step=0.5,
+        description="Thickness of the hook arm and upward lip",
+        unit="mm",
+        min=4.0,
+        max=16.0,
+        step=0.5,
     )
     prong_gap: float = param(
         16.0,
         label="Prong Gap",
-        desc="Clear gap between the two prongs",
-        unit="mm", min=6.0, max=60.0, step=1.0,
+        description="Clear gap between the two prongs",
+        unit="mm",
+        min=6.0,
+        max=60.0,
+        step=1.0,
         when={"style": "double_prong"},
     )
     gusset_size: float = param(
         10.0,
         label="Root Gusset Size",
-        desc="Diagonal stiffening transition above the hook arm root (0 = none)",
-        unit="mm", min=0.0, max=30.0, step=0.5,
+        description="Diagonal stiffening transition above the hook arm root (0 = none)",
+        unit="mm",
+        min=0.0,
+        max=30.0,
+        step=0.5,
     )
     bend_radius: Optional[float] = param(
         None,
         label="Inner Bend Radius",
-        desc="Override inner bend radius (Auto uses a sweeping curve for J-hooks and a crisp radius for L-hooks)",
-        unit="mm", min=1.0, max=40.0, step=0.5,
+        description="Override inner bend radius (Auto uses a sweeping curve for J-hooks and a crisp radius for L-hooks)",
+        unit="mm",
+        min=1.0,
+        max=40.0,
+        step=0.5,
     )
     root_fillet: float = param(
         5.0,
         label="Root Transition Fillet",
-        desc="Smooth concave fillet blending the hook arm and gusset into the backing plate",
-        unit="mm", min=0.0, max=15.0, step=0.5,
+        description="Smooth concave fillet blending the hook arm and gusset into the backing plate",
+        unit="mm",
+        min=0.0,
+        max=15.0,
+        step=0.5,
     )
     corner_radius: float = param(
         3.0,
         label="Backing Corner Radius",
-        desc="Rounding radius on the top front corner of the backing plate",
-        unit="mm", min=0.0, max=10.0, step=0.5,
+        description="Rounding radius on the top front corner of the backing plate",
+        unit="mm",
+        min=0.0,
+        max=10.0,
+        step=0.5,
     )
     edge_fillet: float = param(
         1.5,
         label="Edge Smoothing",
-        desc="Top perimeter fillet radius (build-plate side receives a matching 45° support-free chamfer)",
-        unit="mm", min=0.0, max=4.0, step=0.1,
+        description="Top perimeter fillet radius (build-plate side receives a matching 45° support-free chamfer)",
+        unit="mm",
+        min=0.0,
+        max=4.0,
+        step=0.1,
     )
 
 
-@base_preset(
-    "15 Series Quarter-Turn J-Hook",
-    desc="Support-free 2-piece drop-in quarter-turn J-hook for cables and light tools on 15-series extrusion",
-)
 @dataclass
 class TSlotHookParams:
     """Parameters for a T-slot utility hook."""
@@ -197,11 +229,7 @@ def _layout(params: TSlotHookParams) -> _Layout:
     mount = params.mount
     hook = params.hook
 
-    arm_span_y = (
-        2.0 * hook.hook_width + hook.prong_gap
-        if hook.style == "double_prong"
-        else hook.hook_width
-    )
+    arm_span_y = 2.0 * hook.hook_width + hook.prong_gap if hook.style == "double_prong" else hook.hook_width
 
     if mount.mount_type == "bolted":
         resolved = resolve_fastener(params.fastener, auto_bolt=profile.default_bolt)
@@ -320,17 +348,11 @@ def _draw_hook_2d_profile(
             fillet(v_tip, radius=r_tip)
 
         # 2. Outer and inner bend curves (distinct J vs L silhouettes).
-        v_outer = [
-            v for v in sk.vertices() if abs(v.X - x_tip) < 0.05 and abs(v.Y - y0) < 0.05
-        ]
+        v_outer = [v for v in sk.vertices() if abs(v.X - x_tip) < 0.05 and abs(v.Y - y0) < 0.05]
         if v_outer and r_outer > 0.1:
             fillet(v_outer, radius=r_outer)
 
-        v_inner = [
-            v
-            for v in sk.vertices()
-            if abs(v.X - (x_tip - t)) < 0.05 and abs(v.Y - y_arm_top) < 0.05
-        ]
+        v_inner = [v for v in sk.vertices() if abs(v.X - (x_tip - t)) < 0.05 and abs(v.Y - y_arm_top) < 0.05]
         if v_inner and r_inner > 0.1:
             fillet(v_inner, radius=r_inner)
 
@@ -339,23 +361,17 @@ def _draw_hook_2d_profile(
         if include_backing_plate and hook.corner_radius > 0.1:
             rem_top = y_top - (y_arm_top + (gy if has_gusset else 0.0))
             r_corner = min(hook.corner_radius, base_t * 0.45, max(0.0, rem_top * 0.45))
-            v_top_front = [
-                v for v in sk.vertices() if abs(v.X - base_t) < 0.05 and abs(v.Y - y_top) < 0.05
-            ]
+            v_top_front = [v for v in sk.vertices() if abs(v.X - base_t) < 0.05 and abs(v.Y - y_top) < 0.05]
             if v_top_front and r_corner > 0.1:
                 fillet(v_top_front, radius=r_corner)
 
         # 4. Smooth concave root / gusset transition fillets.
         if hook.root_fillet > 0.1:
             if has_gusset:
-                diag_len = (gx ** 2 + gy ** 2) ** 0.5
+                diag_len = (gx**2 + gy**2) ** 0.5
                 rem_arm = max(0.0, clear_x - r_inner)
                 r_g_arm = min(hook.root_fillet, rem_arm * 0.75, diag_len * 0.4)
-                v_g_arm = [
-                    v
-                    for v in sk.vertices()
-                    if abs(v.X - (base_t + gx)) < 0.05 and abs(v.Y - y_arm_top) < 0.05
-                ]
+                v_g_arm = [v for v in sk.vertices() if abs(v.X - (base_t + gx)) < 0.05 and abs(v.Y - y_arm_top) < 0.05]
                 if v_g_arm and r_g_arm > 0.15:
                     fillet(v_g_arm, radius=r_g_arm)
 
@@ -363,9 +379,7 @@ def _draw_hook_2d_profile(
                     rem_plate = max(0.0, (y_top - r_corner) - (y_arm_top + gy))
                     r_g_plate = min(hook.root_fillet, rem_plate * 0.75, diag_len * 0.4)
                     v_g_plate = [
-                        v
-                        for v in sk.vertices()
-                        if abs(v.X - base_t) < 0.05 and abs(v.Y - (y_arm_top + gy)) < 0.05
+                        v for v in sk.vertices() if abs(v.X - base_t) < 0.05 and abs(v.Y - (y_arm_top + gy)) < 0.05
                     ]
                     if v_g_plate and r_g_plate > 0.15:
                         fillet(v_g_plate, radius=r_g_plate)
@@ -373,11 +387,7 @@ def _draw_hook_2d_profile(
                 rem_arm = max(0.0, clear_x - r_inner)
                 rem_plate = max(0.0, (y_top - r_corner) - y_arm_top)
                 r_root = min(hook.root_fillet, rem_arm * 0.75, rem_plate * 0.75)
-                v_root = [
-                    v
-                    for v in sk.vertices()
-                    if abs(v.X - base_t) < 0.05 and abs(v.Y - y_arm_top) < 0.05
-                ]
+                v_root = [v for v in sk.vertices() if abs(v.X - base_t) < 0.05 and abs(v.Y - y_arm_top) < 0.05]
                 if v_root and r_root > 0.15:
                     fillet(v_root, radius=r_root)
 
@@ -496,13 +506,7 @@ def _build_hook_body(params: TSlotHookParams, lay: _Layout) -> Part:
                     y_tab = y_start + tab_len / 2.0
                     tab_part = create_alignment_tab(params.tabs, profile, length=tab_len)
                     for sign in (-1.0, 1.0):
-                        insert(
-                            xform
-                            * Pos(0, sign * y_tab, 0)
-                            * Rot(0, 90, 0)
-                            * Rot(0, 0, 90)
-                            * tab_part
-                        )
+                        insert(xform * Pos(0, sign * y_tab, 0) * Rot(0, 90, 0) * Rot(0, 0, 90) * tab_part)
 
     part = body.part
     part.label = "Utility Hook"
@@ -540,11 +544,14 @@ def create_tslot_hook(params: TSlotHookParams) -> Part | Compound:
     flat_lug = orient_lug_for_print(lug_assembled, lay.dovetail)
     lug_bb = flat_lug.bounding_box()
     hook_bb = hook_body.bounding_box()
-    placed_lug = Pos(
-        -lug_bb.min.X,
-        hook_bb.max.Y + 8.0 - lug_bb.min.Y,
-        0,
-    ) * flat_lug
+    placed_lug = (
+        Pos(
+            -lug_bb.min.X,
+            hook_bb.max.Y + 8.0 - lug_bb.min.Y,
+            0,
+        )
+        * flat_lug
+    )
     placed_lug.label = "Quarter-Turn Lug Insert"
     return Compound(children=[hook_body, placed_lug])
 
@@ -556,11 +563,7 @@ def preview_tslot_hook(params: TSlotHookParams) -> Part:
 
     if params.mount.mount_type == "quarter_turn" and params.mount.part_mode == "lug":
         assert lay.dovetail is not None
-        canonical_bar = (
-            Pos(-profile.profile_width / 2.0, 0, 0)
-            * Rot(90, 0, 0)
-            * reference_extrusion(profile, 60.0)
-        )
+        canonical_bar = Pos(-profile.profile_width / 2.0, 0, 0) * Rot(90, 0, 0) * reference_extrusion(profile, 60.0)
         ref_bar = orient_lug_for_print(canonical_bar, lay.dovetail)
         ref_bar.label = "Reference Extrusion"
         return ref_bar
@@ -577,11 +580,7 @@ def preview_tslot_hook(params: TSlotHookParams) -> Part:
 
 def export_filename(params: TSlotHookParams) -> str:
     style = params.hook.style.lower()
-    suffix = (
-        f"_{params.mount.part_mode}"
-        if params.mount.mount_type == "quarter_turn"
-        else ""
-    )
+    suffix = f"_{params.mount.part_mode}" if params.mount.mount_type == "quarter_turn" else ""
     return (
         f"tslot_hook_{params.profile.profile_width:g}mm_"
         f"{params.mount.mount_type}_{style}_{params.hook.reach:g}mm{suffix}"

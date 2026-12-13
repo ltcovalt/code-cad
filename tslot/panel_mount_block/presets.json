@@ -1,4 +1,8 @@
 {
+  "base": {
+    "label": "15 Series 1/4\" Flush Panel Block (Printed M6)",
+    "description": "Zero-bridge 2-piece quarter-turn flush panel mount block with 45° sliding dovetail lug and printed M6 threads"
+  },
   "presets": {
     "15_series_m6_square_nut": {
       "label": "15 Series — 1/4\" Panel (Captive M6 Square Nut)",

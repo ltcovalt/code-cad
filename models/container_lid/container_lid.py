@@ -41,54 +41,80 @@ class CoreParams:
 
     shape: Literal["round", "rectangular"] = param(
         "round",
-        desc="Round or rectangular/square container",
+        description="Round or rectangular/square container",
     )
     rim_style: Literal["beaded", "smooth"] = param(
         "beaded",
-        desc="Beaded glass rim lip vs smooth straight wall",
+        description="Beaded glass rim lip vs smooth straight wall",
     )
     friction_ribs: bool = param(
         False,
-        desc="Add wiper gasket ribs for grip on smooth glass",
+        description="Add wiper gasket ribs for grip on smooth glass",
     )
     diameter: float = param(
         150.0,
-        desc="Outer rim lip diameter (Pyrex 4-cup ≈ 150 mm)",
-        unit="mm", min=40.0, max=350.0, step=1.0, when={"shape": "round"},
+        description="Outer rim lip diameter (Pyrex 4-cup ≈ 150 mm)",
+        unit="mm",
+        min=40.0,
+        max=350.0,
+        step=1.0,
+        when={"shape": "round"},
     )
     length: float = param(
         182.0,
-        desc="Outer rim lip length (Pyrex 3-cup ≈ 182 mm)",
-        unit="mm", min=60.0, max=400.0, step=1.0, when={"shape": "rectangular"},
+        description="Outer rim lip length (Pyrex 3-cup ≈ 182 mm)",
+        unit="mm",
+        min=60.0,
+        max=400.0,
+        step=1.0,
+        when={"shape": "rectangular"},
     )
     width: float = param(
         132.0,
-        desc="Outer rim lip width (Pyrex 3-cup ≈ 132 mm)",
-        unit="mm", min=60.0, max=350.0, step=1.0, when={"shape": "rectangular"},
+        description="Outer rim lip width (Pyrex 3-cup ≈ 132 mm)",
+        unit="mm",
+        min=60.0,
+        max=350.0,
+        step=1.0,
+        when={"shape": "rectangular"},
     )
     corner_radius: float = param(
         20.0,
-        desc="Outer corner radius of glass dish",
-        unit="mm", min=2.0, max=60.0, step=1.0, when={"shape": "rectangular"},
+        description="Outer corner radius of glass dish",
+        unit="mm",
+        min=2.0,
+        max=60.0,
+        step=1.0,
+        when={"shape": "rectangular"},
     )
     test_ring: bool = param(
         False,
-        desc="Hollow center for quick fit-check test ring",
+        description="Hollow center for quick fit-check test ring",
     )
     rim_lip_height: float = param(
         5.0,
-        desc="Vertical thickness of glass rim bead",
-        unit="mm", min=2.0, max=15.0, step=0.2, when={"rim_style": "beaded"},
+        description="Vertical thickness of glass rim bead",
+        unit="mm",
+        min=2.0,
+        max=15.0,
+        step=0.2,
+        when={"rim_style": "beaded"},
     )
     glass_wall_thickness: float = param(
         4.0,
-        desc="Glass thickness at container rim",
-        unit="mm", min=1.5, max=10.0, step=0.2,
+        description="Glass thickness at container rim",
+        unit="mm",
+        min=1.5,
+        max=10.0,
+        step=0.2,
     )
     fit_tolerance: float = param(
         -0.2,
-        desc="Added to container size (negative = tighter stretch fit, positive = looser)",
-        unit="mm", min=-2.0, max=2.0, step=0.05,
+        description="Added to container size (negative = tighter stretch fit, positive = looser)",
+        unit="mm",
+        min=-2.0,
+        max=2.0,
+        step=0.05,
     )
 
 
@@ -98,38 +124,56 @@ class LidStructureParams:
 
     top_thickness: float = param(
         1.8,
-        desc="Solid top plate thickness",
-        unit="mm", min=0.8, max=5.0, step=0.2,
+        description="Solid top plate thickness",
+        unit="mm",
+        min=0.8,
+        max=5.0,
+        step=0.2,
     )
     skirt_height: float = param(
         10.0,
-        desc="Vertical depth of outer downward skirt",
-        unit="mm", min=5.0, max=25.0, step=0.5,
+        description="Vertical depth of outer downward skirt",
+        unit="mm",
+        min=5.0,
+        max=25.0,
+        step=0.5,
     )
     skirt_wall_thickness: float = param(
         1.8,
-        desc="Outer skirt side wall thickness",
-        unit="mm", min=1.0, max=5.0, step=0.2,
+        description="Outer skirt side wall thickness",
+        unit="mm",
+        min=1.0,
+        max=5.0,
+        step=0.2,
     )
     skirt_taper: float = param(
         0.0,
-        desc="Inward radial taper at bottom of skirt (for tapered bowls)",
-        unit="mm", min=0.0, max=5.0, step=0.1,
+        description="Inward radial taper at bottom of skirt (for tapered bowls)",
+        unit="mm",
+        min=0.0,
+        max=5.0,
+        step=0.1,
     )
     outer_fillet: float = param(
         1.2,
-        desc="Top exterior perimeter edge fillet",
-        unit="mm", min=0.0, max=4.0, step=0.2,
+        description="Top exterior perimeter edge fillet",
+        unit="mm",
+        min=0.0,
+        max=4.0,
+        step=0.2,
     )
     lead_in_chamfer: float = param(
         0.8,
-        desc="Inside bottom rim bevel for easy mounting",
-        unit="mm", min=0.0, max=3.0, step=0.1,
+        description="Inside bottom rim bevel for easy mounting",
+        unit="mm",
+        min=0.0,
+        max=3.0,
+        step=0.1,
     )
     pull_tab_location: Literal["auto", "corner", "edge"] = param(
         "auto",
         label="Pull Tab Placement",
-        desc="Corner for rectangular, edge for round",
+        description="Corner for rectangular, edge for round",
         when={"core.shape": "rectangular"},
     )
 
@@ -140,22 +184,31 @@ class SnapBeadParams:
 
     enabled: bool = param(
         True,
-        desc="Add inward protruding snap ridge",
+        description="Add inward protruding snap ridge",
     )
     depth: float = param(
         0.8,
-        desc="Inward protrusion under container rim",
-        unit="mm", min=0.1, max=2.5, step=0.05,
+        description="Inward protrusion under container rim",
+        unit="mm",
+        min=0.1,
+        max=2.5,
+        step=0.05,
     )
     height: float = param(
         1.5,
-        desc="Vertical height of retention bead profile",
-        unit="mm", min=0.5, max=5.0, step=0.1,
+        description="Vertical height of retention bead profile",
+        unit="mm",
+        min=0.5,
+        max=5.0,
+        step=0.1,
     )
     offset: Optional[float] = param(
         None,
-        desc="Distance below lid underside (Auto = rim lip + 0.2)",
-        unit="mm", min=1.0, max=15.0, step=0.2,
+        description="Distance below lid underside (Auto = rim lip + 0.2)",
+        unit="mm",
+        min=1.0,
+        max=15.0,
+        step=0.2,
     )
 
 
@@ -165,22 +218,31 @@ class InnerSealParams:
 
     enabled: bool = param(
         True,
-        desc="Add downward inner seal tongue",
+        description="Add downward inner seal tongue",
     )
     height: float = param(
         3.5,
-        desc="Downward depth of seal ring",
-        unit="mm", min=1.0, max=10.0, step=0.5,
+        description="Downward depth of seal ring",
+        unit="mm",
+        min=1.0,
+        max=10.0,
+        step=0.5,
     )
     thickness: float = param(
         1.2,
-        desc="Seal ring wall thickness",
-        unit="mm", min=0.6, max=3.0, step=0.1,
+        description="Seal ring wall thickness",
+        unit="mm",
+        min=0.6,
+        max=3.0,
+        step=0.1,
     )
     clearance: float = param(
         0.6,
-        desc="Radial gap between glass inner wall and seal",
-        unit="mm", min=0.0, max=3.0, step=0.1,
+        description="Radial gap between glass inner wall and seal",
+        unit="mm",
+        min=0.0,
+        max=3.0,
+        step=0.1,
     )
 
 
@@ -190,22 +252,31 @@ class StackingRimParams:
 
     enabled: bool = param(
         False,
-        desc="Add raised stacking rim on top surface",
+        description="Add raised stacking rim on top surface",
     )
     height: float = param(
         1.5,
-        desc="Stacking rim height",
-        unit="mm", min=0.5, max=5.0, step=0.2,
+        description="Stacking rim height",
+        unit="mm",
+        min=0.5,
+        max=5.0,
+        step=0.2,
     )
     thickness: float = param(
         1.5,
-        desc="Stacking rim wall thickness",
-        unit="mm", min=0.8, max=4.0, step=0.2,
+        description="Stacking rim wall thickness",
+        unit="mm",
+        min=0.8,
+        max=4.0,
+        step=0.2,
     )
     inset: float = param(
         4.0,
-        desc="Inward distance from lid edge",
-        unit="mm", min=1.0, max=15.0, step=0.5,
+        description="Inward distance from lid edge",
+        unit="mm",
+        min=1.0,
+        max=15.0,
+        step=0.5,
     )
 
 
@@ -215,27 +286,39 @@ class FlexSlotsParams:
 
     enabled: bool = param(
         False,
-        desc="Add vertical skirt relief slots for rigid plastics",
+        description="Add vertical skirt relief slots for rigid plastics",
     )
     slot_width: float = param(
         1.5,
-        desc="Vertical skirt relief cutout width",
-        unit="mm", min=0.5, max=4.0, step=0.1,
+        description="Vertical skirt relief cutout width",
+        unit="mm",
+        min=0.5,
+        max=4.0,
+        step=0.1,
     )
     round_slot_count: int = param(
         6,
-        desc="Relief slots around round circumference",
-        min=0, max=16, step=1, when={"core.shape": "round"},
+        description="Relief slots around round circumference",
+        min=0,
+        max=16,
+        step=1,
+        when={"core.shape": "round"},
     )
     rect_slots_long_side: int = param(
         2,
-        desc="Relief slots along each long side",
-        min=0, max=8, step=1, when={"core.shape": "rectangular"},
+        description="Relief slots along each long side",
+        min=0,
+        max=8,
+        step=1,
+        when={"core.shape": "rectangular"},
     )
     rect_slots_short_side: int = param(
         1,
-        desc="Relief slots along each short side",
-        min=0, max=6, step=1, when={"core.shape": "rectangular"},
+        description="Relief slots along each short side",
+        min=0,
+        max=6,
+        step=1,
+        when={"core.shape": "rectangular"},
     )
 
 
@@ -282,7 +365,13 @@ def export_filename(params: ContainerLidParams) -> str:
 def build_round_lid(p: ContainerLidParams) -> Solid:
     """Build a round container lid using build123d."""
     c, st, bead, seal, stack, tab, flex = (
-        p.core, p.structure, p.snap_bead, p.inner_seal, p.stacking_rim, p.pull_tab, p.flex_slots
+        p.core,
+        p.structure,
+        p.snap_bead,
+        p.inner_seal,
+        p.stacking_rim,
+        p.pull_tab,
+        p.flex_slots,
     )
     r_inner = (c.diameter + c.fit_tolerance) / 2.0
     r_outer = r_inner + st.skirt_wall_thickness
@@ -305,14 +394,16 @@ def build_round_lid(p: ContainerLidParams) -> Solid:
     pts = [(0.0, 0.0)]
 
     if has_seal:
-        pts.extend([
-            (r_seal_inner, 0.0),
-            (r_seal_inner, -seal.height + 0.5),
-            (r_seal_inner + 0.5, -seal.height),
-            (r_seal_outer - 0.5, -seal.height),
-            (r_seal_outer, -seal.height + 0.5),
-            (r_seal_outer, 0.0),
-        ])
+        pts.extend(
+            [
+                (r_seal_inner, 0.0),
+                (r_seal_inner, -seal.height + 0.5),
+                (r_seal_inner + 0.5, -seal.height),
+                (r_seal_outer - 0.5, -seal.height),
+                (r_seal_outer, -seal.height + 0.5),
+                (r_seal_outer, 0.0),
+            ]
+        )
 
     pts.append((r_inner, 0.0))
 
@@ -321,27 +412,33 @@ def build_round_lid(p: ContainerLidParams) -> Solid:
         z_b1 = -bead.offset - 0.3
         z_b2 = -bead.offset - bead.height + 0.6
         z_b3 = -bead.offset - bead.height
-        pts.extend([
-            (r_in_at(z_b0), z_b0),
-            (r_in_at(z_b1) - bead.depth, z_b1),
-            (r_in_at(z_b2) - bead.depth, z_b2),
-            (r_in_at(z_b3), z_b3),
-        ])
+        pts.extend(
+            [
+                (r_in_at(z_b0), z_b0),
+                (r_in_at(z_b1) - bead.depth, z_b1),
+                (r_in_at(z_b2) - bead.depth, z_b2),
+                (r_in_at(z_b3), z_b3),
+            ]
+        )
     elif c.friction_ribs:
         for z_rib in [-3.0, -6.5]:
             if abs(z_rib) + 0.6 < st.skirt_height - st.lead_in_chamfer:
-                pts.extend([
-                    (r_in_at(z_rib + 0.5), z_rib + 0.5),
-                    (r_in_at(z_rib) - 0.3, z_rib),
-                    (r_in_at(z_rib - 0.5), z_rib - 0.5),
-                ])
+                pts.extend(
+                    [
+                        (r_in_at(z_rib + 0.5), z_rib + 0.5),
+                        (r_in_at(z_rib) - 0.3, z_rib),
+                        (r_in_at(z_rib - 0.5), z_rib - 0.5),
+                    ]
+                )
 
     if st.lead_in_chamfer > 0:
         z_chamf = -st.skirt_height + st.lead_in_chamfer
-        pts.extend([
-            (r_in_at(z_chamf), z_chamf),
-            (r_in_at(-st.skirt_height) + st.lead_in_chamfer, -st.skirt_height),
-        ])
+        pts.extend(
+            [
+                (r_in_at(z_chamf), z_chamf),
+                (r_in_at(-st.skirt_height) + st.lead_in_chamfer, -st.skirt_height),
+            ]
+        )
     else:
         pts.append((r_in_at(-st.skirt_height), -st.skirt_height))
 
@@ -350,25 +447,31 @@ def build_round_lid(p: ContainerLidParams) -> Solid:
         pts.append((r_outer, 0.0))
 
     if st.outer_fillet > 0:
-        pts.extend([
-            (r_outer, st.top_thickness - st.outer_fillet),
-            (r_outer - st.outer_fillet, st.top_thickness),
-        ])
+        pts.extend(
+            [
+                (r_outer, st.top_thickness - st.outer_fillet),
+                (r_outer - st.outer_fillet, st.top_thickness),
+            ]
+        )
     else:
         pts.append((r_outer, st.top_thickness))
 
     if has_stack:
-        pts.extend([
-            (r_stack_outer, st.top_thickness),
-            (r_stack_outer, st.top_thickness + stack.height),
-            (r_stack_inner, st.top_thickness + stack.height),
-            (r_stack_inner, st.top_thickness),
-        ])
+        pts.extend(
+            [
+                (r_stack_outer, st.top_thickness),
+                (r_stack_outer, st.top_thickness + stack.height),
+                (r_stack_inner, st.top_thickness + stack.height),
+                (r_stack_inner, st.top_thickness),
+            ]
+        )
 
-    pts.extend([
-        (0.0, st.top_thickness),
-        (0.0, 0.0),
-    ])
+    pts.extend(
+        [
+            (0.0, st.top_thickness),
+            (0.0, 0.0),
+        ]
+    )
 
     with BuildPart() as round_part:
         with BuildSketch(Plane.XZ):
@@ -438,7 +541,13 @@ def build_round_lid(p: ContainerLidParams) -> Solid:
 def build_rectangular_lid(p: ContainerLidParams) -> Solid:
     """Build a rectangular or square container lid using build123d."""
     c, st, bead, seal, stack, tab, flex = (
-        p.core, p.structure, p.snap_bead, p.inner_seal, p.stacking_rim, p.pull_tab, p.flex_slots
+        p.core,
+        p.structure,
+        p.snap_bead,
+        p.inner_seal,
+        p.stacking_rim,
+        p.pull_tab,
+        p.flex_slots,
     )
     l_inner = c.length + c.fit_tolerance
     w_inner = c.width + c.fit_tolerance
@@ -507,7 +616,11 @@ def build_rectangular_lid(p: ContainerLidParams) -> Solid:
                 loft([ch_bot.sketch, ch_top.sketch], ruled=True, mode=Mode.SUBTRACT)
             else:
                 with BuildSketch(Plane.XY.offset(-st.skirt_height)):
-                    RectangleRounded(l_inner + 2 * st.lead_in_chamfer, w_inner + 2 * st.lead_in_chamfer, radius=r_inner + st.lead_in_chamfer)
+                    RectangleRounded(
+                        l_inner + 2 * st.lead_in_chamfer,
+                        w_inner + 2 * st.lead_in_chamfer,
+                        radius=r_inner + st.lead_in_chamfer,
+                    )
                     RectangleRounded(l_inner, w_inner, radius=r_inner, mode=Mode.SUBTRACT)
                 extrude(amount=st.lead_in_chamfer, mode=Mode.SUBTRACT)
 
@@ -523,14 +636,20 @@ def build_rectangular_lid(p: ContainerLidParams) -> Solid:
                 l2, w2, r2 = rect_in_at(z_b2)
                 with BuildSketch(Plane.XY.offset(z_b0), mode=Mode.PRIVATE) as s0:
                     RectangleRounded(l0 + 0.2, w0 + 0.2, radius=r0)
-                    RectangleRounded(l0 - 2 * bead.depth, w0 - 2 * bead.depth, radius=max(1.0, r0 - bead.depth), mode=Mode.SUBTRACT)
+                    RectangleRounded(
+                        l0 - 2 * bead.depth, w0 - 2 * bead.depth, radius=max(1.0, r0 - bead.depth), mode=Mode.SUBTRACT
+                    )
                 with BuildSketch(Plane.XY.offset(z_b1), mode=Mode.PRIVATE) as s1:
                     RectangleRounded(l1 + 0.2, w1 + 0.2, radius=r1)
-                    RectangleRounded(l1 - 2 * bead.depth, w1 - 2 * bead.depth, radius=max(1.0, r1 - bead.depth), mode=Mode.SUBTRACT)
+                    RectangleRounded(
+                        l1 - 2 * bead.depth, w1 - 2 * bead.depth, radius=max(1.0, r1 - bead.depth), mode=Mode.SUBTRACT
+                    )
                 loft([s0.sketch, s1.sketch], ruled=True, mode=Mode.ADD)
                 with BuildSketch(Plane.XY.offset(z_b1), mode=Mode.PRIVATE) as s1b:
                     RectangleRounded(l1 + 0.2, w1 + 0.2, radius=r1)
-                    RectangleRounded(l1 - 2 * bead.depth, w1 - 2 * bead.depth, radius=max(1.0, r1 - bead.depth), mode=Mode.SUBTRACT)
+                    RectangleRounded(
+                        l1 - 2 * bead.depth, w1 - 2 * bead.depth, radius=max(1.0, r1 - bead.depth), mode=Mode.SUBTRACT
+                    )
                 with BuildSketch(Plane.XY.offset(z_b2), mode=Mode.PRIVATE) as s2:
                     RectangleRounded(l2 + 0.2, w2 + 0.2, radius=r2)
                     RectangleRounded(l2, w2, radius=r2, mode=Mode.SUBTRACT)
@@ -602,9 +721,13 @@ def build_rectangular_lid(p: ContainerLidParams) -> Solid:
                         l_in_gbot, w_in_gbot, r_in_gbot = rect_in_at(z_cut_bot)
                         l_in_gtop, w_in_gtop, r_in_gtop = rect_in_at(z_cut_top)
                         with BuildSketch(Plane.XY.offset(z_cut_bot)) as g_cut_bot:
-                            RectangleRounded(l_in_gbot + 2 * wall_mid, w_in_gbot + 2 * wall_mid, radius=r_in_gbot + wall_mid)
+                            RectangleRounded(
+                                l_in_gbot + 2 * wall_mid, w_in_gbot + 2 * wall_mid, radius=r_in_gbot + wall_mid
+                            )
                         with BuildSketch(Plane.XY.offset(z_cut_top)) as g_cut_top:
-                            RectangleRounded(l_in_gtop + 2 * wall_mid, w_in_gtop + 2 * wall_mid, radius=r_in_gtop + wall_mid)
+                            RectangleRounded(
+                                l_in_gtop + 2 * wall_mid, w_in_gtop + 2 * wall_mid, radius=r_in_gtop + wall_mid
+                            )
                         loft([g_cut_bot.sketch, g_cut_top.sketch], ruled=True)
                     else:
                         with BuildSketch(Plane.XY.offset(z_cut_bot)):

@@ -38,7 +38,7 @@ from build123d import (
     fillet,
     insert,
 )
-from slidercad import base_preset, group, param, register_libraries
+from slidercad import group, param, register_libraries
 
 register_libraries(__file__)
 from helpers.fasteners import (
@@ -69,43 +69,61 @@ class PanelBlockCoreParams:
     part_mode: Literal["print_plate", "assembled", "block", "lug"] = param(
         "print_plate",
         label="Part Output",
-        desc="Both pieces flat on Z=0 for support-free printing, assembled preview, or a single piece",
+        description="Both pieces flat on Z=0 for support-free printing, assembled preview, or a single piece",
     )
     panel_thickness: float = param(
         6.35,
         label="Panel Thickness",
-        desc="Thickness of the panel mounted flush to the outer extrusion face (1/4\" = 6.35)",
-        unit="mm", min=1.5, max=15.0, step=0.05,
+        description='Thickness of the panel mounted flush to the outer extrusion face (1/4" = 6.35)',
+        unit="mm",
+        min=1.5,
+        max=15.0,
+        step=0.05,
     )
     flush_offset: float = param(
         0.0,
         label="Flush Setback Offset",
-        desc="Extra inward setback for gasket or recess (0 = panel outer face flush with extrusion)",
-        unit="mm", min=-5.0, max=10.0, step=0.1,
+        description="Extra inward setback for gasket or recess (0 = panel outer face flush with extrusion)",
+        unit="mm",
+        min=-5.0,
+        max=10.0,
+        step=0.1,
     )
     block_length: float = param(
         26.0,
         label="Block Length (Along Slot)",
-        desc="Length of the block parallel to the extrusion slot",
-        unit="mm", min=18.0, max=50.0, step=0.5,
+        description="Length of the block parallel to the extrusion slot",
+        unit="mm",
+        min=18.0,
+        max=50.0,
+        step=0.5,
     )
     block_depth: float = param(
         22.0,
         label="Block Depth (From Extrusion)",
-        desc="Projection of the block from the extrusion slot face into the panel opening",
-        unit="mm", min=18.0, max=40.0, step=0.5,
+        description="Projection of the block from the extrusion slot face into the panel opening",
+        unit="mm",
+        min=18.0,
+        max=40.0,
+        step=0.5,
     )
     bolt_edge_offset: float = param(
         13.0,
         label="Bolt Center Offset",
-        desc="Distance from the extrusion slot face to the panel bolt centerline",
-        unit="mm", min=8.5, max=30.0, step=0.1,
+        description="Distance from the extrusion slot face to the panel bolt centerline",
+        unit="mm",
+        min=8.5,
+        max=30.0,
+        step=0.1,
     )
     top_wall_thickness: float = param(
         2.6,
         label="Roof Thickness Above Nut",
-        desc="Solid wall thickness between panel mounting face and square nut pocket",
-        unit="mm", min=1.6, max=6.0, step=0.1,
+        description="Solid wall thickness between panel mounting face and square nut pocket",
+        unit="mm",
+        min=1.6,
+        max=6.0,
+        step=0.1,
         when={"fastener.fastener_type": "square_nut"},
     )
 
@@ -117,127 +135,162 @@ class PanelFastenerParams:
     fastener_type: Literal["printed_thread", "self_tapping", "heat_set_insert", "square_nut"] = param(
         "printed_thread",
         label="Fastener Style",
-        desc="3D-printed internal threads, self-tapping pilot hole, brass heat-set insert, or side-entry square nut",
+        description="3D-printed internal threads, self-tapping pilot hole, brass heat-set insert, or side-entry square nut",
     )
     # --- Printed internal threads ---
     thread_size: ThreadSize = param(
         "M6",
         label="Thread Size",
-        desc="Standard ISO metric or UNC printed internal thread size",
+        description="Standard ISO metric or UNC printed internal thread size",
         when={"fastener_type": "printed_thread"},
     )
     thread_diameter: float = param(
         6.0,
         label="Custom Major Diameter",
-        desc="Nominal major diameter of the custom printed thread",
-        unit="mm", min=3.0, max=12.0, step=0.1,
+        description="Nominal major diameter of the custom printed thread",
+        unit="mm",
+        min=3.0,
+        max=12.0,
+        step=0.1,
         when={"fastener_type": "printed_thread", "thread_size": "custom"},
     )
     thread_pitch: float = param(
         1.0,
         label="Custom Thread Pitch",
-        desc="Pitch of the custom printed thread",
-        unit="mm", min=0.5, max=2.0, step=0.05,
+        description="Pitch of the custom printed thread",
+        unit="mm",
+        min=0.5,
+        max=2.0,
+        step=0.05,
         when={"fastener_type": "printed_thread", "thread_size": "custom"},
     )
     thread_clearance: float = param(
         0.3,
         label="Thread Fit Clearance",
-        desc="Diametral FDM clearance added to the internal thread for smooth metal-bolt engagement",
-        unit="mm", min=0.0, max=0.8, step=0.05,
+        description="Diametral FDM clearance added to the internal thread for smooth metal-bolt engagement",
+        unit="mm",
+        min=0.0,
+        max=0.8,
+        step=0.05,
         when={"fastener_type": "printed_thread"},
     )
     # --- Self-tapping pilot hole ---
     tap_size: SelfTapSize = param(
         "M6",
         label="Bolt Size (Self-Tapping)",
-        desc="Standard bolt size for a smooth pilot hole sized to self-tap directly into printed plastic",
+        description="Standard bolt size for a smooth pilot hole sized to self-tap directly into printed plastic",
         when={"fastener_type": "self_tapping"},
     )
     tap_hole_diameter: float = param(
         5.2,
         label="Custom Pilot Diameter",
-        desc="Custom pilot hole diameter for self-tapping",
-        unit="mm", min=2.0, max=11.0, step=0.1,
+        description="Custom pilot hole diameter for self-tapping",
+        unit="mm",
+        min=2.0,
+        max=11.0,
+        step=0.1,
         when={"fastener_type": "self_tapping", "tap_size": "custom"},
     )
     tap_clearance: float = param(
         0.0,
         label="Pilot Fit Adjustment",
-        desc="Fine diametral offset applied to the self-tapping pilot hole (- tighter bite, + easier drive)",
-        unit="mm", min=-0.4, max=0.6, step=0.05,
+        description="Fine diametral offset applied to the self-tapping pilot hole (- tighter bite, + easier drive)",
+        unit="mm",
+        min=-0.4,
+        max=0.6,
+        step=0.05,
         when={"fastener_type": "self_tapping"},
     )
     # --- Brass heat-set insert ---
     insert_size: HeatSetSize = param(
         "M6",
         label="Heat-Set Insert Size",
-        desc="Standard brass heat-set threaded insert size",
+        description="Standard brass heat-set threaded insert size",
         when={"fastener_type": "heat_set_insert"},
     )
     insert_diameter: float = param(
         8.0,
         label="Custom Insert Hole Diameter",
-        desc="Pilot hole diameter sized for melting in the brass insert",
-        unit="mm", min=3.5, max=12.0, step=0.1,
+        description="Pilot hole diameter sized for melting in the brass insert",
+        unit="mm",
+        min=3.5,
+        max=12.0,
+        step=0.1,
         when={"fastener_type": "heat_set_insert", "insert_size": "custom"},
     )
     insert_depth: float = param(
         12.7,
         label="Custom Insert Depth",
-        desc="Pilot pocket depth for the brass insert",
-        unit="mm", min=4.0, max=20.0, step=0.1,
+        description="Pilot pocket depth for the brass insert",
+        unit="mm",
+        min=4.0,
+        max=20.0,
+        step=0.1,
         when={"fastener_type": "heat_set_insert", "insert_size": "custom"},
     )
     insert_bolt_clearance: float = param(
         6.6,
         label="Custom Bolt Clearance",
-        desc="Through-bore diameter below the insert so long bolts never bottom out",
-        unit="mm", min=2.5, max=10.0, step=0.1,
+        description="Through-bore diameter below the insert so long bolts never bottom out",
+        unit="mm",
+        min=2.5,
+        max=10.0,
+        step=0.1,
         when={"fastener_type": "heat_set_insert", "insert_size": "custom"},
     )
     # --- Captive square nut ---
     nut_width: float = param(
         10.0,
         label="Square Nut Width",
-        desc="Width across flats of the captive square nut (M6 DIN 557/562 = 10.0)",
-        unit="mm", min=5.0, max=16.0, step=0.1,
+        description="Width across flats of the captive square nut (M6 DIN 557/562 = 10.0)",
+        unit="mm",
+        min=5.0,
+        max=16.0,
+        step=0.1,
         when={"fastener_type": "square_nut"},
     )
     nut_thickness: float = param(
         5.0,
         label="Square Nut Thickness",
-        desc="Thickness of the square nut (M6 DIN 557 = 5.0, DIN 562 thin = 3.2)",
-        unit="mm", min=2.0, max=8.0, step=0.1,
+        description="Thickness of the square nut (M6 DIN 557 = 5.0, DIN 562 thin = 3.2)",
+        unit="mm",
+        min=2.0,
+        max=8.0,
+        step=0.1,
         when={"fastener_type": "square_nut"},
     )
     nut_clearance: float = param(
         0.3,
         label="Nut Pocket Clearance",
-        desc="Total clearance added to nut width and thickness",
-        unit="mm", min=0.1, max=0.8, step=0.05,
+        description="Total clearance added to nut width and thickness",
+        unit="mm",
+        min=0.1,
+        max=0.8,
+        step=0.05,
         when={"fastener_type": "square_nut"},
     )
     bolt_hole_diameter: float = param(
         6.6,
         label="Panel Bolt Clearance",
-        desc="Clearance hole diameter for the panel mounting bolt (M6 = 6.6)",
-        unit="mm", min=3.2, max=10.0, step=0.1,
+        description="Clearance hole diameter for the panel mounting bolt (M6 = 6.6)",
+        unit="mm",
+        min=3.2,
+        max=10.0,
+        step=0.1,
         when={"fastener_type": "square_nut"},
     )
     slide_travel: float = param(
         6.0,
         label="Nut Slide Travel",
-        desc="Sliding adjustment travel along the slot axis to forgive panel hole alignment (0 = fixed pocket)",
-        unit="mm", min=0.0, max=16.0, step=0.5,
+        description="Sliding adjustment travel along the slot axis to forgive panel hole alignment (0 = fixed pocket)",
+        unit="mm",
+        min=0.0,
+        max=16.0,
+        step=0.5,
         when={"fastener_type": "square_nut"},
     )
 
 
-@base_preset(
-    "15 Series 1/4\" Flush Panel Block (Printed M6)",
-    desc="Zero-bridge 2-piece quarter-turn flush panel mount block with 45° sliding dovetail lug and printed M6 threads",
-)
 @dataclass
 class PanelMountBlockParams:
     """Parameters for a 2-piece quarter-turn flush panel mount block."""
@@ -259,11 +312,7 @@ def _resolve_thread(fastener: PanelFastenerParams) -> tuple[float, float]:
 
 
 def _resolve_self_tap(fastener: PanelFastenerParams) -> float:
-    base_d = (
-        fastener.tap_hole_diameter
-        if fastener.tap_size == "custom"
-        else SELF_TAP_SPECS[fastener.tap_size]
-    )
+    base_d = fastener.tap_hole_diameter if fastener.tap_size == "custom" else SELF_TAP_SPECS[fastener.tap_size]
     return max(1.5, base_d + fastener.tap_clearance)
 
 
@@ -312,9 +361,7 @@ def _layout(params: PanelMountBlockParams) -> _Layout:
         x_feature_min = panel.bolt_edge_offset - (maj_d + fastener.thread_clearance) / 2.0
 
     if z_mount <= z_bottom + 6.0:
-        raise ValueError(
-            "Panel thickness + flush setback leaves insufficient block height inside the extrusion width."
-        )
+        raise ValueError("Panel thickness + flush setback leaves insufficient block height inside the extrusion width.")
 
     dt = compute_dovetail_spec(
         params.lug,
@@ -364,11 +411,7 @@ def _build_main_block(params: PanelMountBlockParams, lay: _Layout) -> Part:
                 block_height,
                 align=(Align.MIN, Align.CENTER, Align.MIN),
             )
-        outer_v_edges = [
-            e
-            for e in block.edges().filter_by(Axis.Z)
-            if e.center().X > panel.block_depth * 0.5
-        ]
+        outer_v_edges = [e for e in block.edges().filter_by(Axis.Z) if e.center().X > panel.block_depth * 0.5]
         if outer_v_edges:
             fillet(outer_v_edges, radius=2.0)
 
@@ -527,11 +570,14 @@ def create_panel_mount_block(params: PanelMountBlockParams) -> Part | Compound:
     # Default: "print_plate" — both pieces sitting flat on Z=0 with clean spacing.
     flat_lug = orient_lug_for_print(lug_assembled, lay.dovetail)
     lug_bb = flat_lug.bounding_box()
-    placed_lug = Pos(
-        -lug_bb.min.X,
-        params.panel.block_length / 2.0 + 8.0 - lug_bb.min.Y,
-        0,
-    ) * flat_lug
+    placed_lug = (
+        Pos(
+            -lug_bb.min.X,
+            params.panel.block_length / 2.0 + 8.0 - lug_bb.min.Y,
+            0,
+        )
+        * flat_lug
+    )
     placed_lug.label = "Quarter-Turn Lug Insert"
     return Compound(children=[main_block, placed_lug])
 
@@ -543,20 +589,12 @@ def preview_panel_mount_block(params: PanelMountBlockParams) -> Compound | Part:
     panel = params.panel
 
     if panel.part_mode == "lug":
-        canonical_bar = (
-            Pos(-profile.profile_width / 2.0, 0, 0)
-            * Rot(90, 0, 0)
-            * reference_extrusion(profile, 60.0)
-        )
+        canonical_bar = Pos(-profile.profile_width / 2.0, 0, 0) * Rot(90, 0, 0) * reference_extrusion(profile, 60.0)
         ref_bar = orient_lug_for_print(canonical_bar, lay.dovetail)
         ref_bar.label = "Reference Extrusion"
         return ref_bar
 
-    ref_bar = (
-        Pos(-profile.profile_width / 2.0, 0, -lay.z_bottom)
-        * Rot(90, 0, 0)
-        * reference_extrusion(profile, 60.0)
-    )
+    ref_bar = Pos(-profile.profile_width / 2.0, 0, -lay.z_bottom) * Rot(90, 0, 0) * reference_extrusion(profile, 60.0)
     ref_bar.label = "Reference Extrusion"
 
     ref_panel = Pos(0.5, 0, lay.z_mount - lay.z_bottom) * Box(

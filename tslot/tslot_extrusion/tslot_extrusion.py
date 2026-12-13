@@ -41,18 +41,21 @@ class TslotExtrusionParams:
     profile: TSlotProfileParams = group(
         TSlotProfileParams,
         preset="15_series",
-        desc="The extrusion series to draw: pick one, or add your own measured bar to the T-Slot Profile spec",
+        description="The extrusion series to draw: pick one, or add your own measured bar to the T-Slot Profile spec",
     )
     length: float = param(
         80.0,
         label="Length",
-        desc="Length of the bar along Z",
-        unit="mm", min=10.0, max=1000.0, step=1.0,
+        description="Length of the bar along Z",
+        unit="mm",
+        min=10.0,
+        max=1000.0,
+        step=1.0,
     )
     centered: bool = param(
         False,
         label="Centered",
-        desc="Centre the bar on Z = 0 instead of standing it on the build plate",
+        description="Centre the bar on Z = 0 instead of standing it on the build plate",
     )
 
 
@@ -145,9 +148,7 @@ def create_tslot_extrusion(params: TslotExtrusionParams) -> Part:
             )
             r_web = min(1.0 * scale, (side_len - r_cav) * 0.7, diag_len * 0.25)
             v_web = [
-                v
-                for v in slot_sk.vertices()
-                if abs(v.X - x_web_end) < 0.05 and abs(abs(v.Y) - inner_w / 2.0) < 0.05
+                v for v in slot_sk.vertices() if abs(v.X - x_web_end) < 0.05 and abs(abs(v.Y) - inner_w / 2.0) < 0.05
             ]
             if v_web and r_web > 0.15:
                 fillet(v_web, radius=r_web)
@@ -159,11 +160,7 @@ def create_tslot_extrusion(params: TslotExtrusionParams) -> Part:
             )
 
         # 3. Outer cavity corner fillet (EX-1515 = R 1.27 mm).
-        v_cav = [
-            v
-            for v in slot_sk.vertices()
-            if abs(v.X - x_lip_back) < 0.05 and abs(abs(v.Y) - inner_w / 2.0) < 0.05
-        ]
+        v_cav = [v for v in slot_sk.vertices() if abs(v.X - x_lip_back) < 0.05 and abs(abs(v.Y) - inner_w / 2.0) < 0.05]
         if v_cav and r_cav > 0.15:
             fillet(v_cav, radius=r_cav)
 
@@ -178,16 +175,12 @@ def create_tslot_extrusion(params: TslotExtrusionParams) -> Part:
             )
             r_step_out = min(0.40 * scale, step_h * 0.45, bead_w * 0.22)
             v_step_in = [
-                v
-                for v in slot_sk.vertices()
-                if abs(v.X - x_lip_back) < 0.05 and abs(abs(v.Y) - lip_bead_half) < 0.05
+                v for v in slot_sk.vertices() if abs(v.X - x_lip_back) < 0.05 and abs(abs(v.Y) - lip_bead_half) < 0.05
             ]
             if v_step_in and r_step_in > 0.08:
                 fillet(v_step_in, radius=r_step_in)
             v_step_out = [
-                v
-                for v in slot_sk.vertices()
-                if abs(v.X - x_lip_tip) < 0.05 and abs(abs(v.Y) - lip_bead_half) < 0.05
+                v for v in slot_sk.vertices() if abs(v.X - x_lip_tip) < 0.05 and abs(abs(v.Y) - lip_bead_half) < 0.05
             ]
             if v_step_out and r_step_out > 0.08:
                 fillet(v_step_out, radius=r_step_out)
@@ -199,9 +192,7 @@ def create_tslot_extrusion(params: TslotExtrusionParams) -> Part:
         adjacent_r = r_step_out if has_bead_step else r_cav
         r_tip = min(1.50 * scale, lip_t * 0.37, max(0.0, (bead_w - adjacent_r) * 0.65))
         v_tip_in = [
-            v
-            for v in slot_sk.vertices()
-            if abs(v.X - x_lip_tip) < 0.05 and abs(abs(v.Y) - slot_open / 2.0) < 0.05
+            v for v in slot_sk.vertices() if abs(v.X - x_lip_tip) < 0.05 and abs(abs(v.Y) - slot_open / 2.0) < 0.05
         ]
         if v_tip_in and r_tip > 0.1:
             fillet(v_tip_in, radius=r_tip)
@@ -224,11 +215,7 @@ def create_tslot_extrusion(params: TslotExtrusionParams) -> Part:
             )
             r_h_out = min(2.79 * scale, hollow_size * 0.52)
             r_h_in = min(0.25 * scale, hollow_size * 0.1)
-            vo = [
-                v
-                for v in hsk.vertices()
-                if abs(v.X - hollow_max) < 0.05 and abs(v.Y - hollow_max) < 0.05
-            ]
+            vo = [v for v in hsk.vertices() if abs(v.X - hollow_max) < 0.05 and abs(v.Y - hollow_max) < 0.05]
             vi = [v for v in hsk.vertices() if v not in vo]
             if vo and r_h_out > 0.1:
                 fillet(vo, radius=r_h_out)
@@ -266,14 +253,8 @@ def create_tslot_extrusion(params: TslotExtrusionParams) -> Part:
         mouth_verts = [
             v
             for v in sk_xy.vertices()
-            if (
-                abs(abs(v.Y) - slot_open / 2.0) < 0.05
-                and abs(v.X) > half - max(1.0, drop_at_lip + 0.5)
-            )
-            or (
-                abs(abs(v.X) - slot_open / 2.0) < 0.05
-                and abs(v.Y) > half - max(1.0, drop_at_lip + 0.5)
-            )
+            if (abs(abs(v.Y) - slot_open / 2.0) < 0.05 and abs(v.X) > half - max(1.0, drop_at_lip + 0.5))
+            or (abs(abs(v.X) - slot_open / 2.0) < 0.05 and abs(v.Y) > half - max(1.0, drop_at_lip + 0.5))
         ]
         if mouth_verts and r_tip > 0.1:
             fillet(mouth_verts, radius=r_tip)

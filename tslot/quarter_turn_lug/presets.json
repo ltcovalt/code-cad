@@ -1,4 +1,8 @@
 {
+  "base": {
+    "label": "Snug Cam Fit",
+    "description": "Drop-in quarter-turn T-lug with sweeping cam corners, 45° web bevels, and 90° hard stop"
+  },
   "presets": {
     "bidirectional": {
       "label": "Bidirectional (No Stop)",

@@ -100,39 +100,51 @@ class FastenerParams:
     bolt_size: BoltSize = param(
         "auto",
         label="Bolt Size",
-        desc="Nominal bolt size ('auto' follows the selected T-slot profile)",
+        description="Nominal bolt size ('auto' follows the selected T-slot profile)",
     )
     head_style: HeadStyle = param(
         "counterbore",
         label="Head Style",
-        desc="Plain through hole, SHCS counterbore, or flat-head countersink",
+        description="Plain through hole, SHCS counterbore, or flat-head countersink",
     )
     hole_diameter: float = param(
         8.4,
         label="Hole Diameter",
-        desc="Custom through-hole clearance diameter",
-        unit="mm", min=2.0, max=20.0, step=0.1,
+        description="Custom through-hole clearance diameter",
+        unit="mm",
+        min=2.0,
+        max=20.0,
+        step=0.1,
         when={"bolt_size": "custom"},
     )
     head_diameter: float = param(
         13.2,
         label="Head Diameter",
-        desc="Custom counterbore or countersink outer diameter",
-        unit="mm", min=4.0, max=32.0, step=0.1,
+        description="Custom counterbore or countersink outer diameter",
+        unit="mm",
+        min=4.0,
+        max=32.0,
+        step=0.1,
         when={"bolt_size": "custom", "head_style": ["counterbore", "countersunk"]},
     )
     head_depth: Optional[float] = param(
         None,
         label="Counterbore Depth",
-        desc="Counterbore pocket depth (Auto uses standard SHCS head height)",
-        unit="mm", min=1.0, max=20.0, step=0.1,
+        description="Counterbore pocket depth (Auto uses standard SHCS head height)",
+        unit="mm",
+        min=1.0,
+        max=20.0,
+        step=0.1,
         when={"head_style": "counterbore"},
     )
     slot_elongation: float = param(
         0.0,
         label="Slot Elongation",
-        desc="Extra center-to-center slot travel for alignment adjustability (0 = round hole)",
-        unit="mm", min=0.0, max=20.0, step=0.5,
+        description="Extra center-to-center slot travel for alignment adjustability (0 = round hole)",
+        unit="mm",
+        min=0.0,
+        max=20.0,
+        step=0.5,
     )
 
 
@@ -163,17 +175,11 @@ def resolve_fastener(
         key = auto_bolt if params.bolt_size == "auto" else params.bolt_size
         spec = BOLT_SPECS.get(key, BOLT_SPECS["5/16"])
         hole_d = spec.clearance_diameter
-        head_d = (
-            spec.countersink_diameter
-            if params.head_style == "countersunk"
-            else spec.shcs_head_diameter
-        )
+        head_d = spec.countersink_diameter if params.head_style == "countersunk" else spec.shcs_head_diameter
         default_head_depth = spec.shcs_head_depth
         cs_angle = spec.countersink_angle
 
-    head_depth = (
-        params.head_depth if params.head_depth is not None else default_head_depth
-    )
+    head_depth = params.head_depth if params.head_depth is not None else default_head_depth
     return ResolvedFastener(
         hole_diameter=hole_d,
         head_style=params.head_style,

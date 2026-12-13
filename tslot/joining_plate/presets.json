@@ -1,4 +1,8 @@
 {
+  "base": {
+    "label": "15 Series 2-Hole Straight Plate",
+    "description": "Flat 2-hole straight joining plate for 15-series T-slot extrusion"
+  },
   "presets": {
     "15_series_4hole_straight": {
       "label": "15 Series — 4-Hole Straight Plate",

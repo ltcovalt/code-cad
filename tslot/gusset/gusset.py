@@ -29,7 +29,7 @@ from build123d import (
     extrude,
     insert,
 )
-from slidercad import base_preset, group, param, register_libraries
+from slidercad import group, param, register_libraries
 
 register_libraries(__file__)
 from helpers.fasteners import (
@@ -53,63 +53,80 @@ class GussetCoreParams:
     holes_x: int = param(
         1,
         label="Holes Along X Arm",
-        desc="Number of fastener holes per slot along the horizontal arm",
-        min=1, max=4, step=1,
+        description="Number of fastener holes per slot along the horizontal arm",
+        min=1,
+        max=4,
+        step=1,
     )
     holes_z: int = param(
         1,
         label="Holes Along Z Arm",
-        desc="Number of fastener holes per slot along the vertical arm",
-        min=1, max=4, step=1,
+        description="Number of fastener holes per slot along the vertical arm",
+        min=1,
+        max=4,
+        step=1,
     )
     slot_count: int = param(
         1,
         label="Slot Width Count",
-        desc="Number of parallel extrusion slots spanned (1 = 1515/4040, 2 = 1530/4080)",
-        min=1, max=3, step=1,
+        description="Number of parallel extrusion slots spanned (1 = 1515/4040, 2 = 1530/4080)",
+        min=1,
+        max=3,
+        step=1,
     )
     wall_thickness: float = param(
         8.0,
         label="Wall Thickness",
-        desc="Thickness of the two mounting flanges",
-        unit="mm", min=4.0, max=15.0, step=0.5,
+        description="Thickness of the two mounting flanges",
+        unit="mm",
+        min=4.0,
+        max=15.0,
+        step=0.5,
     )
     rib_style: Literal["side_webs", "center_rib", "enclosed", "none"] = param(
         "side_webs",
         label="Rib Style",
-        desc="Bracing style: side webs, center rib, enclosed solid, or open L-bracket",
+        description="Bracing style: side webs, center rib, enclosed solid, or open L-bracket",
     )
     rib_thickness: float = param(
         5.0,
         label="Rib Thickness",
-        desc="Thickness of side webs or center bracing rib",
-        unit="mm", min=2.5, max=12.0, step=0.5,
+        description="Thickness of side webs or center bracing rib",
+        unit="mm",
+        min=2.5,
+        max=12.0,
+        step=0.5,
         when={"rib_style": ["side_webs", "center_rib"]},
     )
     arm_length_x: Optional[float] = param(
         None,
         label="X Arm Length Override",
-        desc="Custom horizontal arm length (Auto sizes from hole count and profile)",
-        unit="mm", min=20.0, max=200.0, step=1.0,
+        description="Custom horizontal arm length (Auto sizes from hole count and profile)",
+        unit="mm",
+        min=20.0,
+        max=200.0,
+        step=1.0,
     )
     arm_length_z: Optional[float] = param(
         None,
         label="Z Arm Length Override",
-        desc="Custom vertical arm length (Auto sizes from hole count and profile)",
-        unit="mm", min=20.0, max=200.0, step=1.0,
+        description="Custom vertical arm length (Auto sizes from hole count and profile)",
+        unit="mm",
+        min=20.0,
+        max=200.0,
+        step=1.0,
     )
     edge_chamfer: float = param(
         1.0,
         label="Outer Edge Chamfer",
-        desc="Chamfer on the outer corner and flange tip edges",
-        unit="mm", min=0.0, max=3.0, step=0.1,
+        description="Chamfer on the outer corner and flange tip edges",
+        unit="mm",
+        min=0.0,
+        max=3.0,
+        step=0.1,
     )
 
 
-@base_preset(
-    "15 Series 2-Hole Corner Gusset",
-    desc="90° corner gusset bracket for 15-series T-slot extrusion with side webs",
-)
 @dataclass
 class GussetParams:
     """Parameters for a 90° T-slot corner gusset bracket."""
@@ -258,9 +275,7 @@ def create_gusset(params: GussetParams) -> Part:
         if core.rib_style == "side_webs":
             max_side_t = max(2.0, (width - resolved.head_diameter - 2.0) / 2.0)
             rib_t = (
-                min(core.rib_thickness, max_side_t)
-                if core.slot_count == 1
-                else min(core.rib_thickness, width * 0.25)
+                min(core.rib_thickness, max_side_t) if core.slot_count == 1 else min(core.rib_thickness, width * 0.25)
             )
             for sign in (-1.0, 1.0):
                 y_center = sign * (width / 2.0 - rib_t / 2.0)
@@ -332,10 +347,7 @@ def create_gusset(params: GussetParams) -> Part:
             target_edges = [
                 e
                 for e in bracket.edges().filter_by(Axis.Y)
-                if any(
-                    abs(e.center().X - ox) < 0.1 and abs(e.center().Z - oz) < 0.1
-                    for ox, oz in outer_coords
-                )
+                if any(abs(e.center().X - ox) < 0.1 and abs(e.center().Z - oz) < 0.1 for ox, oz in outer_coords)
             ]
             if target_edges:
                 chamfer(target_edges, length=safe_chamfer)
@@ -370,11 +382,7 @@ def preview_gusset(params: GussetParams) -> Compound:
         bar_x.label = f"Reference Extrusion X{suffix}"
         bars.append(bar_x)
 
-        bar_z = (
-            xform
-            * Pos(-pw / 2.0, hy, (z_start + z_end) / 2.0)
-            * reference_extrusion(profile, z_end - z_start)
-        )
+        bar_z = xform * Pos(-pw / 2.0, hy, (z_start + z_end) / 2.0) * reference_extrusion(profile, z_end - z_start)
         bar_z.label = f"Reference Extrusion Z{suffix}"
         bars.append(bar_z)
 
