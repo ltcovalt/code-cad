@@ -1,9 +1,16 @@
 {
-  "schema_version": 1,
+  "tags": [
+    "Container",
+    "Lid",
+    "Storage"
+  ],
   "presets": {
     "anchor_rect_4_75_cup": {
       "label": "Anchor Hocking Rectangular 4.75-Cup",
       "description": "195 x 148 mm rectangular Anchor Hocking dish",
+      "tags": [
+        "Anchor"
+      ],
       "params": {
         "core": {
           "corner_radius": 22,
@@ -26,6 +33,9 @@
     "anchor_round_10_cup": {
       "label": "Anchor Hocking Round 10-Cup (2.5 qt)",
       "description": "219 mm (8 5/8 in) round Anchor Hocking bowl",
+      "tags": [
+        "Anchor"
+      ],
       "params": {
         "core": {
           "diameter": 219,
@@ -45,6 +55,9 @@
     "anchor_round_1_cup": {
       "label": "Anchor Hocking Round 1-Cup",
       "description": "96 mm round Anchor Hocking bowl",
+      "tags": [
+        "Anchor"
+      ],
       "params": {
         "core": {
           "diameter": 96,
@@ -64,6 +77,9 @@
     "anchor_round_2_cup": {
       "label": "Anchor Hocking Round 2-Cup",
       "description": "122 mm round Anchor Hocking bowl",
+      "tags": [
+        "Anchor"
+      ],
       "params": {
         "core": {
           "diameter": 122,
@@ -82,6 +98,9 @@
     "anchor_round_4_cup": {
       "label": "Anchor Hocking Round 4-Cup",
       "description": "152 mm round Anchor Hocking bowl",
+      "tags": [
+        "Anchor"
+      ],
       "params": {
         "core": {
           "diameter": 152,
@@ -101,6 +120,9 @@
     "anchor_round_6_cup": {
       "label": "Anchor Hocking Round 6-Cup (1.5 qt)",
       "description": "187.3 mm (7 3/8 in) round Anchor Hocking mixing bowl",
+      "tags": [
+        "Anchor"
+      ],
       "verification": {
         "status": "usable",
         "note": "Printed in 95A TPU, slightly loose"
@@ -124,6 +146,9 @@
     "anchor_round_7_cup": {
       "label": "Anchor Hocking Round 7-Cup",
       "description": "186 mm round Anchor Hocking bowl",
+      "tags": [
+        "Anchor"
+      ],
       "params": {
         "core": {
           "diameter": 186,
@@ -143,6 +168,9 @@
     "pyrex_rect_11_cup": {
       "label": "Pyrex Rectangular 11-Cup",
       "description": "280 x 200 mm rectangular Pyrex dish",
+      "tags": [
+        "Pyrex"
+      ],
       "params": {
         "core": {
           "corner_radius": 30,
@@ -160,6 +188,9 @@
     "pyrex_rect_3_cup": {
       "label": "Pyrex Rectangular 3-Cup",
       "description": "182 x 132 mm rectangular Pyrex dish",
+      "tags": [
+        "Pyrex"
+      ],
       "params": {
         "core": {
           "corner_radius": 20,
@@ -172,6 +203,9 @@
     "pyrex_rect_6_cup": {
       "label": "Pyrex Rectangular 6-Cup",
       "description": "225 x 175 mm rectangular Pyrex dish",
+      "tags": [
+        "Pyrex"
+      ],
       "params": {
         "core": {
           "corner_radius": 25,
@@ -189,6 +223,9 @@
     "pyrex_round_1_cup": {
       "label": "Pyrex Round 1-Cup",
       "description": "98 mm round Pyrex glass bowl",
+      "tags": [
+        "Pyrex"
+      ],
       "params": {
         "core": {
           "diameter": 98,
@@ -203,6 +240,9 @@
     "pyrex_round_2_cup": {
       "label": "Pyrex Round 2-Cup",
       "description": "120 mm round Pyrex glass bowl",
+      "tags": [
+        "Pyrex"
+      ],
       "params": {
         "core": {
           "diameter": 120
@@ -212,6 +252,9 @@
     "pyrex_round_4_cup": {
       "label": "Pyrex Round 4-Cup",
       "description": "150 mm round Pyrex glass bowl",
+      "tags": [
+        "Pyrex"
+      ],
       "params": {
         "core": {
           "diameter": 150,
@@ -226,6 +269,9 @@
     "pyrex_round_7_cup": {
       "label": "Pyrex Round 7-Cup",
       "description": "185 mm round Pyrex glass bowl",
+      "tags": [
+        "Pyrex"
+      ],
       "params": {
         "core": {
           "diameter": 185,
