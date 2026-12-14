@@ -680,12 +680,6 @@ def export_filename(params: QuarterTurnLugParams) -> str:
 
 
 if __name__ == "__main__":
-    from slidercad import run_model
+    from slidercad import main
 
-    params = QuarterTurnLugParams()
-    part = create_quarter_turn_lug(params)
-    run_model(
-        part,
-        export_filename(params),
-        preview=preview_quarter_turn_lug(params),
-    )
+    main()

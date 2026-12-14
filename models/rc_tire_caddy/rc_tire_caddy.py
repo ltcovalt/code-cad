@@ -1817,8 +1817,6 @@ def export_filename(params: RcTireCaddyParams) -> str:
 
 
 if __name__ == "__main__":
-    from slidercad import run_model
+    from slidercad import main
 
-    params = RcTireCaddyParams()
-    part = create_rc_tire_caddy(params)
-    run_model(part, export_filename(params))
+    main()

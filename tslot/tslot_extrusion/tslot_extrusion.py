@@ -284,8 +284,6 @@ def export_filename(params: TslotExtrusionParams) -> str:
 
 
 if __name__ == "__main__":
-    from slidercad import run_model
+    from slidercad import main
 
-    params = TslotExtrusionParams()
-    part = create_tslot_extrusion(params)
-    run_model(part, export_filename(params))
+    main()

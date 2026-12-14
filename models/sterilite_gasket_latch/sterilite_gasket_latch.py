@@ -387,8 +387,6 @@ def export_filename(params: SteriliteGasketLatchParams) -> str:
 
 
 if __name__ == "__main__":
-    from slidercad import run_model
+    from slidercad import main
 
-    params = SteriliteGasketLatchParams()
-    part = create_sterilite_gasket_latch(params)
-    run_model(part, export_filename(params))
+    main()

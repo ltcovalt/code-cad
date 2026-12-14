@@ -824,8 +824,6 @@ def create_container_lid(params: ContainerLidParams) -> Solid:
 
 
 if __name__ == "__main__":
-    from slidercad import run_model
+    from slidercad import main
 
-    params = ContainerLidParams()
-    lid = create_container_lid(params)
-    run_model(lid, export_filename(params))
+    main()

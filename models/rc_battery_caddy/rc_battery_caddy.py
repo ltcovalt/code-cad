@@ -1087,8 +1087,6 @@ def export_filename(params: RcBatteryCaddyParams) -> str:
 
 
 if __name__ == "__main__":
-    from slidercad import run_model
+    from slidercad import main
 
-    params = RcBatteryCaddyParams()
-    part = create_rc_battery_caddy(params)
-    run_model(part, export_filename(params))
+    main()

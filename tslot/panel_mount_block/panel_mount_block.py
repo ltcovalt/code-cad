@@ -617,12 +617,6 @@ def export_filename(params: PanelMountBlockParams) -> str:
 
 
 if __name__ == "__main__":
-    from slidercad import run_model
+    from slidercad import main
 
-    params = PanelMountBlockParams()
-    part = create_panel_mount_block(params)
-    run_model(
-        part,
-        export_filename(params),
-        preview=preview_panel_mount_block(params),
-    )
+    main()

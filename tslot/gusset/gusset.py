@@ -397,12 +397,6 @@ def export_filename(params: GussetParams) -> str:
 
 
 if __name__ == "__main__":
-    from slidercad import run_model
+    from slidercad import main
 
-    params = GussetParams()
-    part = create_gusset(params)
-    run_model(
-        part,
-        export_filename(params),
-        preview=preview_gusset(params),
-    )
+    main()

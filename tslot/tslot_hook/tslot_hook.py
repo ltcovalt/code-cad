@@ -588,12 +588,6 @@ def export_filename(params: TSlotHookParams) -> str:
 
 
 if __name__ == "__main__":
-    from slidercad import run_model
+    from slidercad import main
 
-    params = TSlotHookParams()
-    part = create_tslot_hook(params)
-    run_model(
-        part,
-        export_filename(params),
-        preview=preview_tslot_hook(params),
-    )
+    main()

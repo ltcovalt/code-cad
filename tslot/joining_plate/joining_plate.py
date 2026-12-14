@@ -358,12 +358,6 @@ def export_filename(params: JoiningPlateParams) -> str:
 
 
 if __name__ == "__main__":
-    from slidercad import run_model
+    from slidercad import main
 
-    params = JoiningPlateParams()
-    part = create_joining_plate(params)
-    run_model(
-        part,
-        export_filename(params),
-        preview=preview_joining_plate(params),
-    )
+    main()
