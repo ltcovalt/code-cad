@@ -1,0 +1,85 @@
+{
+  "tags": [
+    "Articulated",
+    "Fidget",
+    "Print-in-Place",
+    "Snake"
+  ],
+  "presets": {
+    "rattlesnake_6in": {
+      "label": "6\" Diamondback Rattlesnake",
+      "description": "6-inch S-curve snake with raised diamond scales and 4-bead rattle tail",
+      "tags": [
+        "Rattlesnake"
+      ],
+      "params": {
+        "head": {
+          "shape": "arrowhead",
+          "width_scale": 1.1,
+          "snout_sharpness": 0.75
+        },
+        "scales": {
+          "style": "diamond_scales",
+          "tail_style": "rattle",
+          "rattle_beads": 4
+        }
+      }
+    },
+    "viper_6in_straight": {
+      "label": "6\" Straight Viper",
+      "description": "6-inch straight layout with raised diamond scales and tapered tail",
+      "params": {
+        "body": {
+          "layout": "straight"
+        },
+        "head": {
+          "shape": "viper"
+        },
+        "scales": {
+          "style": "diamond_scales",
+          "tail_style": "tapered"
+        }
+      }
+    },
+    "coiled_rattler_10in": {
+      "label": "10\" Coiled Rattlesnake",
+      "description": "254 mm coiled spiral rattlesnake that fits compactly on smaller print beds",
+      "tags": [
+        "Rattlesnake"
+      ],
+      "params": {
+        "body": {
+          "total_length": 254.0,
+          "layout": "coiled"
+        },
+        "scales": {
+          "style": "diamond_scales",
+          "tail_style": "rattle",
+          "rattle_beads": 5
+        }
+      }
+    },
+    "mini_fidget_4in": {
+      "label": "4.5\" Mini Pocket Fidget",
+      "description": "Compact 114 mm pocket-sized articulated snake",
+      "params": {
+        "body": {
+          "total_length": 114.0,
+          "width": 15.0,
+          "height": 10.0,
+          "layout": "s_curve"
+        }
+      }
+    },
+    "loose_tolerance": {
+      "label": "6\" Loose Tolerance (0.5 mm)",
+      "description": "Increased 0.5 mm hinge clearance for printers with tighter tolerances or elephant's foot",
+      "params": {
+        "joints": {
+          "clearance": 0.5,
+          "segment_gap": 1.0
+        }
+      }
+    }
+  }
+}

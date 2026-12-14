@@ -63,6 +63,7 @@ cad/
 
 | Model | Description | Output Formats |
 | :--- | :--- | :--- |
+| **[Articulated Snake](models/articulated_snake/)** | Print-in-place articulated snake with staggered 1-2-1 diamond scales, simple head/eyes, optional rattle tail, and S-curve/straight/coiled layouts. | STL, STEP, 3MF |
 | **[Container Lid](models/container_lid/)** | Snap-fit lid for round and rectangular food containers with sealing bead, stacking rim, and pull tab, plus Pyrex and Anchor Hocking presets (WIP). | STL, STEP |
 | **[RC LiPo Battery Caddy](models/rc_battery_caddy/)** | Storage rack and pit caddy for RC LiPo hardcase batteries (2S shorty, LCG, ULCG, stick, and custom packs) with flat or Gridfinity base, grid/pinwheel/auto-pack layouts, grip cutouts, and test-fit mode. | STL, STEP |
 | **[RC Tire Caddy](models/rc_tire_caddy/)** | Vertical stacking C-sleeve caddy for 1/10 RC buggy & stadium truck tires (2WD/4WD carpet, dirt, custom) with 45° base root gussets, joined tower bridges, support-free hex-truss cutouts, matching press-fit retention lids, flat or Gridfinity base, and test-fit mode. | STL, STEP |
