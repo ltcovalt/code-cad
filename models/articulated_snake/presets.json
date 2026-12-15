@@ -5,6 +5,10 @@
     "Print-in-Place",
     "Snake"
   ],
+  "base": {
+    "label": "6\" Arrowhead Viper",
+    "description": "6-inch S-curve articulated viper with overlapping scales, arrowhead head, and tapered tail"
+  },
   "presets": {
     "rattlesnake_6in": {
       "label": "6\" Diamondback Rattlesnake",
@@ -16,10 +20,10 @@
         "head": {
           "shape": "arrowhead",
           "width_scale": 1.1,
-          "snout_sharpness": 0.75
+          "snout_taper": 0.55
         },
         "scales": {
-          "style": "diamond_scales",
+          "style": "overlapping",
           "tail_style": "rattle",
           "rattle_beads": 4
         }
@@ -36,7 +40,7 @@
           "shape": "viper"
         },
         "scales": {
-          "style": "diamond_scales",
+          "style": "viper_scales",
           "tail_style": "tapered"
         }
       }
@@ -53,9 +57,34 @@
           "layout": "coiled"
         },
         "scales": {
-          "style": "diamond_scales",
+          "style": "overlapping",
           "tail_style": "rattle",
           "rattle_beads": 5
+        }
+      }
+    },
+    "bush_viper_spiky_6in": {
+      "label": "6\" Spiky Bush Viper",
+      "description": "6-inch S-curve snake with dramatic swept bush-viper spikes and arrowhead head",
+      "params": {
+        "head": {
+          "shape": "arrowhead"
+        },
+        "scales": {
+          "style": "spiky",
+          "scale_relief": 1.5
+        }
+      }
+    },
+    "smooth_fidget_6in": {
+      "label": "6\" Smooth Fidget Snake",
+      "description": "6-inch sleek textureless articulated snake with balanced viper head",
+      "params": {
+        "head": {
+          "shape": "viper"
+        },
+        "scales": {
+          "style": "smooth"
         }
       }
     },

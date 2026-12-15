@@ -4,6 +4,10 @@
     "Lid",
     "Storage"
   ],
+  "base": {
+    "label": "Standard Round (150 mm)",
+    "description": "150 mm round snap-fit lid for beaded-rim bowls (general baseline)"
+  },
   "presets": {
     "anchor_rect_4_75_cup": {
       "label": "Anchor Hocking Rectangular 4.75-Cup",

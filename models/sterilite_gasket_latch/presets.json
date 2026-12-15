@@ -1,6 +1,8 @@
 {
   "schema_version": 1,
   "base": {
+    "label": "Standard Integral Pins",
+    "description": "38 mm wide, 40 mm reach latch with integral 3.5 mm snap-in hinge pins and flared thumb tab",
     "verification": {
       "status": "unverified",
       "note": "Dimensions estimated from community latch designs; measure an original latch before printing"
