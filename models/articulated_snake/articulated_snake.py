@@ -2,7 +2,7 @@
 Parametric print-in-place articulated snake with staggered diamond scales and optional rattle tail.
 
 Designed for support-free FDM 3D printing on a flat build plate (Z = 0):
-- Bottom-enclosed vertical-pin and corbelled-ring hinges printed in place with tunable clearance and a solid flat belly on Z = 0
+- Bottom-enclosed vertical-pin (or optional open cross-bar) hinges printed in place with tunable clearance
 - Staggered 1-2-1 raised diamond scales (or keeled chevrons / smooth lofted links)
 - Simple sculpted viper head with recessed eye sockets and domed eyeballs
 - Choice of sleek tapered tail or segmented rattlesnake rattle
@@ -209,8 +209,12 @@ class ScaleParams:
 
 @dataclass
 class JointParams:
-    """Print-in-place hinge clearance and outer shell spacing."""
+    """Print-in-place hinge style, clearance, and outer shell spacing."""
 
+    style: Literal["enclosed", "open_hinge"] = param(
+        "enclosed",
+        description="Bottom-enclosed vertical-pin hinge (solid flat belly) or bottom-open horizontal cross-bar hinge (looser vertical drape)",
+    )
     clearance: float = param(
         0.4,
         description="Air gap between interlocking hinge parts (0.35–0.45 mm typical for 0.4 mm nozzle)",
@@ -241,25 +245,38 @@ class ArticulatedSnakeParams:
 
 @dataclass(frozen=True)
 class _HingeSpec:
-    """Derived dimensions for a bottom-enclosed vertical-pin and corbelled-ring joint."""
+    """Derived dimensions for either a bottom-enclosed vertical-pin or open cross-bar joint."""
 
+    style: str
     clearance: float
-    floor_h: float
-    r_pin: float
-    r_hole: float
-    ring_wall: float
-    r_ring: float
-    neck_hw: float
-    r_pocket: float
-    slope: float
-    x_rear_0: float
-    z_at_rear: float
-    z_ring_top: float
     z_slot_top: float
-    y_pock_flat: float
-    y_ring_flat: float
     slot_front_x: float
     slot_hw_0: float
+    x_rear_0: float
+    # Enclosed vertical-pin fields
+    floor_h: float = 0.0
+    r_pin: float = 0.0
+    r_hole: float = 0.0
+    ring_wall: float = 0.0
+    r_ring: float = 0.0
+    neck_hw: float = 0.0
+    r_pocket: float = 0.0
+    slope: float = 0.0
+    z_at_rear: float = 0.0
+    z_ring_top: float = 0.0
+    y_pock_flat: float = 0.0
+    y_ring_flat: float = 0.0
+    # Open cross-bar hinge fields
+    loop_w: float = 0.0
+    bar_d: float = 0.0
+    rail_h: float = 0.0
+    z_loop_bot_1: float = 0.0
+    z_bar_0: float = 0.0
+    z_bar_1: float = 0.0
+    z_loop_top_0: float = 0.0
+    z_loop_top_1: float = 0.0
+    hole_rx: float = 0.0
+    loop_front_x: float = 0.0
 
 
 def _clamp(val: float, lo: float, hi: float) -> float:
@@ -279,8 +296,21 @@ def _viper_shell_hw(hw: float, h: float, z: float) -> float:
     return hw * math.sqrt(max(0.0, 1.0 - u * u))
 
 
-def _min_tail_dims_for_clearance(clearance: float) -> tuple[float, float]:
+def _min_tail_dims_for_clearance(clearance: float, style: str = "enclosed") -> tuple[float, float]:
     """Return safe minimum (width, height) for an intermediate articulated tail pivot."""
+    if style == "open_hinge":
+        z_slot_min = 2.0 * 1.00 + 1.15 + 3.0 * clearance
+        hole_rx_min = 1.15 / 2.0 + clearance + 0.50 * 1.35 * math.sin(math.radians(22.0)) + 0.14
+        loop_front_min = hole_rx_min + 1.00
+        max_swing = math.radians(21.0)
+        hw_front_min = (
+            max(0.0, loop_front_min - 0.25) * math.sin(max_swing)
+            + (1.35 / 2.0) * math.cos(max_swing)
+            + clearance
+            + 0.15
+        )
+        return 2.0 * (hw_front_min + 0.90), z_slot_min + 1.45
+
     slope = 0.88
     floor_h = 0.65
     r_pin = 0.80
@@ -313,8 +343,66 @@ def _make_hinge_spec(
     clearance: float,
     *,
     compact: bool = False,
+    style: str = "enclosed",
 ) -> _HingeSpec:
-    """Compute a self-consistent, support-free bottom-enclosed hinge for a joint of given width/height."""
+    """Compute a self-consistent, support-free hinge spec for a joint of given width/height."""
+    if style == "open_hinge":
+        if compact:
+            loop_w = _clamp(0.18 * width, 1.35, 2.1)
+            bar_d = _clamp(0.18 * height, 1.15, 1.70)
+            rail_h = _clamp(0.16 * height, 1.00, 1.40)
+            z_budget = height - 1.15 - 3.0 * clearance
+            raw_stack = 2.0 * rail_h + bar_d
+            if raw_stack > z_budget and raw_stack > 0.0:
+                scale = max(0.95 / min(rail_h, bar_d), z_budget / raw_stack)
+                rail_h = max(0.95, rail_h * scale)
+                bar_d = max(1.10, bar_d * scale)
+            hole_rx = bar_d / 2.0 + clearance + 0.50 * loop_w * math.sin(math.radians(22.0)) + 0.14
+            loop_front_x = hole_rx + rail_h
+            slot_front_x = loop_front_x + clearance + 0.30
+            slot_hw_0 = loop_w / 2.0 + clearance + 0.18
+            x_rear_0 = -(bar_d / 2.0 + 1.05)
+        else:
+            loop_w = _clamp(0.145 * width, 2.0, 2.9)
+            bar_d = _clamp(0.18 * height, 1.7, 2.3)
+            rail_h = _clamp(0.16 * height, 1.4, 1.9)
+            z_budget = height - 0.9 - 3.0 * clearance
+            raw_stack = 2.0 * rail_h + bar_d
+            if raw_stack > z_budget and raw_stack > 0.0:
+                scale = max(1.25 / min(rail_h, bar_d), z_budget / raw_stack)
+                rail_h = max(1.25, rail_h * scale)
+                bar_d = max(1.30, bar_d * scale)
+            hole_rx = bar_d / 2.0 + clearance + 0.50 * loop_w * math.sin(math.radians(22.0)) + 0.18
+            loop_front_x = hole_rx + rail_h
+            slot_front_x = loop_front_x + clearance + 0.45
+            slot_hw_0 = loop_w / 2.0 + clearance + 0.35
+            x_rear_0 = -(bar_d / 2.0 + 1.35)
+
+        z_loop_bot_1 = rail_h
+        z_bar_0 = z_loop_bot_1 + clearance
+        z_bar_1 = z_bar_0 + bar_d
+        z_loop_top_0 = z_bar_1 + clearance
+        z_loop_top_1 = z_loop_top_0 + rail_h
+        z_slot_top = z_loop_top_1 + clearance
+        return _HingeSpec(
+            style="open_hinge",
+            clearance=clearance,
+            z_slot_top=z_slot_top,
+            slot_front_x=slot_front_x,
+            slot_hw_0=slot_hw_0,
+            x_rear_0=x_rear_0,
+            loop_w=loop_w,
+            bar_d=bar_d,
+            rail_h=rail_h,
+            z_loop_bot_1=z_loop_bot_1,
+            z_bar_0=z_bar_0,
+            z_bar_1=z_bar_1,
+            z_loop_top_0=z_loop_top_0,
+            z_loop_top_1=z_loop_top_1,
+            hole_rx=hole_rx,
+            loop_front_x=loop_front_x,
+        )
+
     slope = 0.88
     if compact:
         floor_h = 0.65
@@ -353,7 +441,12 @@ def _make_hinge_spec(
     y_ring_flat = max(0.25, y_pock_flat - r_ring * math.sin(math.radians(21.0)) - clearance * 0.45)
 
     return _HingeSpec(
+        style="enclosed",
         clearance=clearance,
+        z_slot_top=z_slot_top,
+        slot_front_x=r_pocket,
+        slot_hw_0=r_pocket,
+        x_rear_0=x_rear_0,
         floor_h=floor_h,
         r_pin=r_pin,
         r_hole=r_hole,
@@ -362,14 +455,10 @@ def _make_hinge_spec(
         neck_hw=neck_hw,
         r_pocket=r_pocket,
         slope=slope,
-        x_rear_0=x_rear_0,
         z_at_rear=z_at_rear,
         z_ring_top=z_ring_top,
-        z_slot_top=z_slot_top,
         y_pock_flat=y_pock_flat,
         y_ring_flat=y_ring_flat,
-        slot_front_x=r_pocket,
-        slot_hw_0=r_pocket,
     )
 
 
@@ -435,7 +524,7 @@ def _make_head_section_wire(
         ]
         return Wire.make_polygon(pts)
 
-    # Smooth 25-point arch interpolated across the 9 key profile angles for subtle crown/jowl scales
+    # Smooth 13-point arch interpolated across the 9 key profile angles for subtle crown/jowl scales
     # Map angle theta in [-90, 90] through the viper arch control profile
     key_t = [-90.0, -72.0, -52.0, -28.0, 0.0, 28.0, 52.0, 72.0, 90.0]
     key_y = [-0.74 * hw, -hw, -0.92 * hw, -brow_w * hw, 0.0, brow_w * hw, 0.92 * hw, hw, 0.74 * hw]
@@ -443,8 +532,8 @@ def _make_head_section_wire(
 
     half_p = 0.5 * scale_pitch_deg
     pts: list[Vector] = []
-    for idx in range(25):
-        theta = -90.0 + idx * 7.5
+    for idx in range(13):
+        theta = -90.0 + idx * 15.0
         # Piecewise linear interpolation along the arch
         y0, z0 = key_y[0], key_z[0]
         for k in range(len(key_t) - 1):
@@ -468,7 +557,32 @@ def _make_head_section_wire(
 
 
 def _build_loop(hinge: _HingeSpec, embed_rear_x: float) -> Solid:
-    """Build the forward-extending corbelled hinge ring around local X = 0, flat inside the segment."""
+    """Build the forward-extending hinge loop or corbelled ring around local X = 0."""
+    if hinge.style == "open_hinge":
+        outer_pts = [
+            (embed_rear_x, 0.0),
+            (hinge.loop_front_x, 0.0),
+            (hinge.loop_front_x, hinge.z_loop_top_1),
+            (embed_rear_x, hinge.z_loop_top_1),
+        ]
+        cham = min(0.40, 0.45 * hinge.rail_h)
+        inner_pts = [
+            (-hinge.hole_rx, hinge.z_loop_bot_1),
+            (hinge.hole_rx, hinge.z_loop_bot_1),
+            (hinge.hole_rx, hinge.z_loop_top_0 - cham),
+            (hinge.hole_rx - cham, hinge.z_loop_top_0),
+            (-hinge.hole_rx + cham, hinge.z_loop_top_0),
+            (-hinge.hole_rx, hinge.z_loop_top_0 - cham),
+        ]
+        with BuildPart() as bp:
+            with BuildSketch(Plane.XZ):
+                Polygon(*outer_pts, align=Align.NONE)
+                Polygon(*inner_pts, align=Align.NONE, mode=Mode.SUBTRACT)
+            extrude(amount=hinge.loop_w / 2.0, both=True)
+            front_edges = bp.edges().filter_by(Axis.Z).sort_by(Axis.X)[-2:]
+            chamfer(front_edges, length=min(0.35, 0.35 * hinge.loop_w))
+        return bp.part.solids()[0]
+
     neck_front_x = -0.25 * hinge.r_pin
     neck_len = max(0.5, neck_front_x - embed_rear_x)
     neck_cx = 0.5 * (embed_rear_x + neck_front_x)
@@ -527,9 +641,38 @@ def _build_loop(hinge: _HingeSpec, embed_rear_x: float) -> Solid:
 
 
 def _build_rear_slot_cutter(hinge: _HingeSpec, max_hw: float, rear_extent: float) -> Solid:
-    """Build the bottom-enclosed, gabled rear pocket cutter around X = 0 for +/-21 deg yaw."""
-    r_pock = min(max_hw, hinge.r_pocket)
+    """Build the rear slot or bottom-enclosed pocket cutter around X = 0 for +/-21 deg yaw."""
     max_swing = math.radians(21.0)
+    if hinge.style == "open_hinge":
+        x0 = -rear_extent
+        x1 = hinge.slot_front_x
+        hw_0 = hinge.slot_hw_0
+        hw_front_need = (
+            max(0.0, hinge.loop_front_x - 0.25) * math.sin(max_swing)
+            + (hinge.loop_w / 2.0) * math.cos(max_swing)
+            + hinge.clearance
+            + 0.15
+        )
+        hw_back_need = (
+            abs(x0) * math.sin(max_swing) + (hinge.loop_w / 2.0) * math.cos(max_swing) + hinge.clearance + 0.15
+        )
+        hw_back = min(max_hw, max(hw_0, hw_back_need))
+        hw_front = min(max_hw, max(hw_0, hw_front_need))
+        pts = [
+            (x0, -hw_back),
+            (0.0, -hw_0),
+            (x1, -hw_front),
+            (x1, hw_front),
+            (0.0, hw_0),
+            (x0, hw_back),
+        ]
+        with BuildPart() as bp:
+            with BuildSketch(Plane.XY.offset(-0.1)):
+                Polygon(*pts, align=Align.NONE)
+            extrude(amount=hinge.z_slot_top + 0.1)
+        return bp.part.solids()[0]
+
+    r_pock = min(max_hw, hinge.r_pocket)
     hw_back = min(
         max_hw,
         rear_extent * math.sin(max_swing) + hinge.neck_hw * math.cos(max_swing) + hinge.clearance + 0.15,
@@ -565,10 +708,37 @@ def _build_rear_slot_cutter(hinge: _HingeSpec, max_hw: float, rear_extent: float
     return (bp_pock.part & bp_gable.part).solids()[0]
 
 
-def _build_hinge_pin(hinge: _HingeSpec) -> Solid:
-    """Build the vertical pivot pin spanning the enclosed pocket from bottom floor to dorsal roof."""
+def _build_hinge_anchor(
+    hinge: _HingeSpec,
+    shell: Solid,
+    max_z: float,
+    anchor_hw: float = 1.2,
+) -> Solid:
+    """Build the segment's hinge pin (enclosed) or cross-bar (open_hinge) at X = 0."""
+    if hinge.style == "open_hinge":
+        half_d = hinge.bar_d / 2.0
+        z_mid = 0.5 * (hinge.z_bar_0 + hinge.z_bar_1)
+        cham = min(0.38, 0.25 * hinge.bar_d)
+        pts = [
+            (-half_d + cham, hinge.z_bar_0),
+            (half_d - cham, hinge.z_bar_0),
+            (half_d, hinge.z_bar_0 + cham),
+            (half_d, z_mid),
+            (half_d, hinge.z_bar_1 - cham),
+            (half_d - cham, hinge.z_bar_1),
+            (-half_d + cham, hinge.z_bar_1),
+            (-half_d, hinge.z_bar_1 - cham),
+            (-half_d, hinge.z_bar_0 + cham),
+        ]
+        span_y = hinge.slot_hw_0 + anchor_hw
+        with BuildPart() as bp:
+            with BuildSketch(Plane.XZ):
+                Polygon(*pts, align=Align.NONE)
+            extrude(amount=span_y, both=True)
+        return (bp.part & shell).solids()[0]
+
     z0 = max(0.25, hinge.floor_h - 0.45)
-    z1 = hinge.z_slot_top + 0.80
+    z1 = min(hinge.z_slot_top + 0.45, max(z0 + 0.5, max_z))
     return Cylinder(
         hinge.r_pin,
         z1 - z0,
@@ -649,16 +819,24 @@ def _make_scaled_section_wire(
         eff_relief = relief * 1.15
         power = 1.45
         pitch_deg = 30.0
-        step_deg = 7.5
-        n_arch = 25
+        step_deg = 15.0
+        n_arch = 13
         atten_start = 55.0
         atten_scale = 0.25
+    elif style == "smooth":
+        eff_relief = relief
+        power = 1.35
+        pitch_deg = 36.0
+        step_deg = 15.0
+        n_arch = 13
+        atten_start = 54.0
+        atten_scale = 0.30
     else:
         eff_relief = relief
         power = 1.35
         pitch_deg = 36.0
-        step_deg = 9.0
-        n_arch = 21
+        step_deg = 18.0
+        n_arch = 11
         atten_start = 54.0
         atten_scale = 0.30
 
@@ -819,16 +997,17 @@ def _build_body_segment(
 
     shell = (unslotted & chevron_mask).solids()[0]
 
-    slot_max_hw = max(rear_hinge.slot_hw_0 + 0.15, hw_r - 0.85)
+    hw_margin = 0.85 if rear_hinge.style == "enclosed" else 1.15
+    slot_max_hw = max(rear_hinge.slot_hw_0 + 0.15, hw_r - hw_margin)
     slot_cutter = _build_rear_slot_cutter(rear_hinge, slot_max_hw, abs(x_rear_0) + 1.0)
     slotted = shell - slot_cutter
 
-    hinge_pin = _build_hinge_pin(rear_hinge) & shell
+    anchor_hw = min(1.3, max(0.85, hw_r - rear_hinge.slot_hw_0 - 0.25))
+    hinge_anchor = _build_hinge_anchor(rear_hinge, shell, max_z=0.99 * h_rear - 0.45, anchor_hw=anchor_hw)
     embed_rear = max(rear_hinge.slot_front_x + 0.35 - pitch, x_front_0 - pitch - 0.8)
     front_loop = _build_loop(front_hinge, embed_rear_x=embed_rear).translate(Vector(pitch, 0.0, 0.0))
 
-    combined = slotted + hinge_pin + front_loop
-    return combined.solids()[0]
+    return slotted.fuse(hinge_anchor, front_loop).solids()[0]
 
 
 def _fillet_half_planform(
@@ -965,9 +1144,9 @@ def _compute_head_planform(
         ]
         radii = [0.0, head_params.cheek_radius, head_params.nose_tip_radius, 0.0]
 
-    curve = _fillet_half_planform(pts, radii, arc_steps=6)
+    curve = _fillet_half_planform(pts, radii, arc_steps=4)
     min_tip_hw = max(0.9, 0.09 * hw_jowl)
-    x_nose_arc_start = max(x_eye + 0.4, curve[-min(7, len(curve))][0])
+    x_nose_arc_start = max(x_eye + 0.4, curve[-min(5, len(curve))][0])
 
     def _hw_at(x: float) -> float:
         if x <= curve[0][0]:
@@ -1154,17 +1333,18 @@ def _build_head(
     eye_y = 0.82 * hw_eye
     eye_z = 0.66 * h_eye_actual
 
-    for sign in (-1.0, 1.0):
-        socket = Sphere(r_socket).translate(Vector(eye_x, sign * eye_y, eye_z))
-        eyeball = Sphere(r_eye).translate(Vector(eye_x + 0.10, sign * (eye_y - 0.15), eye_z + 0.04))
-        head_shell = (head_shell - socket + eyeball).solids()[0]
+    sockets = [Sphere(r_socket).translate(Vector(eye_x, sign * eye_y, eye_z)) for sign in (-1.0, 1.0)]
+    eyeballs = [
+        Sphere(r_eye).translate(Vector(eye_x + 0.10, sign * (eye_y - 0.15), eye_z + 0.04)) for sign in (-1.0, 1.0)
+    ]
 
-    slot_max_hw = max(neck_hinge.slot_hw_0 + 0.2, hw_neck - 0.9)
+    hw_margin = 0.90 if neck_hinge.style == "enclosed" else 1.20
+    slot_max_hw = max(neck_hinge.slot_hw_0 + 0.2, hw_neck - hw_margin)
     slot_cutter = _build_rear_slot_cutter(neck_hinge, slot_max_hw, abs(x_rear_0) + 1.0)
-    slotted = head_shell - slot_cutter
-    hinge_pin = _build_hinge_pin(neck_hinge) & head_shell
+    slotted = head_shell.cut(*sockets, slot_cutter)
+    hinge_anchor = _build_hinge_anchor(neck_hinge, head_shell, max_z=0.97 * h_neck_safe - 0.40, anchor_hw=1.4)
 
-    return (slotted + hinge_pin).solids()[0]
+    return slotted.fuse(*eyeballs, hinge_anchor).solids()[0]
 
 
 def _build_rattle_bead(
@@ -1231,15 +1411,17 @@ def _build_rattle_bead(
         )
     shell = (unslotted & chevron_mask).solids()[0]
 
-    slot_max_hw = max(rear_hinge.slot_hw_0 + 0.12, hw_r - 0.75)
+    hw_margin = 0.75 if rear_hinge.style == "enclosed" else 0.85
+    slot_max_hw = max(rear_hinge.slot_hw_0 + 0.12, hw_r - hw_margin)
     slot_cutter = _build_rear_slot_cutter(rear_hinge, slot_max_hw, abs(x_rear_0) + 1.0)
     slotted = shell - slot_cutter
 
-    hinge_pin = _build_hinge_pin(rear_hinge) & shell
+    anchor_hw = min(1.1, max(0.75, hw_r - rear_hinge.slot_hw_0 - 0.20))
+    hinge_anchor = _build_hinge_anchor(rear_hinge, shell, max_z=0.96 * h_rear - 0.35, anchor_hw=anchor_hw)
     embed_rear = max(rear_hinge.slot_front_x + 0.35 - pitch, x_front_0 - pitch - 0.8)
     front_loop = _build_loop(front_hinge, embed_rear_x=embed_rear).translate(Vector(pitch, 0.0, 0.0))
 
-    return (slotted + hinge_pin + front_loop).solids()[0]
+    return slotted.fuse(hinge_anchor, front_loop).solids()[0]
 
 
 def _build_rattle_tip(
@@ -1448,6 +1630,7 @@ def create_articulated_snake(params: ArticulatedSnakeParams) -> Compound:
     """Build the full print-in-place articulated snake Compound aligned to Z = 0."""
     w_max = params.body.width
     h_max = params.body.height
+    joint_style = params.joints.style
     clearance = params.joints.clearance
     segment_gap = params.joints.segment_gap
 
@@ -1455,7 +1638,7 @@ def create_articulated_snake(params: ArticulatedSnakeParams) -> Compound:
     head_len = float(head_plan_est["x_tip"])  # type: ignore[arg-type]
 
     ts = params.scales.tail_scale
-    w_tail_min, h_tail_min = _min_tail_dims_for_clearance(clearance)
+    w_tail_min, h_tail_min = _min_tail_dims_for_clearance(clearance, joint_style)
     if params.scales.tail_style == "rattle":
         n_tail_links = max(1, params.scales.rattle_beads - 1)
         tip_len = max(4.2, max(5.5, 0.62 * w_tail_min) * ts)
@@ -1486,7 +1669,7 @@ def create_articulated_snake(params: ArticulatedSnakeParams) -> Compound:
         wi = max(w_tail_min, w_max * ws * tail_fade)
         hi = max(h_tail_min, h_max * hs * tail_fade)
         pivot_dims.append((wi, hi))
-        hinges.append(_make_hinge_spec(wi, hi, clearance, compact=(wi < 11.0 or hi < 8.2)))
+        hinges.append(_make_hinge_spec(wi, hi, clearance, compact=(wi < 11.0 or hi < 8.2), style=joint_style))
 
     w_body_end, h_body_end = pivot_dims[-1]
     if params.scales.tail_style == "rattle":
@@ -1501,7 +1684,7 @@ def create_articulated_snake(params: ArticulatedSnakeParams) -> Compound:
         wi = w_body_end + t * (w_tail_end - w_body_end)
         hi = h_body_end + t * (h_tail_end - h_body_end)
         pivot_dims.append((wi, hi))
-        hinges.append(_make_hinge_spec(wi, hi, clearance, compact=True))
+        hinges.append(_make_hinge_spec(wi, hi, clearance, compact=True, style=joint_style))
 
     # Minimum safe pitch per link so rear slot and front face leave >= 0.95 mm solid core
     raw_weights = [0.5 * (pivot_dims[k][0] + pivot_dims[k + 1][0]) for k in range(n_body)]
@@ -1593,7 +1776,7 @@ def create_articulated_snake(params: ArticulatedSnakeParams) -> Compound:
                 )
                 h_f_bead = max(
                     h_tail_min,
-                    hinges[k].z_slot_top + 0.85,
+                    hinges[k].z_slot_top + 0.85 if joint_style == "enclosed" else hinges[k].z_loop_top_1 + 0.65,
                     h_body_end * _clamp(0.90 * ts + 0.10, 0.76, 1.00),
                 )
             link = _build_rattle_bead(
