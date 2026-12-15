@@ -13,19 +13,16 @@
     "rattlesnake_6in": {
       "label": "6\" Diamondback Rattlesnake",
       "description": "6-inch S-curve snake with raised diamond scales and 4-bead rattle tail",
-      "tags": [
-        "Rattlesnake"
-      ],
       "params": {
         "head": {
           "shape": "arrowhead",
-          "width_scale": 1.1,
-          "snout_taper": 0.55
+          "snout_taper": 0.55,
+          "width_scale": 1.1
         },
         "scales": {
+          "rattle_beads": 4,
           "style": "overlapping",
-          "tail_style": "rattle",
-          "rattle_beads": 4
+          "tail_style": "rattle"
         }
       }
     },
@@ -48,18 +45,15 @@
     "coiled_rattler_10in": {
       "label": "10\" Coiled Rattlesnake",
       "description": "254 mm coiled spiral rattlesnake that fits compactly on smaller print beds",
-      "tags": [
-        "Rattlesnake"
-      ],
       "params": {
         "body": {
-          "total_length": 254.0,
-          "layout": "coiled"
+          "layout": "coiled",
+          "total_length": 254
         },
         "scales": {
+          "rattle_beads": 5,
           "style": "overlapping",
-          "tail_style": "rattle",
-          "rattle_beads": 5
+          "tail_style": "rattle"
         }
       }
     },
@@ -71,8 +65,8 @@
           "shape": "arrowhead"
         },
         "scales": {
-          "style": "spiky",
-          "scale_relief": 1.5
+          "scale_relief": 1.5,
+          "style": "spiky"
         }
       }
     },
@@ -93,10 +87,10 @@
       "description": "Compact 114 mm pocket-sized articulated snake",
       "params": {
         "body": {
-          "total_length": 114.0,
-          "width": 15.0,
-          "height": 10.0,
-          "layout": "s_curve"
+          "height": 10,
+          "layout": "s_curve",
+          "total_length": 114,
+          "width": 15
         }
       }
     },
@@ -104,9 +98,12 @@
       "label": "6\" Loose Tolerance (0.5 mm)",
       "description": "Increased 0.5 mm hinge clearance for printers with tighter tolerances or elephant's foot",
       "params": {
+        "head": {
+          "snout_length": 0.9
+        },
         "joints": {
           "clearance": 0.5,
-          "segment_gap": 1.0
+          "segment_gap": 1
         }
       }
     }
