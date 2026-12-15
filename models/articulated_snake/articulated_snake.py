@@ -75,32 +75,32 @@ class HeadParams:
 
     shape: Literal["arrowhead", "viper", "rounded"] = param(
         "arrowhead",
-        description="Triangular arrowhead (wide sharp jowls & pointed snout), balanced viper, or sleek rounded head",
+        description="Broad triangular arrowhead (pit viper / rattlesnake), balanced viper, or sleek rounded python head",
     )
     length_scale: float = param(
         1.0,
-        description="Head length multiplier relative to body width",
-        min=0.7,
-        max=1.6,
+        description="Head length multiplier",
+        min=0.75,
+        max=1.45,
         step=0.05,
     )
     width_scale: float = param(
         1.0,
-        description="Head width / jowl flare multiplier",
-        min=0.75,
-        max=1.6,
+        description="Head width / venom-gland jowl flare multiplier",
+        min=0.80,
+        max=1.45,
         step=0.05,
     )
     height_scale: float = param(
         1.0,
-        description="Head height multiplier (lower = flatter, sleeker venomous profile)",
-        min=0.7,
-        max=1.35,
+        description="Head height multiplier (lower = flatter venomous profile)",
+        min=0.75,
+        max=1.30,
         step=0.05,
     )
-    snout_sharpness: float = param(
-        0.65,
-        description="Snout taper from blunt (0) to sharp arrowhead point (1)",
+    snout_taper: float = param(
+        0.45,
+        description="Snout shape from very broad/blunt (0) to sleeker tapered viper nose (1)",
         min=0.0,
         max=1.0,
         step=0.05,
@@ -109,8 +109,16 @@ class HeadParams:
         1.0,
         description="Eye socket and eyeball size multiplier",
         min=0.6,
-        max=1.5,
+        max=1.4,
         step=0.05,
+    )
+    scale_blend: float = param(
+        0.35,
+        description="Subtle scale texture on the back of the head to blend into the body (0 = smooth head)",
+        min=0.0,
+        max=1.0,
+        step=0.05,
+        when={"scales.style": ["overlapping", "spiky", "viper_scales"]},
     )
 
 
@@ -118,18 +126,26 @@ class HeadParams:
 class ScaleParams:
     """Surface scale pattern and tail style."""
 
-    style: Literal["diamond_scales", "keeled_chevron", "smooth"] = param(
-        "diamond_scales",
-        description="Raised 1-2-1 staggered diamond scales, faceted viper chevrons, or smooth lofted links",
+    style: Literal["overlapping", "spiky", "viper_scales", "smooth"] = param(
+        "overlapping",
+        description="Multi-row brick-laid overlapping scales, swept bush-viper spikes, single-row viper columns, or smooth textureless links",
     )
     scale_relief: float = param(
-        0.9,
-        description="Protrusion height of raised diamond scales",
+        1.3,
+        description="Radial flare height of the overlapping scales or spikes",
         unit="mm",
-        min=0.3,
-        max=2.0,
+        min=0.4,
+        max=3.2,
         step=0.1,
-        when={"style": "diamond_scales"},
+        when={"style": ["overlapping", "spiky", "viper_scales"]},
+    )
+    scale_rows: int = param(
+        3,
+        description="Number of staggered overlapping scale rows per segment",
+        min=2,
+        max=4,
+        step=1,
+        when={"style": "overlapping"},
     )
     tail_style: Literal["tapered", "rattle"] = param(
         "tapered",
@@ -278,17 +294,56 @@ def _make_head_section_wire(
     h: float,
     brow_w: float,
     brow_h: float,
+    relief: float = 0.0,
+    phase: int = 0,
+    scale_pitch_deg: float = 30.0,
+    *,
+    detailed: bool = False,
 ) -> Wire:
-    """Create a closed 7-point angular viper head cross-section on YZ shifted to X = x."""
-    pts = [
-        Vector(x, -0.76 * hw, 0.0),
-        Vector(x, -hw, 0.30 * h),
-        Vector(x, -brow_w * hw, brow_h * h),
-        Vector(x, 0.0, h),
-        Vector(x, brow_w * hw, brow_h * h),
-        Vector(x, hw, 0.30 * h),
-        Vector(x, 0.76 * hw, 0.0),
-    ]
+    """Create a head cross-section with flat belly on YZ at X = x and optional subtle scale texture."""
+    if not detailed and relief <= 0.0:
+        pts = [
+            Vector(x, -0.74 * hw, 0.0),
+            Vector(x, -hw, 0.32 * h),
+            Vector(x, -0.92 * hw, 0.62 * h),
+            Vector(x, -brow_w * hw, brow_h * h),
+            Vector(x, 0.0, h),
+            Vector(x, brow_w * hw, brow_h * h),
+            Vector(x, 0.92 * hw, 0.62 * h),
+            Vector(x, hw, 0.32 * h),
+            Vector(x, 0.74 * hw, 0.0),
+        ]
+        return Wire.make_polygon(pts)
+
+    # Smooth 25-point arch interpolated across the 9 key profile angles for subtle crown/jowl scales
+    # Map angle theta in [-90, 90] through the viper arch control profile
+    key_t = [-90.0, -72.0, -52.0, -28.0, 0.0, 28.0, 52.0, 72.0, 90.0]
+    key_y = [-0.74 * hw, -hw, -0.92 * hw, -brow_w * hw, 0.0, brow_w * hw, 0.92 * hw, hw, 0.74 * hw]
+    key_z = [0.0, 0.32 * h, 0.62 * h, brow_h * h, h, brow_h * h, 0.62 * h, 0.32 * h, 0.0]
+
+    half_p = 0.5 * scale_pitch_deg
+    pts: list[Vector] = []
+    for idx in range(25):
+        theta = -90.0 + idx * 7.5
+        # Piecewise linear interpolation along the arch
+        y0, z0 = key_y[0], key_z[0]
+        for k in range(len(key_t) - 1):
+            if key_t[k] <= theta <= key_t[k + 1]:
+                t = (theta - key_t[k]) / (key_t[k + 1] - key_t[k])
+                y0 = key_y[k] + t * (key_y[k + 1] - key_y[k])
+                z0 = key_z[k] + t * (key_z[k + 1] - key_z[k])
+                break
+        if relief <= 0.0 or abs(theta) >= 78.0:
+            bump = 0.0
+        else:
+            u = (theta + (half_p if phase == 1 else 0.0)) % scale_pitch_deg
+            d = min(u, scale_pitch_deg - u)
+            raw = max(0.0, 1.0 - d / half_p) ** 1.4
+            atten = 1.0 - max(0.0, (abs(theta) - 52.0) / 26.0)
+            bump = raw * atten
+        ny = math.sin(math.radians(theta))
+        nz = math.cos(math.radians(theta))
+        pts.append(Vector(x, y0 + relief * bump * ny, max(0.0, z0 + relief * bump * nz)))
     return Wire.make_polygon(pts)
 
 
@@ -364,6 +419,15 @@ def _build_cross_bar(hinge: _HingeSpec, anchor_hw: float) -> Solid:
     return bp.part.solids()[0]
 
 
+def _dorsal_slant_for_style(style: str) -> float:
+    """Return backward dorsal sweep (dX / dZ) above the hinge zone."""
+    if style == "spiky":
+        return 0.56
+    if style in ("overlapping", "viper_scales"):
+        return 0.42
+    return 0.16
+
+
 def _build_chevron_mask(
     x_rear_0: float,
     x_front_0: float,
@@ -371,42 +435,102 @@ def _build_chevron_mask(
     height: float,
     tan_rear: float,
     tan_front: float,
+    z_hinge_top: float = 7.5,
+    dorsal_slant: float = 0.0,
 ) -> Solid:
-    """Build a V-chevron prism mask that trims both rear and front faces of a segment."""
+    """Build a V-chevron prism mask, vertical in the hinge zone and shingled above it."""
     y_max = half_w + 4.0
-    pts = [
-        (x_rear_0 + y_max * tan_rear, -y_max),
-        (x_rear_0, 0.0),
-        (x_rear_0 + y_max * tan_rear, y_max),
-        (x_front_0 + y_max * tan_front, y_max),
-        (x_front_0, 0.0),
-        (x_front_0 + y_max * tan_front, -y_max),
-    ]
-    with BuildPart() as bp:
-        with BuildSketch(Plane.XY.offset(-1.0)):
-            Polygon(*pts, align=Align.NONE)
-        extrude(amount=height + 4.0)
-    return bp.part.solids()[0]
+
+    def _wire_at(z: float, dx: float) -> Wire:
+        pts = [
+            Vector(x_rear_0 + y_max * tan_rear + dx, -y_max, z),
+            Vector(x_rear_0 + dx, 0.0, z),
+            Vector(x_rear_0 + y_max * tan_rear + dx, y_max, z),
+            Vector(x_front_0 + y_max * tan_front + dx, y_max, z),
+            Vector(x_front_0 + dx, 0.0, z),
+            Vector(x_front_0 + y_max * tan_front + dx, -y_max, z),
+        ]
+        return Wire.make_polygon(pts)
+
+    z_top = max(z_hinge_top + 1.0, height + 4.0)
+    if dorsal_slant <= 0.0:
+        return Solid.loft([_wire_at(-1.0, 0.0), _wire_at(z_top, 0.0)], ruled=True)
+
+    dx_top = -dorsal_slant * (z_top - z_hinge_top)
+    return Solid.loft(
+        [_wire_at(-1.0, 0.0), _wire_at(z_hinge_top, 0.0), _wire_at(z_top, dx_top)],
+        ruled=True,
+    )
 
 
-def _make_diamond_scale(length: float, width: float, relief: float) -> Solid:
-    """Create a 4-faceted keeled diamond scale pointing along -X with a small base skirt."""
-    hl = 0.5 * length
-    hw = 0.5 * width
-    top_plane = Plane(origin=(0.0, 0.0, 0.72 * relief), z_dir=(0.14, 0.0, 1.0))
-    with BuildPart() as bp:
-        with BuildSketch(Plane.XY.offset(-0.35)):
-            Polygon((-hl, 0.0), (0.0, -hw), (hl, 0.0), (0.0, hw), align=Align.NONE)
-        with BuildSketch(top_plane):
-            Polygon(
-                (-0.38 * hl, 0.0),
-                (0.0, -0.14 * hw),
-                (0.32 * hl, 0.0),
-                (0.0, 0.14 * hw),
-                align=Align.NONE,
-            )
-        loft(ruled=True)
-    return bp.part.solids()[0]
+def _make_scaled_section_wire(
+    x: float,
+    hw: float,
+    h: float,
+    relief: float,
+    phase: int,
+    style: str,
+) -> Wire:
+    """Create a cross-section with full-coverage alternating viper scales, spikes, or overlapping rows."""
+    z_c = 0.24 * h
+    a = hw
+    b = max(0.5, h - z_c)
+    if style == "spiky":
+        eff_relief = relief * 1.85
+        power = 2.1
+        pitch_deg = 36.0
+        step_deg = 9.0
+        n_arch = 21
+        atten_start = 54.0
+        atten_scale = 0.30
+    elif style == "overlapping":
+        eff_relief = relief * 1.15
+        power = 1.45
+        pitch_deg = 30.0
+        step_deg = 7.5
+        n_arch = 25
+        atten_start = 55.0
+        atten_scale = 0.25
+    else:
+        eff_relief = relief
+        power = 1.35
+        pitch_deg = 36.0
+        step_deg = 9.0
+        n_arch = 21
+        atten_start = 54.0
+        atten_scale = 0.30
+
+    half_p = 0.5 * pitch_deg
+    pts: list[Vector] = [Vector(x, -0.72 * hw, 0.0)]
+    for idx in range(n_arch):
+        theta_deg = -90.0 + idx * step_deg
+        rad = math.radians(theta_deg)
+        sin_t = math.sin(rad)
+        cos_t = math.cos(rad)
+        y0 = a * sin_t
+        z0 = z_c + b * cos_t
+
+        nx_y = sin_t / max(0.5, a)
+        nx_z = cos_t / b
+        n_len = math.hypot(nx_y, nx_z) or 1.0
+        ny = nx_y / n_len
+        nz = nx_z / n_len
+
+        if style == "smooth" or eff_relief <= 0.0 or abs(theta_deg) >= 89.9:
+            bump = 0.0
+        else:
+            u = (theta_deg + (half_p if phase == 1 else 0.0)) % pitch_deg
+            d = min(u, pitch_deg - u)
+            raw = max(0.0, 1.0 - d / half_p) ** power
+            flank_atten = 1.0 - atten_scale * max(0.0, (abs(theta_deg) - atten_start) / (90.0 - atten_start))
+            bump = raw * flank_atten
+
+        y = y0 + eff_relief * bump * ny
+        z = max(0.0, z0 + eff_relief * bump * nz)
+        pts.append(Vector(x, y, z))
+
+    pts.append(Vector(x, 0.72 * hw, 0.0))
+    return Wire.make_polygon(pts)
 
 
 def _taper_factors(u: float, w_max: float, h_max: float) -> tuple[float, float]:
@@ -426,6 +550,7 @@ def _taper_factors(u: float, w_max: float, h_max: float) -> tuple[float, float]:
 
 
 def _build_body_segment(
+    seg_index: int,
     pitch: float,
     w_rear: float,
     h_rear: float,
@@ -436,6 +561,7 @@ def _build_body_segment(
     segment_gap: float,
     style: str,
     scale_relief: float,
+    scale_rows: int,
 ) -> Solid:
     """Build one articulated body segment with rear pivot at X=0 and front pivot at X=pitch."""
     hw_r = 0.5 * w_rear
@@ -448,62 +574,92 @@ def _build_body_segment(
 
     tan_rear = math.tan(math.radians(28.0))
     tan_front = math.tan(math.radians(10.0))
+    dorsal_slant = _dorsal_slant_for_style(style)
+    if style == "spiky":
+        eff_relief = scale_relief * 1.85
+    elif style == "overlapping":
+        eff_relief = scale_relief * 1.15
+    elif style == "viper_scales":
+        eff_relief = scale_relief
+    else:
+        eff_relief = 0.0
 
-    x_loft_0 = x_rear_0 - 0.8
+    x_loft_0 = x_rear_0 - dorsal_slant * (h_mid + eff_relief) - 1.5
     x_loft_2 = x_front_0 + hw_f * tan_front + 1.2
-    x_loft_1 = 0.55 * x_loft_0 + 0.45 * x_loft_2
+    x_loft_1 = 0.50 * (x_loft_0 + x_loft_2)
+    z_hinge_top = max(rear_hinge.z_slot_top, front_hinge.z_slot_top) + 0.3
 
-    ruled = style != "smooth"
-    unslotted = Solid.loft(
-        [
-            _make_section_wire(x_loft_0, 0.94 * hw_r, 0.95 * h_rear),
-            _make_section_wire(x_loft_1, 1.03 * hw_mid, 1.02 * h_mid),
-            _make_section_wire(x_loft_2, 0.90 * hw_f, 0.90 * h_front),
-        ],
-        ruled=ruled,
-    )
+    if style == "overlapping":
+        dorsal_shift = 0.50 * dorsal_slant * max(0.0, h_mid - z_hinge_top)
+        x_back = x_rear_0 - dorsal_shift
+        x_front = x_front_0 - 0.30 * dorsal_shift
+        vis_span = max(3.0, x_front - x_back)
+        row_step = vis_span / scale_rows
+        base_phase = (seg_index * scale_rows) % 2
+
+        def _dims_at(x: float) -> tuple[float, float]:
+            t = _clamp((x - x_loft_0) / max(1.0, x_loft_2 - x_loft_0), 0.0, 1.0)
+            if t < 0.5:
+                s = t / 0.5
+                return (
+                    (0.98 * hw_r) + s * (1.01 * hw_mid - 0.98 * hw_r),
+                    (0.99 * h_rear) + s * (1.01 * h_mid - 0.99 * h_rear),
+                )
+            s = (t - 0.5) / 0.5
+            return (
+                (1.01 * hw_mid) + s * (0.87 * hw_f - 1.01 * hw_mid),
+                (1.01 * h_mid) + s * (0.87 * h_front - 1.01 * h_mid),
+            )
+
+        wires: list[Wire] = [
+            _make_scaled_section_wire(x_loft_0, 0.98 * hw_r, 0.99 * h_rear, 1.10 * scale_relief, base_phase, style)
+        ]
+        prev_x = x_loft_0
+        for r in range(1, scale_rows):
+            ph = (base_phase + r) % 2
+            x_b = x_back + r * row_step
+            x_val = max(prev_x + 0.15, min(x_loft_2 - 0.45, x_b - 0.16 * row_step))
+            x_pk = max(x_val + 0.15, min(x_loft_2 - 0.25, x_b + 0.12 * row_step))
+            if x_pk > x_val + 0.08:
+                hw_v, h_v = _dims_at(x_val)
+                hw_p, h_p = _dims_at(x_pk)
+                wires.append(_make_scaled_section_wire(x_val, hw_v, h_v, 0.0, ph, style))
+                wires.append(_make_scaled_section_wire(x_pk, hw_p, h_p, 1.00 * scale_relief, ph, style))
+                prev_x = x_pk
+
+        last_ph = (base_phase + scale_rows - 1) % 2
+        wires.append(_make_scaled_section_wire(x_loft_2, 0.87 * hw_f, 0.87 * h_front, 0.0, last_ph, style))
+        unslotted = Solid.loft(wires, ruled=True)
+    else:
+        phase = seg_index % 2
+        ruled = style != "smooth"
+        unslotted = Solid.loft(
+            [
+                _make_scaled_section_wire(x_loft_0, 0.98 * hw_r, 0.99 * h_rear, scale_relief, phase, style),
+                _make_scaled_section_wire(x_loft_1, 1.01 * hw_mid, 1.01 * h_mid, 0.45 * scale_relief, phase, style),
+                _make_scaled_section_wire(x_loft_2, 0.87 * hw_f, 0.87 * h_front, 0.0, phase, style),
+            ],
+            ruled=ruled,
+        )
 
     chevron_mask = _build_chevron_mask(
         x_rear_0=x_rear_0,
         x_front_0=x_front_0,
-        half_w=max(hw_r, hw_f),
-        height=max(h_rear, h_front) + scale_relief + 1.0,
+        half_w=max(hw_r, hw_f) + eff_relief + 2.0,
+        height=max(h_rear, h_front) + eff_relief + 1.0,
         tan_rear=tan_rear,
         tan_front=tan_front,
+        z_hinge_top=z_hinge_top,
+        dorsal_slant=dorsal_slant,
     )
 
-    if style == "diamond_scales":
-        body_span = x_front_0 - x_rear_0
-        d_len = _clamp(0.74 * body_span, 4.2, 8.2)
-        d_wid = _clamp(0.42 * w_rear, 4.4, 9.5)
-        d_scale = _make_diamond_scale(d_len, d_wid, scale_relief)
-
-        # 1 central dorsal diamond scale toward rear half
-        x_dorsal = x_rear_0 + 0.44 * body_span
-        top_scale = d_scale.translate(Vector(x_dorsal, 0.0, h_mid - 0.35))
-
-        # 2 staggered lateral diamond scales on upper flank facets
-        flank_dx = 0.60 * hw_mid
-        flank_dz = 0.24 * h_mid
-        flank_angle = math.degrees(math.atan2(flank_dz, flank_dx))
-        y_lat = 0.32 * hw_mid
-        z_lat = 0.85 * h_mid - 0.28
-        x_lat = x_rear_0 + 0.60 * body_span
-
-        lat_base = _make_diamond_scale(0.88 * d_len, 0.78 * d_wid, 0.82 * scale_relief)
-        right_scale = lat_base.rotate(Axis.X, flank_angle).translate(Vector(x_lat, y_lat, z_lat))
-        left_scale = lat_base.rotate(Axis.X, -flank_angle).translate(Vector(x_lat, -y_lat, z_lat))
-
-        scaled = unslotted + top_scale + right_scale + left_scale
-        shell = (scaled & chevron_mask).solids()[0]
-    else:
-        shell = (unslotted & chevron_mask).solids()[0]
+    shell = (unslotted & chevron_mask).solids()[0]
 
     slot_max_hw = max(rear_hinge.slot_hw_0 + 0.2, hw_r - 1.35)
     slot_cutter = _build_rear_slot_cutter(rear_hinge, slot_max_hw, abs(x_rear_0) + 1.0)
     slotted = shell - slot_cutter
 
-    cross_bar = _build_cross_bar(rear_hinge, anchor_hw=1.3) & unslotted
+    cross_bar = _build_cross_bar(rear_hinge, anchor_hw=1.3) & shell
     embed_rear = x_front_0 - pitch - 0.4
     front_loop = _build_loop(front_hinge, embed_rear_x=embed_rear).translate(Vector(pitch, 0.0, 0.0))
 
@@ -520,103 +676,124 @@ def _build_head(
     style: str,
     scale_relief: float,
 ) -> Solid:
-    """Build the sculpted venomous arrowhead/viper head with rear pivot at X = 0 and snout along +X."""
+    """Build a stout, organic venomous snake head with rear pivot at X = 0 and snout along +X."""
     hw_neck = 0.5 * w_neck
     x_rear_0 = neck_hinge.x_rear_0
     tan_rear = math.tan(math.radians(28.0))
 
     if head_params.shape == "arrowhead":
         brow_w, brow_h = 0.78, 0.88
-        jowl_mult = 1.52
-        eye_ratio = 0.68
-        h_jowl_mult = 1.02
+        jowl_mult = 1.50
+        eye_ratio = 0.72
+        h_jowl_mult = 1.00
     elif head_params.shape == "viper":
-        brow_w, brow_h = 0.72, 0.84
-        jowl_mult = 1.36
-        eye_ratio = 0.74
-        h_jowl_mult = 1.06
+        brow_w, brow_h = 0.70, 0.84
+        jowl_mult = 1.32
+        eye_ratio = 0.76
+        h_jowl_mult = 1.04
     else:
-        brow_w, brow_h = 0.62, 0.76
-        jowl_mult = 1.18
-        eye_ratio = 0.74
-        h_jowl_mult = 1.06
+        brow_w, brow_h = 0.62, 0.78
+        jowl_mult = 1.14
+        eye_ratio = 0.76
+        h_jowl_mult = 1.04
 
     hw_jowl = max(1.02 * hw_neck, hw_neck * jowl_mult * head_params.width_scale)
     h_neck_safe = max(h_neck * head_params.height_scale, neck_hinge.z_slot_top + 1.0)
-    h_head = max(5.5, h_neck * head_params.height_scale)
+    h_head = max(5.8, h_neck * head_params.height_scale)
 
-    tip_factor = 0.36 - 0.22 * head_params.snout_sharpness
-    tip_hw = max(1.5, tip_factor * hw_jowl)
+    snout_ratio = 0.60 - 0.18 * head_params.snout_taper
+    hw_snout = max(2.8, snout_ratio * hw_jowl)
     hw_eye = eye_ratio * hw_jowl
-    h_eye = 0.96 * h_head
-    hw_fore = max(tip_hw + 0.8, (0.36 + 0.12 * (1.0 - head_params.snout_sharpness)) * hw_jowl)
+    h_eye = 0.94 * h_head
 
-    sections = [
-        _make_head_section_wire(x_rear_0 - 0.6, 0.98 * hw_neck, 0.98 * h_neck_safe, brow_w, brow_h),
-        _make_head_section_wire(max(1.6, 0.07 * head_len), 0.94 * hw_neck, 0.98 * h_neck_safe, brow_w, brow_h),
-        _make_head_section_wire(0.26 * head_len, hw_jowl, h_jowl_mult * h_head, brow_w, brow_h),
-        _make_head_section_wire(0.52 * head_len, hw_eye, h_eye, brow_w, brow_h),
-        _make_head_section_wire(0.78 * head_len, hw_fore, 0.68 * h_head, brow_w, brow_h),
-        _make_head_section_wire(head_len, tip_hw, max(2.6, 0.34 * h_head), brow_w, brow_h),
-    ]
-    unslotted = Solid.loft(sections, ruled=(head_params.shape == "arrowhead"))
+    head_relief = (
+        scale_relief * head_params.scale_blend * 0.65 if (style != "smooth" and head_params.scale_blend > 0.0) else 0.0
+    )
+    head_pitch = 30.0 if style == "overlapping" else 36.0
 
-    # Dedicated rear V-chevron cut capped outside the neck so wide jowls are never clipped
+    if head_relief > 0.0:
+        section_specs = [
+            (x_rear_0 - 0.6, 0.98 * hw_neck, 0.98 * h_neck_safe, 1.0 * head_relief, 1),
+            (max(1.5, 0.08 * head_len), 0.92 * hw_neck, 0.95 * h_neck_safe, 0.9 * head_relief, 1),
+            (0.21 * head_len, 0.98 * hw_jowl, 1.00 * h_head, 0.0, 0),
+            (0.26 * head_len, hw_jowl, h_jowl_mult * h_head, 0.85 * head_relief, 0),
+            (0.38 * head_len, 0.96 * hw_jowl, 1.00 * h_head, 0.0, 1),
+            (0.44 * head_len, 0.92 * hw_jowl, 0.99 * h_head, 0.45 * head_relief, 1),
+            (0.56 * head_len, 0.78 * hw_jowl, 0.96 * h_head, 0.0, 0),
+            (0.60 * head_len, hw_eye, h_eye, 0.0, 0),
+            (0.80 * head_len, hw_snout, 0.80 * h_head, 0.0, 0),
+            (0.93 * head_len, 0.72 * hw_snout, 0.60 * h_head, 0.0, 0),
+            (head_len, 0.38 * hw_snout, max(2.8, 0.36 * h_head), 0.0, 0),
+        ]
+        sections = [
+            _make_head_section_wire(x, hw, h, brow_w, brow_h, relief, phase, head_pitch, detailed=True)
+            for x, hw, h, relief, phase in section_specs
+        ]
+        unslotted = Solid.loft(sections, ruled=True)
+    else:
+        sections = [
+            _make_head_section_wire(x_rear_0 - 0.6, 0.98 * hw_neck, 0.98 * h_neck_safe, brow_w, brow_h),
+            _make_head_section_wire(max(1.5, 0.08 * head_len), 0.92 * hw_neck, 0.95 * h_neck_safe, brow_w, brow_h),
+            _make_head_section_wire(0.25 * head_len, hw_jowl, h_jowl_mult * h_head, brow_w, brow_h),
+            _make_head_section_wire(0.42 * head_len, 0.94 * hw_jowl, 1.00 * h_head, brow_w, brow_h),
+            _make_head_section_wire(0.60 * head_len, hw_eye, h_eye, brow_w, brow_h),
+            _make_head_section_wire(0.80 * head_len, hw_snout, 0.80 * h_head, brow_w, brow_h),
+            _make_head_section_wire(0.93 * head_len, 0.72 * hw_snout, 0.60 * h_head, brow_w, brow_h),
+            _make_head_section_wire(head_len, 0.38 * hw_snout, max(2.8, 0.36 * h_head), brow_w, brow_h),
+        ]
+        unslotted = Solid.loft(sections, ruled=False)
+
+    # Dedicated rear V-chevron cut capped outside the neck so wide jowls are never clipped,
+    # vertical in the hinge zone and shingled above z_hinge_top to match Segment 01.
+    dorsal_slant = _dorsal_slant_for_style(style)
+    z_hinge_top = neck_hinge.z_slot_top + 0.3
+    z_top = max(z_hinge_top + 1.0, max(h_neck_safe, h_head) + scale_relief + 6.0)
     y_cap = hw_neck + 1.5
     x_cap = x_rear_0 + y_cap * tan_rear
     y_outer = hw_jowl + 5.0
-    mask_pts = [
-        (x_cap, -y_outer),
-        (x_cap, -y_cap),
-        (x_rear_0, 0.0),
-        (x_cap, y_cap),
-        (x_cap, y_outer),
-        (head_len + 4.0, y_outer),
-        (head_len + 4.0, -y_outer),
-    ]
-    with BuildPart() as mask_bp:
-        with BuildSketch(Plane.XY.offset(-1.0)):
-            Polygon(*mask_pts, align=Align.NONE)
-        extrude(amount=max(h_neck_safe, h_head) + scale_relief + 6.0)
-    rear_chevron_mask = mask_bp.part.solids()[0]
+
+    def _head_mask_wire(z: float, dx: float) -> Wire:
+        pts = [
+            Vector(x_cap + dx, -y_outer, z),
+            Vector(x_cap + dx, -y_cap, z),
+            Vector(x_rear_0 + dx, 0.0, z),
+            Vector(x_cap + dx, y_cap, z),
+            Vector(x_cap + dx, y_outer, z),
+            Vector(head_len + 4.0, y_outer, z),
+            Vector(head_len + 4.0, -y_outer, z),
+        ]
+        return Wire.make_polygon(pts)
+
+    dx_top = -dorsal_slant * (z_top - z_hinge_top)
+    rear_chevron_mask = Solid.loft(
+        [_head_mask_wire(-1.0, 0.0), _head_mask_wire(z_hinge_top, 0.0), _head_mask_wire(z_top, dx_top)],
+        ruled=True,
+    )
 
     head_shell = (unslotted & rear_chevron_mask).solids()[0]
 
-    if style == "diamond_scales":
-        crown_scale = _make_diamond_scale(
-            0.36 * head_len,
-            0.62 * hw_jowl,
-            0.75 * scale_relief,
-        ).translate(Vector(0.34 * head_len, 0.0, 0.98 * h_head - 0.30))
-        floor_box = Box(
-            head_len + 12.0,
-            2.0 * y_outer,
-            max(h_neck_safe, h_head) + scale_relief + 4.0,
-            align=(Align.CENTER, Align.CENTER, Align.MIN),
-        ).translate(Vector(0.45 * head_len, 0.0, 0.0))
-        head_shell = ((head_shell + crown_scale) & rear_chevron_mask & floor_box).solids()[0]
-
-    # Simple recessed eye sockets + inset domed eyeballs tucked beneath the brow shelf
-    r_socket = _clamp(0.16 * hw_jowl * head_params.eye_size, 1.4, min(3.8, 0.42 * h_eye))
+    # Forward brow-tucked eye sockets + inset domed eyeballs
+    r_socket = _clamp(0.155 * hw_jowl * head_params.eye_size, 1.4, min(3.4, 0.38 * h_eye))
     r_eye = max(1.0, r_socket - 0.32)
-    eye_x = 0.50 * head_len
-    eye_y = 0.78 * hw_eye
-    eye_z = 0.62 * h_eye
+    eye_x = 0.59 * head_len
+    eye_y = 0.82 * hw_eye
+    eye_z = 0.66 * h_eye
 
     for sign in (-1.0, 1.0):
         socket = Sphere(r_socket).translate(Vector(eye_x, sign * eye_y, eye_z))
-        eyeball = Sphere(r_eye).translate(Vector(eye_x + 0.08, sign * (eye_y - 0.14), eye_z + 0.04))
+        eyeball = Sphere(r_eye).translate(Vector(eye_x + 0.10, sign * (eye_y - 0.15), eye_z + 0.04))
         head_shell = (head_shell - socket + eyeball).solids()[0]
 
     slot_max_hw = max(neck_hinge.slot_hw_0 + 0.2, hw_neck - 1.2)
     slot_cutter = _build_rear_slot_cutter(neck_hinge, slot_max_hw, abs(x_rear_0) + 1.0)
     slotted = head_shell - slot_cutter
-    cross_bar = _build_cross_bar(neck_hinge, anchor_hw=1.4) & unslotted
+    cross_bar = _build_cross_bar(neck_hinge, anchor_hw=1.4) & head_shell
 
     return (slotted + cross_bar).solids()[0]
 
 
 def _build_tail(
+    tail_phase: int,
     w_root: float,
     h_root: float,
     tail_len: float,
@@ -626,11 +803,22 @@ def _build_tail(
     rattle_beads: int,
     style: str,
     scale_relief: float,
+    scale_rows: int,
 ) -> Solid:
     """Build either a tapered tail tip or a segmented rattlesnake rattle with front pivot at X=0."""
     hw = 0.5 * w_root
     x_front_0 = front_hinge.x_rear_0 - segment_gap
     tan_front = math.tan(math.radians(10.0))
+    dorsal_slant = _dorsal_slant_for_style(style)
+    z_hinge_top = front_hinge.z_slot_top + 0.3
+    if style == "spiky":
+        eff_relief = scale_relief * 1.85
+    elif style == "overlapping":
+        eff_relief = scale_relief * 1.15
+    elif style == "viper_scales":
+        eff_relief = scale_relief
+    else:
+        eff_relief = 0.0
 
     if tail_style == "rattle":
         neck_len = max(4.2, 0.45 * w_root)
@@ -645,10 +833,12 @@ def _build_tail(
         front_mask = _build_chevron_mask(
             x_rear_0=x_neck_end - 2.0,
             x_front_0=x_front_0,
-            half_w=hw,
+            half_w=hw + 1.0,
             height=h_root + 2.0,
             tan_rear=0.0,
             tan_front=tan_front,
+            z_hinge_top=z_hinge_top,
+            dorsal_slant=dorsal_slant,
         )
         tail_body = (neck & front_mask).solids()[0]
 
@@ -678,34 +868,57 @@ def _build_tail(
         x_tip = x_front_0 - tail_len
         tip_hw = max(1.25, 0.22 * hw)
         tip_h = max(2.0, 0.32 * h_root)
-        loft_body = Solid.loft(
-            [
-                _make_section_wire(x_tip, tip_hw, tip_h),
-                _make_section_wire(x_front_0 - 0.45 * tail_len, 0.66 * hw, 0.72 * h_root),
-                _make_section_wire(x_front_0 + hw * tan_front + 0.8, 0.90 * hw, 0.90 * h_root),
-            ],
-            ruled=style != "smooth",
-        )
+        if style == "overlapping":
+            n_tail_rows = scale_rows + 1
+            x_start = x_front_0 + hw * tan_front + 0.8
+            tail_wires: list[Wire] = [_make_scaled_section_wire(x_tip, tip_hw, tip_h, 0.0, tail_phase, style)]
+            for r in range(1, n_tail_rows):
+                u_r = r / n_tail_rows  # 0 at tip, 1 at root
+                ph = (tail_phase + r) % 2
+                x_b = x_tip + u_r * (x_front_0 - x_tip)
+                hw_r = tip_hw + u_r * (0.88 * hw - tip_hw)
+                h_r = tip_h + u_r * (0.88 * h_root - tip_h)
+                rel_r = 0.90 * scale_relief * math.sin(math.pi * u_r)
+                x_val = max(x_tip + 0.5, x_b - 0.14 * (x_front_0 - x_tip) / n_tail_rows)
+                x_pk = min(x_front_0 - 0.2, x_b + 0.10 * (x_front_0 - x_tip) / n_tail_rows)
+                tail_wires.append(_make_scaled_section_wire(x_val, hw_r, h_r, 0.0, ph, style))
+                tail_wires.append(_make_scaled_section_wire(x_pk, hw_r, h_r, rel_r, ph, style))
+            tail_wires.append(_make_scaled_section_wire(x_start, 0.88 * hw, 0.88 * h_root, 0.0, tail_phase, style))
+            loft_body = Solid.loft(tail_wires, ruled=True)
+        else:
+            loft_body = Solid.loft(
+                [
+                    _make_scaled_section_wire(x_tip, tip_hw, tip_h, 0.0, tail_phase, style),
+                    _make_scaled_section_wire(
+                        x_front_0 - 0.45 * tail_len,
+                        0.66 * hw,
+                        0.72 * h_root,
+                        0.85 * scale_relief,
+                        tail_phase,
+                        style,
+                    ),
+                    _make_scaled_section_wire(
+                        x_front_0 + hw * tan_front + 0.8,
+                        0.88 * hw,
+                        0.88 * h_root,
+                        0.0,
+                        tail_phase,
+                        style,
+                    ),
+                ],
+                ruled=style != "smooth",
+            )
         front_mask = _build_chevron_mask(
             x_rear_0=x_tip - 2.0,
             x_front_0=x_front_0,
-            half_w=hw,
-            height=h_root + 2.0,
+            half_w=hw + eff_relief + 2.0,
+            height=h_root + eff_relief + 2.0,
             tan_rear=0.0,
             tan_front=tan_front,
+            z_hinge_top=z_hinge_top,
+            dorsal_slant=dorsal_slant,
         )
         tail_body = (loft_body & front_mask).solids()[0]
-        if style == "diamond_scales":
-            s1 = _make_diamond_scale(0.32 * tail_len, 0.42 * w_root, 0.65 * scale_relief).translate(
-                Vector(x_front_0 - 0.30 * tail_len, 0.0, 0.76 * h_root - 0.25)
-            )
-            floor_box = Box(
-                tail_len + 10.0,
-                w_root + 10.0,
-                h_root + scale_relief + 4.0,
-                align=(Align.CENTER, Align.CENTER, Align.MIN),
-            ).translate(Vector(x_front_0 - 0.5 * tail_len, 0.0, 0.0))
-            tail_body = ((tail_body + s1) & front_mask & floor_box).solids()[0]
 
     front_loop = _build_loop(front_hinge, embed_rear_x=x_front_0 - 2.2)
     return (tail_body + front_loop).solids()[0]
@@ -799,14 +1012,14 @@ def create_articulated_snake(params: ArticulatedSnakeParams) -> Compound:
     segment_gap = params.joints.segment_gap
 
     if params.head.shape == "arrowhead":
-        base_head_len = max(20.0, 1.55 * w_max)
-        jowl_mult = 1.52
+        base_head_len = max(17.0, 1.22 * w_max)
+        jowl_mult = 1.50
     elif params.head.shape == "viper":
-        base_head_len = max(19.0, 1.42 * w_max)
-        jowl_mult = 1.36
+        base_head_len = max(17.0, 1.18 * w_max)
+        jowl_mult = 1.32
     else:
-        base_head_len = max(18.0, 1.32 * w_max)
-        jowl_mult = 1.18
+        base_head_len = max(16.0, 1.12 * w_max)
+        jowl_mult = 1.14
     head_len = base_head_len * params.head.length_scale
 
     if params.scales.tail_style == "rattle":
@@ -844,8 +1057,11 @@ def create_articulated_snake(params: ArticulatedSnakeParams) -> Compound:
         pitches.append(max(l_min, p_k))
 
     w_head_jowl = pivot_dims[0][0] * jowl_mult * params.head.width_scale
-    coil_w = max(w_max, w_head_jowl)
-    max_yaw = _max_safe_yaw_deg(w_max, clearance, segment_gap)
+    eff_mult = 1.85 if params.scales.style == "spiky" else (1.15 if params.scales.style == "overlapping" else 1.0)
+    flank_extra = params.scales.scale_relief * eff_mult * 0.75 if params.scales.style != "smooth" else 0.0
+    eff_w = w_max + 2.0 * flank_extra
+    coil_w = max(eff_w, w_head_jowl)
+    max_yaw = _max_safe_yaw_deg(eff_w, clearance, segment_gap)
     pivots, seg_headings = _compute_spine_chain(
         pitches=pitches,
         layout=params.body.layout,
@@ -873,6 +1089,7 @@ def create_articulated_snake(params: ArticulatedSnakeParams) -> Compound:
     # Body segments k = 0..n_seg-1: rear pivot at P_{k+1}, front pivot at P_k
     for k in range(n_seg):
         seg = _build_body_segment(
+            seg_index=k,
             pitch=pitches[k],
             w_rear=pivot_dims[k + 1][0],
             h_rear=pivot_dims[k + 1][1],
@@ -883,6 +1100,7 @@ def create_articulated_snake(params: ArticulatedSnakeParams) -> Compound:
             segment_gap=segment_gap,
             style=params.scales.style,
             scale_relief=params.scales.scale_relief,
+            scale_rows=params.scales.scale_rows,
         )
         seg = seg.rotate(Axis.Z, seg_headings[k]).translate(pivots[k + 1])
         seg.label = f"Segment {k + 1:02d}"
@@ -894,6 +1112,7 @@ def create_articulated_snake(params: ArticulatedSnakeParams) -> Compound:
     if params.body.layout == "s_curve":
         tail_heading += min(0.5 * params.body.curve_amplitude, 0.5 * max_yaw) * math.sin(2.0 * math.pi)
     tail = _build_tail(
+        tail_phase=(n_seg * params.scales.scale_rows) % 2 if params.scales.style == "overlapping" else n_seg % 2,
         w_root=pivot_dims[-1][0],
         h_root=pivot_dims[-1][1],
         tail_len=tail_len,
@@ -903,6 +1122,7 @@ def create_articulated_snake(params: ArticulatedSnakeParams) -> Compound:
         rattle_beads=params.scales.rattle_beads,
         style=params.scales.style,
         scale_relief=params.scales.scale_relief,
+        scale_rows=params.scales.scale_rows,
     )
     tail = tail.rotate(Axis.Z, tail_heading).translate(pivots[-1])
     tail.label = "Rattle" if params.scales.tail_style == "rattle" else "Tail"
