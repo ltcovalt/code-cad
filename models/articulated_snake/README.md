@@ -4,10 +4,10 @@ Parametric print-in-place articulated snake built with `build123d` for SliderCAD
 
 ## Features
 
-- **Raised 1-2-1 diamond scales** (`diamond_scales`), faceted viper chevrons (`keeled_chevron`), or smooth lofted links (`smooth`)
+- **Full-coverage scale styles**: choose `overlapping` (multi-row brick-laid overlapping reptile scales with tunable `scale_rows`), `spiky` (dramatic swept bush-viper spikes), `viper_scales` (single-row shingled scale columns), or `smooth` (sleek textureless links)
 - **Support-free print-in-place hinges**: horizontal cross-bar and closed-loop joints sitting flush on `Z = 0` with tunable `clearance`
-- **Adjustable venomous head (`head`)**: choose `arrowhead` (wide jowls & pointed snout), `viper`, or `rounded`, and tune `length_scale`, `width_scale`, `height_scale`, `snout_sharpness`, and `eye_size`
-- **Optional rattle tail**: choose between a sleek `tapered` tail tip or a segmented `rattle` with configurable bead count
+- **Adjustable venomous head (`head`)**: choose `arrowhead` (broad pit-viper jowls & blunt snout), `viper`, or `rounded`, and tune `length_scale`, `width_scale`, `height_scale`, `snout_taper`, `snout_length`, `nose_tip_radius`, `cheek_length`, `cheek_radius`, `eye_size`, and `scale_blend` (subtle rear-head scale transition)
+- **Articulated tail & rattle**: choose between an individually articulated `tapered` tail (`tail_segments`) or an individually articulated `rattle` (`rattle_beads`) that follows the spine curve all the way to the tip, with `tail_scale` to adjust overall tail size
 - **Three build-plate layouts**: `s_curve`, `straight`, and `coiled` spiral
 
 ## Printing Recommendations
