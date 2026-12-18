@@ -1,43 +1,4 @@
-"""
-Vertical stacking C-sleeve caddy for RC buggy and stadium truck tires.
-
-Builds a rigid, sleek, 100% support-free 3D-printable vertical stacking tire
-caddy pre-configured for 1/10 scale 2WD carpet buggies (Schumacher Cougar LD2,
-XRAY XB2, Team Associated B6/B7) running 2.2" carpet tires such as JConcepts
-3DP, Fuzz Bite, Pin Swag, and Schumacher Cactus/Mezzo, with built-in profiles
-for 2WD wide fronts, 4WD carpet, 2WD dirt/clay, stadium truck, and custom sizes.
-
-Features:
-- Built-in 1/10 RC tire profiles (2WD Carpet Slim, 2WD Carpet Wide, 4WD Carpet,
-  2WD Dirt/Clay, Stadium Truck) plus custom front/rear OD and width
-- Four stacking arrangements:
-  - `per_set`: 1 complete matched set (2 rears + 2 fronts) per tower (default:
-    2 towers = 2 full sets / 8 tires, balanced height and unified lid)
-  - `by_axle`: dedicated snug-fit front and rear towers
-  - `rears_only` / `fronts_only`: uniform single-size tire stacks
-- Reinforced C-sleeve support (`c_sleeve`, default):
-  - Continuous ~265° curved shell with a configurable ~95° front opening and
-    smooth rounded jaw tips (C-clip retention mechanic — captures even slim
-    72-76 mm 2WD front tires inside an 86.5 mm rear-sized sleeve while keeping
-    plenty of finger access)
-  - Shared-wall twin/multi-tower fusion: adjacent towers overlap to partially
-    share their inner wall into one compact, ultra-rigid monolithic body
-  - 45° external base root gusset collar where the C-sleeve meets the base
-  - Configurable vertical lightening slots (`cutout_count` up to 12 honored
-    across each tower's clear arc, `cutout_width`, and `cutout_shape`:
-    `crowned_arch`, smooth `teardrop`, `stadium`, or `hex_truss`)
-- Dedicated Lid group (`LidParams`) supporting BOTH:
-  - `outer_cap`: slip-over outer-skirt lid contoured to the tower exterior
-    (unified figure-8 lid for equal-height shared-wall towers; zero interior
-    height lost)
-  - `inner_plug`: individual slotted press-fit plug lid per tower with
-    automatic sleeve headroom so the plug never contacts the top tire
-  - Single-part (`caddy` / `lid`) or combined build-plate export (`both`)
-- Form-fitting contoured base or auto-sized Gridfinity 42 mm modular base
-- Optional alternative center-spindle modes (`m4_rod`, `m5_rod`, `printed_post`)
-  and optional 12 mm wheel-hex centering boss
-- Single-tower Test Fit mode to quickly verify tire OD and lid fit in one print
-"""
+"""Stacking towers with a snap-on lid for 1/10 RC buggy and truck tires."""
 
 from __future__ import annotations
 
@@ -50,6 +11,7 @@ from build123d import *
 from slidercad import group, param, register_libraries
 
 register_libraries(__file__)
+from helpers.sketches import rounded_rectangle
 from slidercad_models.components.gridfinity_base import (
     GRIDFINITY_CORNER_RADIUS,
     GRIDFINITY_FOOT_HEIGHT,
@@ -96,7 +58,7 @@ class _StackSpec:
 
 @dataclass
 class TireParams:
-    """Tire class profile, custom dimensions, and clearance margins."""
+    """Tire size and fit."""
 
     tire_profile: Literal[
         "buggy_2wd_carpet_slim",
@@ -108,12 +70,12 @@ class TireParams:
     ] = param(
         "buggy_2wd_carpet_slim",
         label="Tire Profile",
-        description="Standard 1/10 RC tire size preset (2WD Carpet Slim fits 3DP, Fuzz Bite, Pin Swag on LD2/XB2)",
+        description="Common 1/10 tire sizes, or Custom to enter your own",
     )
     rear_od: float = param(
         84.0,
         label="Rear Outer Diameter",
-        description="Rear tire outer diameter including tread",
+        description="Measure across the tire, including the tread",
         unit="mm",
         min=40.0,
         max=160.0,
@@ -123,7 +85,7 @@ class TireParams:
     rear_width: float = param(
         41.0,
         label="Rear Tire Width",
-        description="Rear tire overall width",
+        description="Measure the tire at its widest",
         unit="mm",
         min=15.0,
         max=80.0,
@@ -133,7 +95,7 @@ class TireParams:
     front_od: float = param(
         76.0,
         label="Front Outer Diameter",
-        description="Front tire outer diameter including tread",
+        description="Measure across the tire, including the tread",
         unit="mm",
         min=40.0,
         max=160.0,
@@ -143,7 +105,7 @@ class TireParams:
     front_width: float = param(
         24.0,
         label="Front Tire Width",
-        description="Front tire overall width",
+        description="Measure the tire at its widest",
         unit="mm",
         min=12.0,
         max=80.0,
@@ -153,7 +115,7 @@ class TireParams:
     radial_clearance: float = param(
         2.5,
         label="Tire Fit Clearance",
-        description="Extra diameter added inside each sleeve around the nominal tire OD",
+        description="Extra diameter inside each sleeve; raise it if tires stick",
         unit="mm",
         min=0.0,
         max=10.0,
@@ -162,7 +124,7 @@ class TireParams:
     stack_clearance: float = param(
         4.0,
         label="Vertical Headroom",
-        description="Extra breathing room above the nominal tire stack (inner-plug lids add their plug depth automatically)",
+        description="Extra height above the tires; inner plug lids add their own depth",
         unit="mm",
         min=0.0,
         max=30.0,
@@ -172,16 +134,16 @@ class TireParams:
 
 @dataclass
 class LayoutParams:
-    """How tires are grouped into vertical towers and arranged on the base."""
+    """How tires are grouped into towers."""
 
     arrangement: Literal["per_set", "by_axle", "rears_only", "fronts_only"] = param(
         "per_set",
-        description="Per Set stacks 2 rears + 2 fronts per tower; By Axle creates snug-fit dedicated front and rear towers",
+        description="Per set puts two rears and two fronts in each tower; by axle gives each size its own towers",
     )
     sets: int = param(
         1,
         label="Number of Tire Sets",
-        description="Full sets of 4 tires (2 fronts + 2 rears per set; 2 sets = 8 tires total)",
+        description="Each set is two fronts and two rears",
         min=1,
         max=6,
         step=1,
@@ -208,7 +170,7 @@ class LayoutParams:
     columns: Optional[int] = param(
         None,
         label="Grid Columns",
-        description="Towers per row along X (Auto = 1 row up to 3 towers, 2 rows for 4+ towers)",
+        description="Towers side by side before starting a new row; Auto chooses",
         min=1,
         max=6,
         step=1,
@@ -216,7 +178,7 @@ class LayoutParams:
     shared_wall_thickness: float = param(
         4.6,
         label="Shared Inner Wall",
-        description="Center-to-center wall thickness between adjacent tire bores (< 2× sleeve wall merges towers into a shared wall)",
+        description="Wall between neighboring tires; thin values merge the towers",
         unit="mm",
         min=3.0,
         max=25.0,
@@ -226,17 +188,17 @@ class LayoutParams:
 
 @dataclass
 class SupportParams:
-    """C-sleeve wall geometry or optional center rod/spindle."""
+    """Sleeve, threaded rod or post that holds the tires."""
 
     support_style: Literal["c_sleeve", "m4_rod", "m5_rod", "printed_post"] = param(
         "c_sleeve",
-        description="Continuous C-clip style outer sleeve (recommended), M4/M5 threaded rod, or printed center post",
+        description="Open-fronted sleeve, threaded rod, or printed center post",
     )
     # --- C-sleeve parameters ---
     opening_angle: float = param(
         90.0,
         label="Front Opening Angle",
-        description="Front C-opening angle (95° gives a ~64 mm chord on an 86.5 mm sleeve, retaining even slim 2WD fronts)",
+        description="Wider is easier to reach into; narrower holds slim tires better",
         unit="°",
         min=60.0,
         max=160.0,
@@ -256,7 +218,7 @@ class SupportParams:
     height_ratio: float = param(
         1.0,
         label="Sleeve Height Ratio",
-        description="Sleeve height as a fraction of full stack + headroom (1.0 supports lids cleanly)",
+        description="Sleeve height as a fraction of the tire stack; lids need the full height",
         min=0.35,
         max=1.05,
         step=0.05,
@@ -265,7 +227,7 @@ class SupportParams:
     root_gusset: float = param(
         3.2,
         label="Base Root Chamfer",
-        description="45° external reinforcement ramp where the C-sleeve meets the base plate (0 = none)",
+        description="Sloped reinforcement where the sleeve meets the base; 0 removes it",
         unit="mm",
         min=0.0,
         max=8.0,
@@ -275,7 +237,7 @@ class SupportParams:
     # --- Hardware threaded-rod parameters ---
     rod_clearance: float = param(
         0.4,
-        description="Clearance added to nominal M4/M5 threaded rod diameter for through-holes",
+        description="Extra diameter in the threaded rod holes",
         unit="mm",
         min=0.1,
         max=1.0,
@@ -285,7 +247,7 @@ class SupportParams:
     # --- Printed center post parameters ---
     post_diameter: float = param(
         4.0,
-        description="Printed center spindle diameter (4.0 mm clears standard 4.5-5.0 mm 1/10 buggy wheel bores)",
+        description="Keep it smaller than the bore of your wheels",
         unit="mm",
         min=3.0,
         max=12.0,
@@ -295,13 +257,13 @@ class SupportParams:
     clip_hole: bool = param(
         True,
         label="Body-Clip Retention Hole",
-        description="Cross-drilled hole near top of each printed spindle for an RC body clip (R-clip)",
+        description="Hole near the top of each post for an RC body clip",
         when={"support_style": "printed_post"},
     )
     clip_hole_diameter: float = param(
         1.8,
         label="Clip Hole Diameter",
-        description="Diameter of the cross-drilled RC body-clip hole",
+        description="Match it to the wire of your body clips",
         unit="mm",
         min=1.2,
         max=3.5,
@@ -312,12 +274,12 @@ class SupportParams:
     hex_seat: bool = param(
         False,
         label="12 mm Hex Wheel Seat",
-        description="Optional raised 12 mm hex centering boss on the floor (useful for center-rod modes; not needed with C-sleeve)",
+        description="Raised hex on the floor that centers the wheel; not needed with the sleeve",
     )
     hex_flat_size: float = param(
         11.6,
         label="Hex Across-Flats",
-        description="Across-flats width of the hex boss (11.6 mm slips cleanly into a 12 mm buggy wheel hex)",
+        description="Make it slightly smaller than the hex in your wheels",
         unit="mm",
         min=8.0,
         max=17.5,
@@ -327,7 +289,7 @@ class SupportParams:
     hex_seat_height: float = param(
         4.0,
         label="Hex Seat Height",
-        description="Height of the hex centering boss above the tire well floor",
+        description="Height of the hex above the floor",
         unit="mm",
         min=2.0,
         max=10.0,
@@ -338,16 +300,16 @@ class SupportParams:
 
 @dataclass
 class CutoutsParams:
-    """Print-friendly wall lightening cutouts, tier ribs, and margins."""
+    """Openings in the sleeve walls."""
 
     enabled: bool = param(
         True,
-        description="Cut print-friendly windows in the C-sleeve walls to save filament while keeping solid rim and base bands",
+        description="Openings in the sleeve walls that save filament",
     )
     count: int = param(
         16,
         label="Columns per Tower",
-        description="Number of cutout columns distributed evenly across each tower's clear outer/back arc",
+        description="Columns of cutouts spread around each tower",
         min=1,
         max=24,
         step=1,
@@ -356,7 +318,7 @@ class CutoutsParams:
     rows: int = param(
         6,
         label="Vertical Tiers",
-        description="Vertical tiers of cutouts separated by solid horizontal stiffening rings",
+        description="Levels of cutouts, separated by solid rings",
         min=1,
         max=16,
         step=1,
@@ -365,7 +327,7 @@ class CutoutsParams:
     width: float = param(
         16.0,
         label="Cutout Width",
-        description="Target width of each cutout (auto-clamped to preserve solid ribs). Honeycomb: hex width, which sets the number of columns and tiers; with a cut shared wall the width is adjusted slightly (or capped) to fit the arc beside it",
+        description="Narrowed when needed to keep solid ribs; for honeycomb it also sets how many fit",
         unit="mm",
         min=3.0,
         max=28.0,
@@ -374,7 +336,7 @@ class CutoutsParams:
     rib_height: float = param(
         3.2,
         label="Tier Rib Height",
-        description="Height of each solid horizontal stiffening ring between cutout tiers (Honeycomb: web thickness between hexes)",
+        description="Solid ring between levels; for honeycomb, the web between hexes",
         unit="mm",
         min=1.2,
         max=20.0,
@@ -383,7 +345,7 @@ class CutoutsParams:
     top_margin: float = param(
         8.0,
         label="Top Margin",
-        description="Solid rim band kept above the top cutout tier (keep >= lid engagement depth for snap-lid grip)",
+        description="Solid band above the cutouts; keep it at least as deep as the lid",
         unit="mm",
         min=2.0,
         max=30.0,
@@ -392,7 +354,7 @@ class CutoutsParams:
     bottom_margin: float = param(
         8.0,
         label="Bottom Margin",
-        description="Solid base band kept below the bottom cutout tier (above the base floor)",
+        description="Solid band below the cutouts",
         unit="mm",
         min=2.0,
         max=30.0,
@@ -401,7 +363,7 @@ class CutoutsParams:
     edge_margin: float = param(
         6.0,
         label="Opening Edge Margin",
-        description="Solid edge width kept between the front C-opening jaw tips and the outermost cutouts",
+        description="Solid edge beside the front opening",
         unit="mm",
         min=2.5,
         max=35.0,
@@ -410,41 +372,41 @@ class CutoutsParams:
     shape: Literal["crowned_arch", "teardrop", "stadium", "hex_truss", "honeycomb"] = param(
         "hex_truss",
         label="Cutout Shape",
-        description="Crowned Arch (45° shoulders + short flat bridge), smooth Teardrop (<= 45° flanks + rounded crest), Stadium, stacked Hex Truss, or Honeycomb (hexes in offset rows with uniform diagonal webs)",
+        description="Shape of the openings; honeycomb offsets its rows of hexes",
     )
     shared_wall: bool = param(
         False,
         label="Cutout Shared Center Wall",
-        description="Allow cutouts through the shared inner wall between adjacent towers for visual symmetry (off by default to prevent tire pins snagging)",
+        description="Also cut the wall between towers; off keeps tire pins from snagging",
     )
 
 
 @dataclass
 class LidParams:
-    """Press-fit outer cap or inner plug lid (or M4/M5 knob) and multi-part export layout."""
+    """Lid style and fit, and which parts to export."""
 
     output: Literal["both", "caddy", "lid"] = param(
         "both",
         label="Output Parts",
-        description="Generate Caddy + Lid(s) together on one build plate, Caddy only, or Lid/Knob only",
+        description="Export the caddy and lid on one plate, or one at a time",
         when={"support.support_style": ["c_sleeve", "m4_rod", "m5_rod"]},
     )
     style: Literal["outer_cap", "inner_plug"] = param(
         "outer_cap",
         label="Lid Style",
-        description="Outer Cap slips over the outside of equal-height towers (zero interior height lost); Inner Plug fits inside each tower individually",
+        description="Outer cap fits over towers of equal height; inner plug fits inside each tower",
         when={"support.support_style": "c_sleeve", "output": ["both", "lid"]},
     )
     lid_target: Literal["rear", "front"] = param(
         "rear",
         label="Single Lid Size",
-        description="Choose rear or front tower diameter when exporting a single Inner Plug lid for By-Axle layouts",
+        description="Which tower size a lid exported on its own should fit",
         when={"support.support_style": "c_sleeve", "output": "lid", "style": "inner_plug"},
     )
     clearance: float = param(
         0.25,
         label="Press-Fit Clearance",
-        description="Radial clearance between lid skirt/plug and sleeve wall (smaller = tighter press fit)",
+        description="Gap between the lid and sleeve; smaller fits tighter",
         unit="mm",
         min=0.05,
         max=0.8,
@@ -454,7 +416,7 @@ class LidParams:
     skirt_depth: float = param(
         7.0,
         label="Engagement Depth",
-        description="Overlap depth of the outer cap skirt or inner plug inside/outside the top of the C-sleeve",
+        description="How far the lid overlaps the sleeve",
         unit="mm",
         min=5.0,
         max=16.0,
@@ -464,7 +426,7 @@ class LidParams:
     snap_bead: float = param(
         0.85,
         label="Snap Retention Bead",
-        description="45° interlocking snap-bead height on the rim and lid skirt (0 = friction fit only; 0.85 mm gives a positive snap in PCTG/PETG)",
+        description="Higher snaps harder; 0 holds by friction only",
         unit="mm",
         min=0.0,
         max=1.4,
@@ -474,19 +436,19 @@ class LidParams:
     inner_align_lip: bool = param(
         True,
         label="Inner Anti-Warp Lip",
-        description="Add a short 4 mm inner alignment ring inside the outer cap to back up the C-sleeve against the snap bead",
+        description="Short ring inside the cap that keeps the sleeve pressed against the snap bead",
         when={"support.support_style": "c_sleeve", "output": ["both", "lid"], "style": "outer_cap"},
     )
     flexure_slots: bool = param(
         False,
         label="Skirt Flexure Slots",
-        description="Add vertical relief slots around the outer cap skirt so rigid filaments snap smoothly over the rim bead",
+        description="Slots that let a rigid plastic cap flex over the snap bead",
         when={"support.support_style": "c_sleeve", "output": ["both", "lid"], "style": "outer_cap"},
     )
     bed_gap: float = param(
         12.0,
         label="Build-Plate Gap",
-        description="Spacing between the caddy and laid-out lid(s) on the build plate when exporting Both",
+        description="Space between the caddy and lid when they share a plate",
         unit="mm",
         min=4.0,
         max=40.0,
@@ -497,11 +459,11 @@ class LidParams:
 
 @dataclass
 class BaseParams:
-    """Base plate thickness, contoured skirt margin, and bottom bevel."""
+    """Base thickness and edges."""
 
     base_thickness: float = param(
         4.0,
-        description="Solid floor thickness beneath the tire towers (use >= 6 mm for M4/M5 underside nut traps)",
+        description="The nut underneath needs about 6 mm for an M4 rod or 6.5 mm for M5",
         unit="mm",
         min=3.0,
         max=15.0,
@@ -510,7 +472,7 @@ class BaseParams:
     rim_height: float = param(
         0.0,
         label="Extra Base Rim Height",
-        description="Raised recessed-well rim height for center-rod modes (C-sleeve rises directly from the base floor)",
+        description="Depth of the recess each tire sits in; not used by the sleeve",
         unit="mm",
         min=0.0,
         max=16.0,
@@ -520,7 +482,7 @@ class BaseParams:
     base_margin: float = param(
         0.5,
         label="Contoured Base Margin",
-        description="Extra radial margin around the base beyond the sleeve + root gusset (0 = flush with gusset)",
+        description="Extra base around the towers; 0 ends flush with the root chamfer",
         unit="mm",
         min=0.0,
         max=10.0,
@@ -540,11 +502,11 @@ class BaseParams:
 
 @dataclass
 class TestFitParams:
-    """Single-tower test-fit mode for fast tire OD and press-fit lid verification."""
+    """Short tower for checking the tire and lid fit."""
 
     enabled: bool = param(
         False,
-        description="Generate a short single-tower C-sleeve ring (plus matching lid when Output=Both) to verify tire and lid fit fast",
+        description="Print one short tower, with its lid, to check the fit first",
     )
     height: float = param(
         22.0,
@@ -559,7 +521,7 @@ class TestFitParams:
 
 @dataclass
 class RcTireCaddyParams:
-    """Master parameter schema for the RC Tire Storage Caddy generator."""
+    """Parameters for the RC tire caddy."""
 
     tire: TireParams = group(TireParams)
     layout: LayoutParams = group(LayoutParams)
@@ -583,15 +545,6 @@ def resolve_tire_dimensions(tire: TireParams) -> tuple[float, float, float, floa
     if tire.tire_profile == "custom":
         return (tire.rear_od, tire.rear_width, tire.front_od, tire.front_width)
     return TIRE_PROFILES[tire.tire_profile]
-
-
-def _rounded_rect(width: float, height: float, radius: float) -> None:
-    """Add a centered rectangle (rounded when radius > 0) inside an active BuildSketch."""
-    r = min(radius, width / 2.0 - 0.1, height / 2.0 - 0.1)
-    if r > 0.05:
-        RectangleRounded(width, height, r)
-    else:
-        Rectangle(width, height)
 
 
 def _uses_inner_plug_lid(params: RcTireCaddyParams, stacks: list[_StackSpec]) -> bool:
@@ -1577,7 +1530,7 @@ def _build_caddy_body(
         # 2. Main base slab: Gridfinity rectangle OR form-fitting contoured circles
         with BuildSketch(Plane.XY.offset(base_z)):
             if use_gridfinity:
-                _rounded_rect(outer_x, outer_y, GRIDFINITY_CORNER_RADIUS)
+                rounded_rectangle(outer_x, outer_y, GRIDFINITY_CORNER_RADIUS)
             elif tf.enabled:
                 Circle(outer_x / 2.0)
             else:
