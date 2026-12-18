@@ -1,54 +1,23 @@
 # Quarter-Turn Lug
 
-Drops into a T-slot and locks with a 90° turn. This is the shared part that holds the [utility hook](../tslot_hook/) and [panel mount block](../panel_mount_block/) to the extrusion; on its own, it prints a test plug for checking the fit.
+Drops into a T-slot and locks with a 90° turn. It is the shared part that holds the [Utility Hook](../tslot_hook/) and [Panel Mount Block](../panel_mount_block/) in place, and prints on its own as a test plug.
 
-## Checking the Fit
+## Features
 
-Set `standalone_style` to `test_plug` and print it. The plug has a thumb grip marked with the settings that change the fit:
+- Follows the shape of any extrusion in the [T-Slot Profile](../tslot_profile/) spec
+- Stops at 90°, turning either way to lock
+- Prints on its side, so the layers run along the neck where the load is
 
-| Mark | Parameter | If the fit is wrong |
-| :--- | :--- | :--- |
-| `W` | `width_clearance` | Raise it if the plug will not drop into the slot |
-| `S` | `stop_clearance` | Raise it if the plug stops before 90°, lower it if it turns past |
-| `N` | `neck_clearance` | Raise it if the plug is too tight to turn, lower it if it rattles in and out |
+## Measuring and Fit
 
-Plain numbers are millimeters, so the default plug reads `W.25`, `S0` and `N+.05`. Use the values that fit in the `lug` settings of the hook or panel block.
+Set **Standalone Output** to **Test Plug**, print it, and try it in your extrusion. The grip is marked with the settings that change the fit, in millimeters:
 
-If the corners rub during the turn, raise `cavity_clearance`, which is not marked on the plug.
+- **W**, Slot Width Clearance: raise it if the plug will not drop in.
+- **S**, Stop Clearance: raise it if the plug stops before 90°, or lower it if it turns too far.
+- **N**, Neck Length Offset: raise it if the plug is too tight to turn, or lower it if it is loose once locked.
 
-## Other Options
+If the corners rub as it turns, raise **Sweep Clearance**, which is not marked. Then use the same values under **Lug** in the hook or panel block.
 
-- **Turn direction**: clockwise to lock, seen from outside the slot, or counterclockwise. `rotation_stop` off removes the stop, so it turns freely either way.
-- **Depth**: fills the slot down to its floor unless you set `head_thickness`.
-- **Standalone output**: `dovetail_side` (default) is the insert style the hook uses, and `dovetail_vertical` the style the panel block uses. Print spares from the hook or block itself with its `lug` part output, so the dovetail size matches.
+## Notes
 
-## Presets
-
-| Preset | Description |
-| :--- | :--- |
-| **Snug Cam Fit** *(default)* | Standard clearances with a 90° stop |
-| **Loose Drop-In Fit** | More clearance, for painted or powder-coated extrusion or an uncalibrated printer |
-| **Tight Cam Preload** | Less clearance, for a firm clamp |
-| **Bidirectional (No Stop)** | No stop, turns either way |
-
-All use the 15 series [profile](../tslot_profile/); change `profile` for another extrusion.
-
-## Printing
-
-Prints flat on its side without supports, so its layers run along the neck rather than across it.
-
-## Usage
-
-```bash
-python tslot/quarter_turn_lug/quarter_turn_lug.py --preset loose_fit --export stl
-```
-
-To build it into another model, bind the lug's profile to the model's own so both always match:
-
-```python
-from tslot.quarter_turn_lug import QuarterTurnLugParams
-
-lug: QuarterTurnLugParams = group(QuarterTurnLugParams, bind={"profile": "profile"})
-```
-
-`compute_dovetail_spec` and `create_lug_dovetail_socket` make the matching socket. [`tslot_hook.py`](../tslot_hook/tslot_hook.py) shows the full pattern.
+Print spare lugs from the hook or panel block, not from here, so the dovetail matches.

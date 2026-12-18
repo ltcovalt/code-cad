@@ -1,21 +1,12 @@
 # T-Slot Extrusion
 
-A length of T-slot extrusion, drawn from a [T-slot profile](../tslot_profile/). The other T-slot models show it as the bar they mount to.
+A length of T-slot extrusion. Other T-slot models show it as the bar they mount to, and you can print it as a stand-in for testing fit.
 
-- `profile`: the extrusion series to draw.
-- `length`: 80 mm by default.
-- `centered`: centers the bar on Z = 0 instead of standing it on the build plate.
+## Features
 
-It can also be printed, as a stand-in for testing the fit of other parts or to compare a profile with a real bar. It is not a structural replacement for aluminum.
+- Draws any extrusion in the [T-Slot Profile](../tslot_profile/) spec
+- Includes the slot lips, cavity, corner hollows and center bore
 
-## Usage
+## Notes
 
-```bash
-python tslot/tslot_extrusion/tslot_extrusion.py --export stl
-```
-
-In a model's `preview_<stem>`, use `reference_extrusion(profile, length)`, which returns a bar centered on Z = 0:
-
-```python
-from tslot.tslot_extrusion import reference_extrusion
-```
+A printed bar is for checking fit only. It is not a substitute for aluminum.

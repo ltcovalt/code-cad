@@ -9,34 +9,32 @@ Luke's personal [SliderCAD](https://github.com/slidercad/slidercad) model librar
 
 ## Models
 
-Each model's README covers its options, presets and printing advice.
-
 | Model | Description |
 | :--- | :--- |
-| [Articulated Snake](models/articulated_snake/) | Print-in-place snake with four scale styles, a tapered or rattle tail, and S-curve, straight or coiled layouts |
-| [Container Lid](models/container_lid/) | Snap-fit lid for round and rectangular food containers, with Pyrex and Anchor Hocking presets (work in progress) |
-| [RC LiPo Battery Caddy](models/rc_battery_caddy/) | Rack for RC LiPo hardcase packs in grid, pinwheel or auto-packed layouts, on a flat or Gridfinity base |
-| [RC Tire Caddy](models/rc_tire_caddy/) | Stacking towers with a snap-on lid for 1/10 RC buggy and truck tires, on a contoured or Gridfinity base |
-| [Sterilite Gasket Latch](models/sterilite_gasket_latch/) | Replacement latch for Sterilite Gasket Box containers (work in progress, dimensions are estimates) |
+| [Articulated Snake](models/articulated_snake/) | Flexible print-in-place snake with a choice of scales, heads and tails |
+| [Container Lid](models/container_lid/) | Replacement snap-on lid for glass food containers (work in progress) |
+| [RC LiPo Battery Caddy](models/rc_battery_caddy/) | Storage rack and pit caddy for RC LiPo hardcase packs |
+| [RC Tire Caddy](models/rc_tire_caddy/) | Stacking towers with a snap-on lid for 1/10 RC tires |
+| [Sterilite Gasket Latch](models/sterilite_gasket_latch/) | Replacement latch for Sterilite Gasket Box containers (estimated dimensions) |
 
 ### T-Slot Hardware
 
-These all take their dimensions from one shared extrusion profile, 15 series (1.5") by default, with 10, 20, 30 and 40 series also included.
+These all take their dimensions from one shared extrusion profile.
 
 | Model | Description |
 | :--- | :--- |
-| [Corner Gusset](tslot/gusset/) | 90° bracket for one to three slots, with four bracing styles |
-| [Joining Plate](tslot/joining_plate/) | Flat straight, L, T or cross plate |
-| [Panel Mount Block](tslot/panel_mount_block/) | Quarter-turn block that holds a panel flush with the frame |
-| [Utility Hook](tslot/tslot_hook/) | J, L or double-prong hook with a quarter-turn or bolted mount |
+| [Corner Gusset](tslot/gusset/) | 90° bracket for joining two extrusions |
+| [Joining Plate](tslot/joining_plate/) | Flat straight, L, T or cross plate for joining extrusions |
+| [Panel Mount Block](tslot/panel_mount_block/) | Holds a panel flush with the frame |
+| [Utility Hook](tslot/tslot_hook/) | Hangs cables, hoses and tools from an extrusion |
 
 ### Shared Parts
 
 | Part | Description |
 | :--- | :--- |
-| [Quarter-Turn Lug](tslot/quarter_turn_lug/) | Component: the locking insert used by the hook and panel block, with a test plug for checking the fit |
+| [Quarter-Turn Lug](tslot/quarter_turn_lug/) | Component: the locking insert used by the hook and panel block |
 | [T-Slot Extrusion](tslot/tslot_extrusion/) | Component: a length of extrusion, shown as the bar each part mounts to |
-| [T-Slot Profile](tslot/tslot_profile/) | Spec: slot dimensions for each extrusion series. Add your own measured bar here |
+| [T-Slot Profile](tslot/tslot_profile/) | Spec: slot dimensions for each extrusion. Add your own here |
 | [`helpers/fasteners.py`](helpers/fasteners.py) | Helper: bolt, thread, self-tapping and heat-set insert sizes, and the holes for them |
 | [`tslot/tslot_helpers.py`](tslot/tslot_helpers.py) | Helper: alignment tabs and slot spacing |
 
@@ -66,22 +64,13 @@ For models that use the SliderCAD Models library, clone it beside this one:
 git clone https://github.com/slidercad/models slidercad-models
 ```
 
-Then run any model, except the T-slot profile, which is values only:
+Then run any model with `--help` to see how to pick a preset, export or skip the viewer:
 
 ```bash
-python models/rc_battery_caddy/rc_battery_caddy.py --list-presets
-python models/rc_battery_caddy/rc_battery_caddy.py --preset shorty_2x2_upright --export stl,step
+python tslot/gusset/gusset.py --help
 ```
 
-| Option | Does |
-| :--- | :--- |
-| `--list-presets` | Lists the model's presets |
-| `--preset <key>` | Builds a preset instead of the defaults |
-| `--export <format>` | Exports `stl`, `step` or `3mf` to the gitignored `exports/` folder |
-| `--out <folder>` | Exports somewhere else |
-| `--no-show` | Skips the viewer |
-
-To see models in a browser, start the viewer with `python -m ocp_viewer` and open `http://127.0.0.1:3939` before running a model. In VS Code, open the OCP CAD Viewer panel instead.
+To see models in a browser, start the viewer with `python -m ocp_viewer` and open `http://127.0.0.1:3939` before running a model. In VS Code, open the OCP CAD Viewer panel instead. Exports go to the gitignored `exports/` folder.
 
 ---
 
