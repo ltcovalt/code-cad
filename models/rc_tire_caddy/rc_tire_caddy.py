@@ -11,7 +11,6 @@ from build123d import *
 from slidercad import group, param, register_libraries
 
 register_libraries(__file__)
-from helpers.sketches import rounded_rectangle
 from slidercad_models.components.gridfinity_base import (
     GRIDFINITY_CORNER_RADIUS,
     GRIDFINITY_FOOT_HEIGHT,
@@ -1530,7 +1529,7 @@ def _build_caddy_body(
         # 2. Main base slab: Gridfinity rectangle OR form-fitting contoured circles
         with BuildSketch(Plane.XY.offset(base_z)):
             if use_gridfinity:
-                rounded_rectangle(outer_x, outer_y, GRIDFINITY_CORNER_RADIUS)
+                RectangleRounded(outer_x, outer_y, GRIDFINITY_CORNER_RADIUS)
             elif tf.enabled:
                 Circle(outer_x / 2.0)
             else:

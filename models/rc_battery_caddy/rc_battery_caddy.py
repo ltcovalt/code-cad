@@ -11,7 +11,6 @@ from build123d import *
 from slidercad import group, param, register_libraries
 
 register_libraries(__file__)
-from helpers.sketches import rounded_rectangle
 from slidercad_models.components.gridfinity_base import (
     GRIDFINITY_CLEARANCE,
     GRIDFINITY_CORNER_RADIUS,
@@ -653,6 +652,15 @@ def _build_pinwheel_pull_loop(
     return combined_bp.part
 
 
+def _rounded_rect(width: float, height: float, radius: float) -> None:
+    """Add a centered rectangle to the active sketch, limiting the radius to what fits."""
+    r = min(radius, width / 2.0 - 0.1, height / 2.0 - 0.1)
+    if r > 0.05:
+        RectangleRounded(width, height, r)
+    else:
+        Rectangle(width, height)
+
+
 def _make_lead_in_tool(
     sx: float,
     sy: float,
@@ -666,9 +674,9 @@ def _make_lead_in_tool(
     r_bot = min(pocket_r, sx / 2.0 - 0.1, sy / 2.0 - 0.1)
     with BuildPart(mode=Mode.PRIVATE) as lead_bp:
         with BuildSketch(Plane.XY.offset(total_h - lead_in)):
-            rounded_rectangle(sx, sy, r_bot)
+            _rounded_rect(sx, sy, r_bot)
         with BuildSketch(Plane.XY.offset(total_h + top_overshoot)):
-            rounded_rectangle(
+            _rounded_rect(
                 sx + 2.0 * top_expand,
                 sy + 2.0 * top_expand,
                 r_bot + top_expand if r_bot > 0.05 else 0.0,
@@ -866,7 +874,7 @@ def create_rc_battery_caddy(params: RcBatteryCaddyParams) -> Part:
     with BuildPart() as caddy:
         # 1. Outer solid shell (starting above Gridfinity feet when enabled)
         with BuildSketch(Plane.XY.offset(base_z)):
-            rounded_rectangle(outer_x, outer_y, outer_r)
+            _rounded_rect(outer_x, outer_y, outer_r)
         extrude(amount=body_h)
 
         # 2. Outer bottom chamfer (flat base only) and subtle top rim bevel
@@ -897,7 +905,7 @@ def create_rc_battery_caddy(params: RcBatteryCaddyParams) -> Part:
         with BuildSketch(Plane.XY.offset(floor_top_z)):
             for pk in battery_pockets:
                 with Locations((pk.cx, pk.cy)):
-                    rounded_rectangle(pk.sx, pk.sy, st.pocket_corner_radius)
+                    _rounded_rect(pk.sx, pk.sy, st.pocket_corner_radius)
         extrude(amount=wall_h + 1.0, mode=Mode.SUBTRACT)
 
         # Subtle internal pocket floor fillet to strengthen wall roots & soften the floor-to-wall hull line
@@ -921,7 +929,7 @@ def create_rc_battery_caddy(params: RcBatteryCaddyParams) -> Part:
             with BuildSketch(Plane.XY.offset(cubby_floor_z)):
                 for pk in cubby_pockets:
                     with Locations((pk.cx, pk.cy)):
-                        rounded_rectangle(pk.sx, pk.sy, st.pocket_corner_radius)
+                        _rounded_rect(pk.sx, pk.sy, st.pocket_corner_radius)
             extrude(amount=cubby_depth + 1.0, mode=Mode.SUBTRACT)
 
         # 5. Internal top lead-in chamfers around each pocket opening
@@ -946,7 +954,7 @@ def create_rc_battery_caddy(params: RcBatteryCaddyParams) -> Part:
                 with BuildSketch(Plane.XY.offset(-0.5)):
                     for cx, cy, hx, hy, hr in hole_specs:
                         with Locations((cx, cy)):
-                            rounded_rectangle(hx, hy, hr)
+                            _rounded_rect(hx, hy, hr)
                 extrude(amount=floor_h + 1.0, mode=Mode.SUBTRACT)
 
         # 7. Support-free U-shaped outer wall finger-grip / label viewing notches
@@ -989,7 +997,7 @@ def create_rc_battery_caddy(params: RcBatteryCaddyParams) -> Part:
                         half_t = abs(y_outer - y_inner) / 2.0 + 1.0
                         with BuildSketch(Plane.XZ.offset(-y_mid)):
                             with Locations((pk.cx, center_z)):
-                                rounded_rectangle(nw, sketch_h, nr)
+                                _rounded_rect(nw, sketch_h, nr)
                         extrude(amount=half_t, both=True, mode=Mode.SUBTRACT)
 
                     # Left (-X) and Right (+X) wall notches (Plane.YZ normal = +X; local X = +Y, local Y = +Z)
@@ -1008,7 +1016,7 @@ def create_rc_battery_caddy(params: RcBatteryCaddyParams) -> Part:
                         half_t = abs(x_outer - x_inner) / 2.0 + 1.0
                         with BuildSketch(Plane.YZ.offset(x_mid)):
                             with Locations((pk.cy, center_z)):
-                                rounded_rectangle(nw, sketch_h, nr)
+                                _rounded_rect(nw, sketch_h, nr)
                         extrude(amount=half_t, both=True, mode=Mode.SUBTRACT)
 
         # 8. Optional center finger pull loop for pinwheel layouts
