@@ -26,9 +26,9 @@
         }
       }
     },
-    "single_tower_1_10_2wd_carpet_2_sets_8_tires_honeycomb": {
-      "label": "Single Tower - 1/10 2WD Carpet - 2 Sets (8 Tires) - Honeycomb",
-      "description": "Single-tower C-sleeve caddy with offset honeycomb cutouts (including the shared center wall) and matching press-fit lid holding 1 set of 1/10th scale 2WD carpet tires (2 rears + 2 fronts)",
+    "single_tower_1_10_2wd_carpet_1_set_4_tires_honeycomb": {
+      "label": "Single Tower - 1/10 2WD Carpet - 1 Set (4 Tires) - Honeycomb",
+      "description": "Single-tower C-sleeve caddy with honeycomb cutouts and matching press-fit lid holding 1 set of 1/10th scale 2WD carpet tires (2 rears + 2 fronts)",
       "params": {
         "cutouts": {
           "shape": "honeycomb",

@@ -12,7 +12,7 @@
   "presets": {
     "rattlesnake_6in": {
       "label": "6\" Diamondback Rattlesnake",
-      "description": "6-inch S-curve snake with raised diamond scales and 4-bead rattle tail",
+      "description": "6-inch S-curve snake with overlapping scales and 4-bead rattle tail",
       "params": {
         "head": {
           "shape": "arrowhead",
@@ -28,7 +28,7 @@
     },
     "viper_6in_straight": {
       "label": "6\" Straight Viper",
-      "description": "6-inch straight layout with raised diamond scales and tapered tail",
+      "description": "6-inch straight layout with a single row of viper scales and a tapered tail",
       "params": {
         "body": {
           "layout": "straight"
