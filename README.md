@@ -1,79 +1,99 @@
-# Parametric CAD Models (build123d)
+# Parametric CAD Models
 
-A collection of parametric, code-driven 3D CAD models and generators built with [build123d](https://github.com/gumyr/build123d) and Python. Designed primarily for 3D printing, functional workshop organization, and rack hardware.
+Luke's personal [SliderCAD](https://github.com/slidercad/slidercad) model library: parametric parts for 3D printing, RC cars and T-slot framing, written in Python with [build123d](https://github.com/gumyr/build123d).
 
----
-
-## Prerequisites
-
-1. **Python 3.10+** (with virtual environment recommended)
-2. **CAD Libraries & Viewer**:
-   - **Standalone / Neovim / Browser (Recommended)**:
-     ```bash
-     pip install build123d slidercad ocp_viewer
-     ```
-   - **VS Code Extension**:
-     ```bash
-     pip install build123d slidercad ocp-vscode
-     ```
-     Install the **OCP CAD Viewer** extension (`bierpatese.ocp-cad-viewer` or `OCP CAD Viewer`) in VS Code.
+> [!NOTE]
+> This is a draft workspace. Models can change or disappear without notice, and may use SliderCAD features that are not released yet. For the maintained library, see [slidercad/models](https://github.com/slidercad/models).
 
 ---
 
-## 3D Interactive Viewer Setup
+## Models
 
-All model scripts include universal viewer bindings that automatically support both standalone `ocp_viewer` and VS Code `ocp-vscode`:
+Each model's README covers its options, presets and printing advice.
 
-- **Standalone Mode (Neovim / Terminal / Browser)**:
-  1. Start the standalone viewer server in a terminal or tmux split:
-     ```bash
-     python -m ocp_viewer
-     # (or python -m ocp_vscode if using ocp-vscode)
-     ```
-  2. Open **`http://127.0.0.1:3939`** in your browser.
-  3. Execute any script (e.g. from Neovim via `:!python %` or terminal `python model.py`). The 3D model immediately streams to your browser tab.
+| Model | Description |
+| :--- | :--- |
+| [Articulated Snake](models/articulated_snake/) | Print-in-place snake with four scale styles, a tapered or rattle tail, and S-curve, straight or coiled layouts |
+| [Container Lid](models/container_lid/) | Snap-fit lid for round and rectangular food containers, with Pyrex and Anchor Hocking presets (work in progress) |
+| [RC LiPo Battery Caddy](models/rc_battery_caddy/) | Rack for RC LiPo hardcase packs in grid, pinwheel or auto-packed layouts, on a flat or Gridfinity base |
+| [RC Tire Caddy](models/rc_tire_caddy/) | Stacking towers with a snap-on lid for 1/10 RC buggy and truck tires, on a contoured or Gridfinity base |
+| [Sterilite Gasket Latch](models/sterilite_gasket_latch/) | Replacement latch for Sterilite Gasket Box containers (work in progress, dimensions are estimates) |
 
-- **VS Code Mode**:
-  Open the **OCP CAD Viewer** panel in VS Code before executing scripts.
+### T-Slot Hardware
+
+These all take their dimensions from one shared extrusion profile, 15 series (1.5") by default, with 10, 20, 30 and 40 series also included.
+
+| Model | Description |
+| :--- | :--- |
+| [Corner Gusset](tslot/gusset/) | 90° bracket for one to three slots, with four bracing styles |
+| [Joining Plate](tslot/joining_plate/) | Flat straight, L, T or cross plate |
+| [Panel Mount Block](tslot/panel_mount_block/) | Quarter-turn block that holds a panel flush with the frame |
+| [Utility Hook](tslot/tslot_hook/) | J, L or double-prong hook with a quarter-turn or bolted mount |
+
+### Shared Parts
+
+| Part | Description |
+| :--- | :--- |
+| [Quarter-Turn Lug](tslot/quarter_turn_lug/) | Component: the locking insert used by the hook and panel block, with a test plug for checking the fit |
+| [T-Slot Extrusion](tslot/tslot_extrusion/) | Component: a length of extrusion, shown as the bar each part mounts to |
+| [T-Slot Profile](tslot/tslot_profile/) | Spec: slot dimensions for each extrusion series. Add your own measured bar here |
+| [`helpers/fasteners.py`](helpers/fasteners.py) | Helper: bolt, thread, self-tapping and heat-set insert sizes, and the holes for them |
+| [`tslot/tslot_helpers.py`](tslot/tslot_helpers.py) | Helper: alignment tabs and slot spacing |
+
+The container lid and both RC caddies also use components (`pull_tab`, `gridfinity_base`) from the [SliderCAD Models](https://github.com/slidercad/models) library, so they need it installed too.
 
 ---
 
-## Repository Structure
+## Using the Models
 
-Each generator is structured in its own directory with its source script, optional `presets.json`, and dedicated documentation. Standalone script exports write to the gitignored root `exports/` directory:
+### In SliderCAD
+
+Add this folder and the SliderCAD Models library to SliderCAD, then pick a model to adjust its parameters and export it.
+
+### From Python
+
+You need Python 3.11 or newer and a viewer:
+
+```bash
+pip install build123d slidercad ocp_viewer
+```
+
+To use VS Code as the viewer, install `ocp-vscode` instead of `ocp_viewer`, along with the [OCP CAD Viewer](https://marketplace.visualstudio.com/items?itemName=bernhard-42.ocp-cad-viewer) extension (`bernhard-42.ocp-cad-viewer`).
+
+For models that use the SliderCAD Models library, clone it beside this one:
+
+```bash
+git clone https://github.com/slidercad/models slidercad-models
+```
+
+Then run any model, except the T-slot profile, which is values only:
+
+```bash
+python models/rc_battery_caddy/rc_battery_caddy.py --list-presets
+python models/rc_battery_caddy/rc_battery_caddy.py --preset shorty_2x2_upright --export stl,step
+```
+
+| Option | Does |
+| :--- | :--- |
+| `--list-presets` | Lists the model's presets |
+| `--preset <key>` | Builds a preset instead of the defaults |
+| `--export <format>` | Exports `stl`, `step` or `3mf` to the gitignored `exports/` folder |
+| `--out <folder>` | Exports somewhere else |
+| `--no-show` | Skips the viewer |
+
+To see models in a browser, start the viewer with `python -m ocp_viewer` and open `http://127.0.0.1:3939` before running a model. In VS Code, open the OCP CAD Viewer panel instead.
+
+---
+
+## Layout
 
 ```
-cad/
-├── .gitignore
-├── README.md                   # Repository overview (this file)
-├── exports/                    # Gitignored output directory for local STL/STEP/3MF exports
-├── library.json                # Library id and its dependency on slidercad_models
-├── helpers/                    # Shared helper modules (fasteners)
-├── models/                     # 3D printable model scripts
-│   ├── container_lid/          # Snap-fit lids for round and rectangular food containers (WIP)
-│   ├── rc_battery_caddy/       # Storage rack and pit caddy for RC LiPo hardcase batteries
-│   ├── rc_tire_caddy/          # Vertical stacking C-sleeve caddy for 1/10 RC buggy tires
-│   └── sterilite_gasket_latch/ # Replacement latch for Sterilite Gasket Box containers
-└── tslot/                      # T-slot extrusion profile, extrusion, and mounting hardware
+code-cad/
+├── library.json     # Library ID and the libraries it needs
+├── helpers/         # Code shared between models
+├── models/          # Standalone models
+├── tslot/           # T-slot models, with their shared profile, parts and helper
+└── exports/         # Exported files (gitignored)
 ```
 
----
-
-## Available Models
-
-| Model | Description | Output Formats |
-| :--- | :--- | :--- |
-| **[Articulated Snake](models/articulated_snake/)** | Print-in-place articulated snake with staggered 1-2-1 diamond scales, simple head/eyes, optional rattle tail, and S-curve/straight/coiled layouts. | STL, STEP, 3MF |
-| **[Container Lid](models/container_lid/)** | Snap-fit lid for round and rectangular food containers with sealing bead, stacking rim, and pull tab, plus Pyrex and Anchor Hocking presets (WIP). | STL, STEP |
-| **[RC LiPo Battery Caddy](models/rc_battery_caddy/)** | Storage rack and pit caddy for RC LiPo hardcase batteries (2S shorty, LCG, ULCG, stick, and custom packs) with flat or Gridfinity base, grid/pinwheel/auto-pack layouts, grip cutouts, and test-fit mode. | STL, STEP |
-| **[RC Tire Caddy](models/rc_tire_caddy/)** | Vertical stacking C-sleeve caddy for 1/10 RC buggy & stadium truck tires (2WD/4WD carpet, dirt, custom) with 45° base root gussets, joined tower bridges, support-free hex-truss cutouts, matching press-fit retention lids, flat or Gridfinity base, and test-fit mode. | STL, STEP |
-| **[Sterilite Gasket Latch](models/sterilite_gasket_latch/)** | Replacement hinged latch for Sterilite Gasket Box containers with snap-in or dowel pivot pins, tunable clamp reach, undercut catch hook, thumb tab, and flat-back easy-print mode (WIP, unverified dimensions). | STL, STEP |
-
----
-
-## Workflow & Tips
-
-- **Shared Components**: Reusable components (`gridfinity_base`, `pull_tab`) are not duplicated here. Models import them from the `slidercad_models` library via `library.json` (`from slidercad_models.components...`) — both inside SliderCAD and standalone via `register_libraries(__file__)`.
-
-- **Interactive Viewer**: Scripts call `show()` using `ocp_viewer` (with fallback to `ocp_vscode`). Run `python -m ocp_viewer` (or open the VS Code panel) before executing scripts.
-- **Multi-Material Slicing**: For multi-color flush inlays, multi-body `.step` files can be imported directly into Bambu Studio, OrcaSlicer, or PrusaSlicer as a unified multi-part object with 1-click filament slot assignment.
+Each model has its own folder with its script, `presets.json` and README. See [`AGENTS.md`](AGENTS.md) for the authoring rules.

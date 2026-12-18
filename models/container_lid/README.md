@@ -1,91 +1,75 @@
-# Container Lid Generator (`build123d`) [DRAFT / WIP]
+# Container Lid
+
+Snap-fit replacement lid for round and rectangular food containers, such as Pyrex and Anchor Hocking glass bowls and dishes.
 
 > [!NOTE]
-> **Status: Work In Progress (Draft / WIP)**
-> This generator is an active prototype undergoing development, tuning, and testing.
+> **Work in progress.** Most preset sizes have not been test printed. Measure your container and print a test ring before a full lid.
 
-A fully parameterized 3D CAD model generator for replacing lost or damaged container lids (such as round and rectangular **Pyrex** glass containers, food storage bowls, and bakeware dishes).
+## Features
 
-Designed to support:
-1. **Flexible Materials (TPU / TPE)**: Uses a continuous under-lip retention bead for a 100% leak-resistant, airtight stretch-fit seal.
-2. **Rigid Food-Safe Plastics (PCTG / PETG / PP)**: Automatically adapts geometry with compliant cantilever flexure slots and a shallower retention bead so the skirt snaps over the glass bead without cracking or fatiguing.
+- **Round or rectangular**: set `core.shape`, then `core.diameter`, or `core.length`, `core.width` and `core.corner_radius`. For a square container, use equal length and width.
+- **Beaded or smooth rims**: `core.rim_style = "beaded"` adds a retention bead that snaps under the glass lip. `"smooth"` is for straight walls: it leaves the bead out and adds two friction ribs inside the skirt instead.
+- **Inner seal ring**: a tongue that sits just inside the glass to reduce slosh and leaks.
+- **Pull tab**: the shared `pull_tab` component from the SliderCAD Models library, on the edge of round lids and the corner of rectangular ones (`structure.pull_tab_location` can move it to an edge). Grip ribs are on by default and the hanging hole is off. The tab can be turned off.
+- **Stacking rim** (off by default): a raised ring on top that locates a stacked container.
+- **Flex slots** (off by default): vertical cuts that let a rigid plastic skirt flex over the rim.
+- **Test ring** (`core.test_ring`): leaves out the middle of the lid for a quicker fit check. At the default size it uses about 18 cm³ of plastic instead of 44 cm³.
 
----
+## Measuring Your Container
 
-## Key Features
+| Measurement | Parameter |
+| :--- | :--- |
+| Outside of the rim lip, at its widest | `core.diameter`, or `core.length` and `core.width` |
+| Outside corner radius (rectangular) | `core.corner_radius` |
+| Height of the rim lip, top to underside | `core.rim_lip_height` |
+| Glass thickness at the rim | `core.glass_wall_thickness` |
 
-- **Multi-Shape Support**: Parametric models for `round`, `rectangular`, and `square` container shapes.
-- **Under-Lip Snap Retention Bead**: Protruding inner ridge that snaps underneath the container's glass rim lip. Bottom $45^\circ$ lead-in chamfer ensures effortless push-on mounting.
-- **Inner Seal Plug Ring**: Downward tongue that fits just inside the container opening, creating a snug channel for the glass rim that prevents liquid from sloshing out.
-- **Stacking Nesting Rim**: Raised rim on the top deck allowing another container or lid to stack securely without slipping.
-- **Ergonomic Pull Tab**: Peeling flexible lids off glass containers is effortless thanks to a corner pull tab (rectangular) or edge pull tab (round), featuring textured non-slip traction ribs and a hanging/drying peg hole.
-- **PCTG / PETG Flexure Relief Slots**: For rigid plastics, cuts vertical relief slots through the skirt with radiused stress-relief roots, converting the stiff skirt into springy snap-fingers.
-- **Verified Pyrex Presets**: Built-in dimensions for popular Pyrex 1-cup, 2-cup, 4-cup, 7-cup round bowls and 3-cup, 6-cup, 11-cup rectangular baking dishes.
+The bead sits 0.2 mm below the lip unless you set `snap_bead.offset`. For a bowl that narrows below the rim, `structure.skirt_taper` angles the skirt inward to follow it.
 
----
+## Choosing a Material
 
-## Material Comparison & Print Recommendations
+There is no material setting. The defaults suit a flexible lid; for a rigid one, change these as a starting point and tune with a test ring:
 
-| Material | Fit Clearance | Bead Depth | Skirt Design | 3D Printing Tips |
-| :--- | :--- | :--- | :--- | :--- |
-| **TPU 95A** *(Recommended)* | `-0.2 mm` (Stretch) | `0.8 mm` | Solid continuous skirt | Print slow (30–45 mm/s), 4–5 top/bottom layers for watertightness, retraction minimized or off. Virtually zero warp. |
-| **PCTG / PETG** | `+0.2 mm` (Slide) | `0.35 mm` | Compliant flexure slots | 4 perimeter walls, no brim needed, PETG/PCTG has high chemical/heat resistance. Washable up to ~75°C. |
-| **PP (Polypropylene)** | `-0.1 mm` | `0.6 mm` | Solid or flex slots | Ideal food-safe OEM lid material. Requires PP print sheet or PP tape on build plate. |
+| Setting | Flexible (TPU 95A) | Rigid (PETG / PCTG) |
+| :--- | :--- | :--- |
+| `core.fit_tolerance` | `-0.2` mm (default, stretches on) | about `+0.2` mm |
+| `snap_bead.depth` | `0.8` mm (default) | about `0.35` mm |
+| `flex_slots.enabled` | off (default) | on |
 
----
+`core.fit_tolerance` is added to the container size, so a negative value makes a tighter lid. The Anchor Hocking presets use -0.6 to -1.4 mm.
 
-## Configurable Parameters (`ContainerLidParams`)
+## Presets
 
-| Parameter | Type | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `material` | `str` | `"tpu"` | `"tpu"` (continuous stretch) or `"pctg"` / `"petg"` (compliant flex slots) |
-| `shape` | `str` | `"round"` | `"round"` or `"rectangular"` |
-| `rim_style` | `str` | `"beaded"` | `"beaded"` (standard container with lip bead) or `"smooth"` (straight glass wall) |
-| `friction_ribs` | `bool` | `False` | Auto-enabled for `"smooth"`: adds dual wiper gasket ribs for vacuum friction grip |
-| `diameter` | `float` | `150.0` | Container rim lip outer diameter (mm, round containers) |
-| `diameter_in` | `float` | `None` | Container rim lip outer diameter in **inches** (e.g. `6.0`) |
-| `length` | `float` | `182.0` | Container rim lip outer length (mm, rectangular containers) |
-| `length_in` | `float` | `None` | Container rim lip outer length in **inches** (e.g. `7.25`) |
-| `width` | `float` | `132.0` | Container rim lip outer width (mm, rectangular containers) |
-| `width_in` | `float` | `None` | Container rim lip outer width in **inches** (e.g. `5.25`) |
-| `corner_radius`| `float` | `20.0` | Glass dish corner radius (mm, rectangular containers) |
-| `rim_lip_height` | `float` | `5.0` | Vertical thickness of the container's glass rim lip (mm) |
-| `glass_wall_thickness` | `float` | `4.0` | Glass wall thickness at the container rim (mm) |
-| `top_thickness` | `float` | `1.8` | Top plate thickness (mm) |
-| `skirt_height` | `float` | `10.0` | Total downward skirt height (mm) |
-| `skirt_wall_thickness` | `float` | `1.8` | Skirt wall thickness (mm) |
-| `test_ring` | `bool` | `False` | Fast **fit-check gauge ring**: hollows out center deck (~8 min print, ~5g filament) |
-| `snap_ridge` | `bool` | `True` | Enable/disable the under-lip retention bead |
-| `inner_seal_ring` | `bool` | `True` | Enable/disable inner plug ring for spill prevention |
-| `stacking_rim` | `bool` | `True` | Enable/disable top stacking nesting rim |
-| `pull_tab` | `bool` | `True` | Enable/disable pull tab with grip ridges |
-| `tab_length` | `float` | `8.5` | Compact protrusion length beyond skirt in mm |
-| `tab_width` | `float` | `22.0` | Width of pull tab in mm |
-| `tab_root_overlap` | `float` | `6.0` | Deep root overlap into top plate/skirt to prevent tear-off |
-| `tab_gusset_depth` | `float` | `2.5` | Depth of under-tab structural gusset down the skirt wall in mm |
-| `flex_slots` | `bool` | `None` | Auto: `True` for PCTG/rigid, `False` for TPU |
+| Preset | Container size |
+| :--- | :--- |
+| **Standard Round (150 mm)** *(default)* | 150 mm |
+| **Pyrex Round** 1-, 2-, 4- and 7-Cup | 98, 120, 150 and 185 mm |
+| **Pyrex Rectangular** 3-, 6- and 11-Cup | 182 × 132, 225 × 175 and 280 × 200 mm |
+| **Anchor Hocking Round** 1-, 2-, 4-, 6-, 7- and 10-Cup | 96, 122, 152, 187.3, 186 and 219 mm |
+| **Anchor Hocking Rectangular** 4.75-Cup | 195 × 148 mm |
 
----
+Only **Anchor Hocking Round 6-Cup** has been printed: usable in TPU 95A, slightly loose.
 
-## Quick Usage
+## Printing
+
+The lid is laid out top-down, with the skirt pointing up. Turning on the stacking rim puts that rim on the bed and leaves the top plate raised above it, so it then needs supports.
+
+## Usage
+
+```bash
+python models/container_lid/container_lid.py --preset pyrex_round_4_cup --export stl
+```
+
+From Python, with `models/container_lid/` as the working folder:
 
 ```python
-from build123d import *
-from container_lid import ContainerLidParams, PYREX_PRESETS, create_container_lid
+from container_lid import ContainerLidParams, CoreParams, FlexSlotsParams, SnapBeadParams, create_container_lid
 
-# 1. Using a Pyrex preset (4-Cup Round in TPU)
-params = PYREX_PRESETS["pyrex_round_4_cup"]
-params.material = "tpu"
-lid = create_container_lid(params)
-
-# 2. Custom Rectangular Dish in PCTG
-custom_rect = ContainerLidParams(
-    shape="rectangular",
-    material="pctg",
-    length=195.0,
-    width=145.0,
-    corner_radius=22.0,
-    rim_lip_height=5.2,
+# Rigid lid for a rectangular dish
+params = ContainerLidParams(
+    core=CoreParams(shape="rectangular", length=195.0, width=145.0, corner_radius=22.0, fit_tolerance=0.2),
+    snap_bead=SnapBeadParams(depth=0.35),
+    flex_slots=FlexSlotsParams(enabled=True),
 )
-pctg_lid = create_container_lid(custom_rect)
+lid = create_container_lid(params)
 ```

@@ -65,21 +65,27 @@ Measure with calipers on an intact latch, or on the lid ears if the latch is bro
 
 ---
 
+## Presets
+
+| Preset | Description |
+|:---|:---|
+| **Standard Integral Pins** *(default)* | Printed 3.5 mm snap-in pins and a flared thumb tab |
+| **Flat Back (Easy Print)** | Barrel and pins trimmed flush and the tab kept straight, so it prints flat without supports |
+| **Dowel Pin (3 mm)** | Through-hole for a separate 3 mm dowel or cut nail |
+
+---
+
 ## Print Recommendations
 
 - **Material**: PETG, ABS, or ASA. PLA tends to crack under repeated flexing.
 - **Walls**: 3–4 perimeters so the pins are solid plastic.
 - **Infill**: 40% or more (gyroid or cubic).
-- **Supports**: The round barrel needs supports in the default orientation. Use the **Flat Back (Easy Print)** preset to print without supports.
+- **Supports**: With the default shape, the barrel and flared tab sit lower than the plate, so it needs supports. Use the **Flat Back (Easy Print)** preset to print without supports.
 
 ---
 
 ## Usage
 
-Configure parameters in `SteriliteGasketLatchParams` at the top of `sterilite_gasket_latch.py` and run:
-
 ```bash
-python3 sterilite_gasket_latch.py
+python models/sterilite_gasket_latch/sterilite_gasket_latch.py --preset flat_back_easy_print --export stl
 ```
-
-To export into the gitignored repo-root `exports/` folder, pass `--export stl` or `--export step` (and optional `--preset <key>`) when running `sterilite_gasket_latch.py`.
