@@ -1,13 +1,4 @@
-"""
-Parametric print-in-place articulated snake with staggered diamond scales and optional rattle tail.
-
-Designed for support-free FDM 3D printing on a flat build plate (Z = 0):
-- Bottom-enclosed vertical-pin (or optional open cross-bar) hinges printed in place with tunable clearance
-- Staggered 1-2-1 raised diamond scales (or keeled chevrons / smooth lofted links)
-- Simple sculpted viper head with recessed eye sockets and domed eyeballs
-- Choice of sleek tapered tail or segmented rattlesnake rattle
-- S-curve, straight, or coiled spiral build-plate layouts
-"""
+"""Flexible, jointed snake that prints in one piece."""
 
 from __future__ import annotations
 
@@ -21,11 +12,11 @@ from slidercad import group, param
 
 @dataclass
 class BodyParams:
-    """Overall size, proportions, and build-plate posture."""
+    """Overall size, and how the snake lies on the bed."""
 
     total_length: float = param(
         152.0,
-        description="Total spine length from snout to tail tip (152 mm ≈ 6 inches)",
+        description="Length along the spine from snout to tail tip",
         unit="mm",
         min=90.0,
         max=380.0,
@@ -49,18 +40,18 @@ class BodyParams:
     )
     segment_count: int | None = param(
         None,
-        description="Number of articulated body segments (Auto computes from length and width)",
+        description="Jointed segments between head and tail; Auto chooses from the length and width",
         min=6,
         max=40,
         step=1,
     )
     layout: Literal["s_curve", "straight", "coiled"] = param(
         "s_curve",
-        description="Print-bed posture: S-curve, straight line, or coiled spiral",
+        description="How the snake lies on the bed; coiling fits a longer one",
     )
     curve_amplitude: float = param(
         16.0,
-        description="Peak joint bend angle along the S-curve",
+        description="How sharply the S-curve bends at each joint",
         unit="deg",
         min=4.0,
         max=22.0,
@@ -71,43 +62,43 @@ class BodyParams:
 
 @dataclass
 class HeadParams:
-    """Head shape, size, and venomous-viper proportions."""
+    """Head shape, size and eyes."""
 
     shape: Literal["arrowhead", "viper", "rounded"] = param(
         "arrowhead",
-        description="Broad triangular arrowhead (pit viper / rattlesnake), balanced viper, or sleek rounded python head",
+        description="Arrowhead is broad and triangular, viper is balanced, and rounded is python-like",
     )
     length_scale: float = param(
         1.0,
-        description="Head length multiplier",
+        description="Makes the head longer or shorter",
         min=0.75,
         max=1.45,
         step=0.05,
     )
     width_scale: float = param(
         1.0,
-        description="Head width / venom-gland jowl flare multiplier",
+        description="Makes the head and jowls wider or narrower",
         min=0.80,
         max=1.45,
         step=0.05,
     )
     height_scale: float = param(
         1.0,
-        description="Head height multiplier (lower = flatter venomous profile)",
+        description="Lower gives a flatter head",
         min=0.75,
         max=1.30,
         step=0.05,
     )
     snout_taper: float = param(
         0.45,
-        description="Snout shape from very broad/blunt (0) to sleeker tapered viper nose (1)",
+        description="Higher gives a narrower snout; lower is broad and blunt",
         min=0.0,
         max=1.0,
         step=0.05,
     )
     snout_length: float = param(
         0.82,
-        description="Snout length in front of the eyes (lower = shorter, stubbier snout)",
+        description="Lower gives a shorter, stubbier snout in front of the eyes",
         min=0.40,
         max=1.45,
         step=0.05,
@@ -138,14 +129,14 @@ class HeadParams:
     )
     eye_size: float = param(
         1.0,
-        description="Eye socket and eyeball size multiplier",
+        description="Makes the eyes and their sockets larger or smaller",
         min=0.6,
         max=1.4,
         step=0.05,
     )
     scale_blend: float = param(
         0.35,
-        description="Subtle scale texture on the back of the head to blend into the body (0 = smooth head)",
+        description="Scale texture on the back of the head, to blend into the body; 0 is smooth",
         min=0.0,
         max=1.0,
         step=0.05,
@@ -155,15 +146,15 @@ class HeadParams:
 
 @dataclass
 class ScaleParams:
-    """Surface scale pattern and tail style."""
+    """Scale pattern and tail."""
 
     style: Literal["overlapping", "spiky", "viper_scales", "smooth"] = param(
         "overlapping",
-        description="Multi-row brick-laid overlapping scales, swept bush-viper spikes, single-row viper columns, or smooth textureless links",
+        description="Overlapping rows, swept spikes, a single row of viper scales, or no texture",
     )
     scale_relief: float = param(
         1.3,
-        description="Radial flare height of the overlapping scales or spikes",
+        description="How far the scales or spikes stand out from the body",
         unit="mm",
         min=0.4,
         max=3.2,
@@ -180,11 +171,11 @@ class ScaleParams:
     )
     tail_style: Literal["tapered", "rattle"] = param(
         "tapered",
-        description="Articulated tapered tail or individually articulated rattlesnake rattle",
+        description="A tapered tail or a rattle, both jointed",
     )
     tail_segments: int = param(
         3,
-        description="Number of articulated pieces in the tapered tail",
+        description="Number of jointed pieces in the tapered tail",
         min=1,
         max=5,
         step=1,
@@ -192,7 +183,7 @@ class ScaleParams:
     )
     rattle_beads: int = param(
         4,
-        description="Number of individually articulated beads on the rattle tail",
+        description="Number of jointed beads in the rattle",
         min=2,
         max=7,
         step=1,
@@ -200,7 +191,7 @@ class ScaleParams:
     )
     tail_scale: float = param(
         0.85,
-        description="Size multiplier for the articulated tail or rattle (width, height, and length)",
+        description="Makes the tail or rattle larger or smaller",
         min=0.60,
         max=1.35,
         step=0.05,
@@ -209,15 +200,15 @@ class ScaleParams:
 
 @dataclass
 class JointParams:
-    """Print-in-place hinge style, clearance, and outer shell spacing."""
+    """Hinge style and gaps."""
 
     style: Literal["enclosed", "open_hinge"] = param(
         "enclosed",
-        description="Bottom-enclosed vertical-pin hinge (solid flat belly) or bottom-open horizontal cross-bar hinge (looser vertical drape)",
+        description="Enclosed has a closed, flat belly; open hinge drapes more loosely",
     )
     clearance: float = param(
         0.4,
-        description="Air gap between interlocking hinge parts (0.35–0.45 mm typical for 0.4 mm nozzle)",
+        description="Gap between the hinge parts; raise it if joints print stiff or fused",
         unit="mm",
         min=0.2,
         max=0.7,
@@ -225,7 +216,7 @@ class JointParams:
     )
     segment_gap: float = param(
         0.8,
-        description="Minimum gap between outer segment shells along the dorsal centerline",
+        description="Smallest gap between segments, along the middle of the back",
         unit="mm",
         min=0.4,
         max=2.0,
@@ -235,7 +226,7 @@ class JointParams:
 
 @dataclass
 class ArticulatedSnakeParams:
-    """Parametric print-in-place articulated snake."""
+    """Flexible, jointed snake."""
 
     body: BodyParams = group(BodyParams)
     head: HeadParams = group(HeadParams)

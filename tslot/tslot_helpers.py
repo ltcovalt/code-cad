@@ -14,17 +14,17 @@ from tslot.tslot_profile import TSlotProfileParams
 
 @dataclass
 class AlignmentTabParams:
-    """Anti-rotation alignment boss engaged in the extrusion T-slot."""
+    """Tabs that sit in the slot and stop the part twisting."""
 
     enabled: bool = param(
         False,
         label="Alignment Tabs",
-        description="Add anti-rotation tabs that index into the T-slot opening (off by default for support-free printing)",
+        description="Tabs that sit in the slot and stop the part twisting; they may need supports",
     )
     depth: float = param(
         2.5,
         label="Tab Depth",
-        description="Protrusion depth into the T-slot opening",
+        description="How far the tabs reach into the slot",
         unit="mm",
         min=0.8,
         max=6.0,
@@ -34,7 +34,7 @@ class AlignmentTabParams:
     clearance: float = param(
         0.2,
         label="Tab Width Clearance",
-        description="Per-side clearance inside the slot opening",
+        description="Gap on each side of the tab",
         unit="mm",
         min=0.05,
         max=0.6,
@@ -44,7 +44,7 @@ class AlignmentTabParams:
     chamfer: float = param(
         0.6,
         label="Lead-In Chamfer",
-        description="Chamfer around the bottom tip of the alignment tab for easy seating",
+        description="Bevel on the tabs that helps them seat",
         unit="mm",
         min=0.0,
         max=2.0,

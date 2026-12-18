@@ -1,9 +1,6 @@
-"""T-slot extrusion bar, drawn from a profile in the T-Slot Profile spec.
+"""Length of T-slot extrusion, drawn from the T-Slot Profile spec.
 
-An accurate 4-sided extrusion standing along +Z: Z = 0 to `length`, or centred on Z = 0.
-Models use it as reference geometry (the bar a bracket clamps onto) and it prints as a
-calibration bar. The profile comes from the spec's presets, so a bar you measured and saved
-there is drawn as measured.
+Models show it as the bar they mount to, and it prints as a test bar.
 """
 
 from __future__ import annotations
@@ -41,7 +38,7 @@ class TslotExtrusionParams:
     profile: TSlotProfileParams = group(
         TSlotProfileParams,
         preset="15_series",
-        description="The extrusion series to draw: pick one, or add your own measured bar to the T-Slot Profile spec",
+        description="Pick an extrusion, or add your own to the T-Slot Profile spec",
     )
     length: float = param(
         80.0,
@@ -55,7 +52,7 @@ class TslotExtrusionParams:
     centered: bool = param(
         False,
         label="Centered",
-        description="Centre the bar on Z = 0 instead of standing it on the build plate",
+        description="Center the bar on Z = 0 instead of standing it on the bed",
     )
 
 

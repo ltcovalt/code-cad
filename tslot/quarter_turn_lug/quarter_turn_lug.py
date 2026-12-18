@@ -1,17 +1,7 @@
-"""Drop-in quarter-turn T-slot locking lug component.
+"""Lug that drops into a T-slot and locks with a quarter turn.
 
-Drops straight into a T-slot opening and locks with a 90° turn, featuring
-sweep corners on an arc centred on the turn axis, optional square stop
-shoulders that bear on the cavity walls at exactly 90°, and 45° back bevels to
-clear diagonal extrusion webs (such as TNUTZ EX-1515).
-
-Also provides a reusable 2-piece sliding dovetail interface so parent models
-can print support-free in their ideal orientation while the lug prints flat on
-its side for maximum tensile and torsional layer strength:
-- ``slide_axis="Z"``: vertical bottom-entry half-dovetail with a self-supporting
-  45° top stop (for upright-printed parts like ``panel_mount_block``).
-- ``slide_axis="Y"``: side-entry symmetric dovetail with a closed floor stop
-  (for side-printed parts like ``tslot_hook``).
+A parent joins it with a sliding dovetail: ``slide_axis="Z"`` enters from below and
+``slide_axis="Y"`` from the side.
 """
 
 from __future__ import annotations
@@ -54,18 +44,18 @@ from tslot.tslot_profile import TSlotProfileParams
 
 @dataclass
 class QuarterTurnLugParams:
-    """Clearances, head thickness, cam-stop geometry, and dovetail fit for quarter-turn T-lugs."""
+    """How the lug fits the slot and its dovetail."""
 
     profile: TSlotProfileParams = group(TSlotProfileParams, preset="15_series")
     standalone_style: Literal["test_plug", "dovetail_vertical", "dovetail_side"] = param(
         "dovetail_side",
         label="Standalone Output",
-        description="Thumb-turn test plug, vertical 45° half-dovetail insert, or symmetric side-entry dovetail insert",
+        description="A test plug for checking the fit, or a lug with either dovetail",
     )
     width_clearance: float = param(
         0.25,
         label="Slot Width Clearance",
-        description="Per-side clearance between the lug neck/head width and the slot opening",
+        description="Gap on each side of the neck; raise it if the lug will not drop in",
         unit="mm",
         min=0.05,
         max=0.8,
@@ -74,7 +64,7 @@ class QuarterTurnLugParams:
     cavity_clearance: float = param(
         0.2,
         label="Sweep Clearance",
-        description="Per-side clearance between the cavity walls and the rounded T-head corners that lead the turn",
+        description="Gap at the rounded corners; raise it if they rub during the turn",
         unit="mm",
         min=0.05,
         max=1.0,
@@ -83,7 +73,7 @@ class QuarterTurnLugParams:
     neck_clearance: float = param(
         0.05,
         label="Neck Length Offset",
-        description="Neck offset relative to extrusion lip thickness (0 = flush behind lip)",
+        description="Raise it if the lug is too tight to turn; lower it if it is loose once locked",
         unit="mm",
         min=-0.2,
         max=0.8,
@@ -92,7 +82,7 @@ class QuarterTurnLugParams:
     head_thickness: Optional[float] = param(
         None,
         label="T-Head Depth Override",
-        description="Axial thickness of the locking T-head (Auto fills down to the slot floor to bottom out cleanly)",
+        description="Auto fills the slot down to its floor",
         unit="mm",
         min=2.0,
         max=14.0,
@@ -101,7 +91,7 @@ class QuarterTurnLugParams:
     floor_clearance: float = param(
         0.25,
         label="Slot Floor Clearance",
-        description="Clearance between the back of the lug and the slot floor when auto-sizing depth",
+        description="Smallest gap between the lug and the slot floor",
         unit="mm",
         min=0.05,
         max=2.0,
@@ -110,18 +100,18 @@ class QuarterTurnLugParams:
     rotation_stop: bool = param(
         True,
         label="90° Rotation Stop",
-        description="Square stop shoulders on two diagonal quadrants that bear on the cavity walls at 90°",
+        description="Square corners that stop the turn at 90°",
     )
     turn_direction: Literal["clockwise", "counterclockwise"] = param(
         "clockwise",
         label="Lock Turn Direction",
-        description="Quarter-turn direction to lock (viewed from outside the extrusion face)",
+        description="Direction to lock, seen from outside the extrusion",
         when={"rotation_stop": True},
     )
     stop_clearance: float = param(
         0.0,
         label="Stop Clearance",
-        description="Per-side gap between the square stop shoulders and the cavity walls at 90° (0 = stops at exactly 90°, negative = snug wedge just before 90°)",
+        description="Raise it if the lug stops before 90°; lower it if it turns too far",
         unit="mm",
         min=-0.2,
         max=0.5,
@@ -140,7 +130,7 @@ class QuarterTurnLugParams:
     dovetail_clearance: float = param(
         0.15,
         label="Dovetail Fit Clearance",
-        description="Per-side sliding clearance between the lug dovetail tenon and parent socket",
+        description="Gap on each side of the dovetail; raise it if the lug will not slide in",
         unit="mm",
         min=0.05,
         max=0.5,
@@ -150,7 +140,7 @@ class QuarterTurnLugParams:
     test_label: Optional[str] = param(
         None,
         label="Test Plug Marking",
-        description="Text debossed on the test plug handle, up to 3 lines split by / (Auto stamps W width, S stop and N neck clearances; empty string disables)",
+        description="Text on the handle, with / between lines; Auto marks the fit settings and blank leaves it off",
         when={"standalone_style": "test_plug"},
     )
 

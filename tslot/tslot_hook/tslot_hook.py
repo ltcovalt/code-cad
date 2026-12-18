@@ -1,10 +1,4 @@
-"""Parametric T-slot utility hook (2-piece quarter-turn or bolted; J, L, or double-prong).
-
-Supports support-free 2-piece quarter-turn drop-in mounting (via the shared
-``quarter_turn_lug`` symmetric dovetail interface) as well as bolted T-nut
-mounting for heavy-duty loads. Prints flat on its side on Z=0 for continuous
-perimeter strength around the hook curve and zero bridging.
-"""
+"""Hook for hanging cables, hoses and tools from T-slot extrusion."""
 
 from __future__ import annotations
 
@@ -54,17 +48,17 @@ from tslot.tslot_profile import TSlotProfileParams
 
 @dataclass
 class HookMountParams:
-    """Mounting interface, part output layout, and backing plate dimensions."""
+    """How the hook attaches, and which parts to export."""
 
     mount_type: Literal["quarter_turn", "bolted"] = param(
         "quarter_turn",
         label="Mount Type",
-        description="Support-free 2-piece drop-in quarter-turn lug or bolted T-nut mount",
+        description="Quarter turn needs no hardware; bolted suits heavier loads",
     )
     part_mode: Literal["print_plate", "assembled", "hook", "lug"] = param(
         "print_plate",
         label="Part Output",
-        description="Both pieces flat on Z=0 for support-free printing, assembled preview, or single piece",
+        description="Both parts ready to print, an assembled view, or one part",
         when={"mount_type": "quarter_turn"},
     )
     base_height: float = param(
@@ -79,7 +73,7 @@ class HookMountParams:
     base_thickness: float = param(
         8.0,
         label="Backing Plate Thickness",
-        description="Thickness of the backing plate (accommodates the dovetail socket or bolt head)",
+        description="Needs room for the dovetail socket or the bolt head",
         unit="mm",
         min=5.5,
         max=16.0,
@@ -89,12 +83,12 @@ class HookMountParams:
 
 @dataclass
 class HookBodyParams:
-    """Hook silhouette, reach, lip height, curve radii, and edge smoothing."""
+    """Hook shape and size."""
 
     style: Literal["J", "L", "double_prong"] = param(
         "J",
         label="Hook Style",
-        description="Sweeping J-hook, crisp utility L-hook, or dual-prong tool/cable hook",
+        description="Curved J, square L, or two prongs",
     )
     reach: float = param(
         32.0,
@@ -145,7 +139,7 @@ class HookBodyParams:
     gusset_size: float = param(
         10.0,
         label="Root Gusset Size",
-        description="Diagonal stiffening transition above the hook arm root (0 = none)",
+        description="Diagonal brace where the arm meets the plate; 0 removes it",
         unit="mm",
         min=0.0,
         max=30.0,
@@ -154,7 +148,7 @@ class HookBodyParams:
     bend_radius: Optional[float] = param(
         None,
         label="Inner Bend Radius",
-        description="Override inner bend radius (Auto uses a sweeping curve for J-hooks and a crisp radius for L-hooks)",
+        description="Auto uses a wide curve for J hooks and a tight one for L hooks",
         unit="mm",
         min=1.0,
         max=40.0,
@@ -163,7 +157,7 @@ class HookBodyParams:
     root_fillet: float = param(
         5.0,
         label="Root Transition Fillet",
-        description="Smooth concave fillet blending the hook arm and gusset into the backing plate",
+        description="Smooths where the arm and gusset meet the backing plate",
         unit="mm",
         min=0.0,
         max=15.0,
@@ -181,7 +175,7 @@ class HookBodyParams:
     edge_fillet: float = param(
         1.5,
         label="Edge Smoothing",
-        description="Top perimeter fillet radius (build-plate side receives a matching 45° support-free chamfer)",
+        description="Rounds the top edges; the bed side gets a matching chamfer",
         unit="mm",
         min=0.0,
         max=4.0,

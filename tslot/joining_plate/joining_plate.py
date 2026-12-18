@@ -1,9 +1,4 @@
-"""Parametric T-slot joining plate (straight, L, T, and cross).
-
-Flat structural joining plates with profile-pitched fastener holes, optional
-countersunk/counterbored/slotted holes, corner gussets on L/T shapes, and
-optional anti-rotation alignment tabs.
-"""
+"""Flat straight, L, T or cross plate for joining T-slot extrusions."""
 
 from __future__ import annotations
 
@@ -50,7 +45,7 @@ class JoiningPlateCoreParams:
     shape: Literal["straight", "L", "T", "cross"] = param(
         "straight",
         label="Plate Shape",
-        description="Joining plate layout: straight bar, L-bracket, T-plate, or cross",
+        description="Straight joins end to end; the others join extrusions where they meet",
     )
     holes_x: int = param(
         2,
@@ -87,7 +82,7 @@ class JoiningPlateCoreParams:
     width_override: Optional[float] = param(
         None,
         label="Arm Width Override",
-        description="Custom arm width (Auto uses profile width - 2 mm)",
+        description="Auto is slightly narrower than the extrusion",
         unit="mm",
         min=12.0,
         max=80.0,
@@ -96,7 +91,7 @@ class JoiningPlateCoreParams:
     hole_pitch_override: Optional[float] = param(
         None,
         label="Hole Pitch Override",
-        description="Custom hole center-to-center pitch (Auto uses profile width)",
+        description="Distance between hole centers; Auto uses the extrusion width",
         unit="mm",
         min=15.0,
         max=80.0,

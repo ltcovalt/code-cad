@@ -1,23 +1,6 @@
-"""
-Replacement latch handle for Sterilite Gasket Box storage containers.
+"""Replacement latch for Sterilite Gasket Box containers.
 
-Sterilite Gasket Boxes share a common hinged latch across most sizes: the latch
-pivots on two side pins that snap into ears on the lid, hangs down over the
-lid/base rims, and a hook at its lower end catches under the base rim to
-compress the gasket.
-
-Features:
-- Hinge barrel with integral snap-in side pins (chamfered tips) or a
-  through-hole for a separate dowel/filament pin
-- Configurable hinge-to-catch reach (tunes gasket clamp tension)
-- Hook with undercut catch face and lead-in chamfer for smooth closing
-- Thumb tab below the hook with optional outward flare
-- Optional outer stiffening ribs along both long edges
-- Optional flat back (trims barrel and pins flush with the outer face) for
-  support-free printing on the back face
-
-Default dimensions are community-informed estimates; measure an original latch
-and tune ``core``/``pins`` before final printing (see README).
+The default sizes are estimates, so measure an original latch first (see the README).
 """
 
 import math
@@ -47,7 +30,7 @@ class CoreParams:
     hinge_to_catch: float = param(
         40.0,
         label="Hinge-to-Catch Reach",
-        description="Distance from pivot axis down to the hook's catch face (shorter = tighter clamp)",
+        description="From the pin center down to the top of the hook; shorter clamps tighter",
         unit="mm",
         min=10.0,
         max=120.0,
@@ -55,7 +38,7 @@ class CoreParams:
     )
     thickness: float = param(
         2.8,
-        description="Plate thickness",
+        description="Measure the plate away from any ribs",
         unit="mm",
         min=1.2,
         max=8.0,
@@ -63,7 +46,7 @@ class CoreParams:
     )
     inner_face_offset: Optional[float] = param(
         None,
-        description="Horizontal distance from pivot axis to the plate's inner (box-side) face (Auto = plate centered on axis)",
+        description="From the pin center to the plate face nearest the box; Auto centers the plate",
         unit="mm",
         min=-10.0,
         max=15.0,
@@ -85,7 +68,7 @@ class PinParams:
 
     style: Literal["integral", "hole"] = param(
         "integral",
-        description="Integral printed side pins, or a through-hole for a separate dowel/filament pin",
+        description="Printed snap-in pins, or a hole for a separate pin",
     )
     diameter: float = param(
         3.5,
@@ -97,7 +80,7 @@ class PinParams:
     )
     length: float = param(
         2.5,
-        description="Pin protrusion beyond each side of the latch",
+        description="How far each pin sticks out past the side of the latch",
         unit="mm",
         min=0.5,
         max=10.0,
@@ -106,7 +89,7 @@ class PinParams:
     )
     fit_clearance: float = param(
         0.15,
-        description="Diametral clearance (integral: pin shrinks; hole: bore grows)",
+        description="Shrinks printed pins, or widens the hole for a separate pin",
         unit="mm",
         min=-0.5,
         max=1.0,
@@ -114,7 +97,7 @@ class PinParams:
     )
     tip_chamfer: float = param(
         0.5,
-        description="Snap-in lead chamfer on pin tips",
+        description="Bevel on the pin tips that helps them snap in",
         unit="mm",
         min=0.0,
         max=2.0,
@@ -129,7 +112,7 @@ class HookParams:
 
     depth: float = param(
         4.5,
-        description="Inward hook protrusion from the plate's inner face",
+        description="How far the hook sticks in from the plate",
         unit="mm",
         min=1.0,
         max=15.0,
@@ -145,7 +128,7 @@ class HookParams:
     )
     catch_angle: float = param(
         5.0,
-        description="Undercut angle of the catch face (positive tilts the tip up for positive retention)",
+        description="Tilts the hook tip up so it holds itself closed",
         unit="°",
         min=-15.0,
         max=25.0,
@@ -153,7 +136,7 @@ class HookParams:
     )
     lead_in: float = param(
         1.5,
-        description="Chamfer on the hook tip's lower corner for smooth closing",
+        description="Bevel on the hook tip for smoother closing",
         unit="mm",
         min=0.0,
         max=6.0,
@@ -179,7 +162,7 @@ class TabParams:
     )
     flare_angle: float = param(
         20.0,
-        description="Outward tilt of the tab away from the box (trimmed by flat back)",
+        description="Tilts the tab away from the box; Flat Back trims it",
         unit="°",
         min=0.0,
         max=60.0,
@@ -219,11 +202,11 @@ class PrintParams:
 
     flat_back: bool = param(
         False,
-        description="Trim barrel and pins flush with the outer face for support-free printing",
+        description="Trim the barrel and pins flush with the outer face, to print without supports",
     )
     orientation: Literal["print", "installed"] = param(
         "print",
-        description="Lay outer face down on the bed, or show hanging as installed on the box",
+        description="Lay it flat for printing, or show it as it hangs on the box",
     )
 
 

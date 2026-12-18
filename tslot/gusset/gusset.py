@@ -1,9 +1,4 @@
-"""Parametric 90° T-slot corner gusset bracket.
-
-Supports single- and multi-slot widths (e.g. 1515, 1530, 4040, 4080),
-multiple holes per arm, four rib styles (side webs, center rib, enclosed,
-or open L), configurable fasteners, and anti-rotation alignment tabs.
-"""
+"""90° corner bracket for joining two T-slot extrusions."""
 
 from __future__ import annotations
 
@@ -48,12 +43,12 @@ from tslot.tslot_profile import TSlotProfileParams
 
 @dataclass
 class GussetCoreParams:
-    """Arm hole counts, multi-slot width, wall thickness, and bracing ribs."""
+    """Arm size, width and bracing."""
 
     holes_x: int = param(
         1,
         label="Holes Along X Arm",
-        description="Number of fastener holes per slot along the horizontal arm",
+        description="Fastener holes in each slot along the horizontal arm",
         min=1,
         max=4,
         step=1,
@@ -61,7 +56,7 @@ class GussetCoreParams:
     holes_z: int = param(
         1,
         label="Holes Along Z Arm",
-        description="Number of fastener holes per slot along the vertical arm",
+        description="Fastener holes in each slot along the vertical arm",
         min=1,
         max=4,
         step=1,
@@ -69,7 +64,7 @@ class GussetCoreParams:
     slot_count: int = param(
         1,
         label="Slot Width Count",
-        description="Number of parallel extrusion slots spanned (1 = 1515/4040, 2 = 1530/4080)",
+        description="Slots side by side that the bracket covers; use 2 for a double extrusion",
         min=1,
         max=3,
         step=1,
@@ -101,7 +96,7 @@ class GussetCoreParams:
     arm_length_x: Optional[float] = param(
         None,
         label="X Arm Length Override",
-        description="Custom horizontal arm length (Auto sizes from hole count and profile)",
+        description="Auto sizes the arm from its holes and the profile",
         unit="mm",
         min=20.0,
         max=200.0,
@@ -110,7 +105,7 @@ class GussetCoreParams:
     arm_length_z: Optional[float] = param(
         None,
         label="Z Arm Length Override",
-        description="Custom vertical arm length (Auto sizes from hole count and profile)",
+        description="Auto sizes the arm from its holes and the profile",
         unit="mm",
         min=20.0,
         max=200.0,

@@ -1,8 +1,4 @@
-"""Reusable parametric fastener specifications and 3D hole-cutout builders.
-
-Shared hardware helper intended to be imported by models across domains without
-exposing a standalone model or cluttering SliderCAD's Explorer.
-"""
+"""Bolt sizes, and cutters for fastener holes and printed threads."""
 
 from __future__ import annotations
 
@@ -100,7 +96,7 @@ class FastenerParams:
     bolt_size: BoltSize = param(
         "auto",
         label="Bolt Size",
-        description="Nominal bolt size ('auto' follows the selected T-slot profile)",
+        description="Auto follows the T-slot profile",
     )
     head_style: HeadStyle = param(
         "counterbore",
@@ -130,7 +126,7 @@ class FastenerParams:
     head_depth: Optional[float] = param(
         None,
         label="Counterbore Depth",
-        description="Counterbore pocket depth (Auto uses standard SHCS head height)",
+        description="How deep the bolt head sits; Auto matches a standard socket-head screw",
         unit="mm",
         min=1.0,
         max=20.0,
@@ -140,7 +136,7 @@ class FastenerParams:
     slot_elongation: float = param(
         0.0,
         label="Slot Elongation",
-        description="Extra center-to-center slot travel for alignment adjustability (0 = round hole)",
+        description="Extra slot length for adjusting the position; 0 makes round holes",
         unit="mm",
         min=0.0,
         max=20.0,

@@ -1,10 +1,6 @@
-"""T-slot aluminum extrusion profile specification.
+"""Slot dimensions and usual bolt size of common T-slot extrusions.
 
-The mating dimensions of a T-slot extrusion series: slot opening, cavity, lip, depth and
-the default bolt. Presets cover common imperial and metric series; measure a bar you own
-and save it as your own preset to use it in every model that links this spec.
-
-A spec holds values only and never builds geometry: `tslot/tslot_extrusion` draws the bar.
+To use a bar you measured, save it as a preset: every model that links this spec can pick it.
 """
 
 from __future__ import annotations
@@ -20,11 +16,11 @@ from slidercad import param
 
 @dataclass
 class TSlotProfileParams:
-    """T-slot extrusion mating dimensions and default hardware size."""
+    """Slot dimensions and usual bolt size."""
 
     profile_width: float = param(
         label="Profile Width",
-        description="Outer square width of a single extrusion slot pitch (EX-1515 = 38.10, 40 Series = 40.0)",
+        description="Width of one slot's section, so 1515 and 1530 are the same",
         unit="mm",
         min=15.0,
         max=60.0,
@@ -32,7 +28,7 @@ class TSlotProfileParams:
     )
     slot_opening: float = param(
         label="Slot Opening",
-        description="Clear outer slot opening width (EX-1515 = 8.13, 40 Series = 8.0/8.2 or 10.0)",
+        description="Gap between the lips, at the face",
         unit="mm",
         min=4.0,
         max=14.0,
@@ -40,7 +36,7 @@ class TSlotProfileParams:
     )
     slot_inner_width: float = param(
         label="Slot Cavity Width",
-        description="Maximum internal T-slot cavity width behind the retention lips (EX-1515 = 20.57)",
+        description="Widest point behind the lips",
         unit="mm",
         min=8.0,
         max=26.0,
@@ -48,7 +44,7 @@ class TSlotProfileParams:
     )
     lip_thickness: float = param(
         label="Lip Thickness",
-        description="Depth of the inward-facing T-slot lip hook (EX-1515 = 4.06)",
+        description="Thickness of the lip a T-nut pulls against",
         unit="mm",
         min=1.2,
         max=8.0,
@@ -56,7 +52,7 @@ class TSlotProfileParams:
     )
     slot_depth: float = param(
         label="Slot Total Depth",
-        description="Total depth from outer face datum to the flat slot floor (EX-1515 = 12.31, i.e., 19.05 - 13.49/2)",
+        description="From the outer face to the slot floor",
         unit="mm",
         min=4.0,
         max=18.0,
@@ -64,7 +60,7 @@ class TSlotProfileParams:
     )
     slot_floor_width: float = param(
         label="Slot Floor Width",
-        description="Theoretical P.I. width of the T-slot floor between 45° diagonal webs (EX-1515 = 9.18 P.I., 5.24 flat between R4.76 fillets)",
+        description="Between the diagonal webs, ignoring the rounded corners",
         unit="mm",
         min=4.0,
         max=18.0,
@@ -72,7 +68,7 @@ class TSlotProfileParams:
     )
     drop_lock_angle: float = param(
         label="Drop-Lock Face Angle",
-        description="Inward outer-face slope from corners toward slot opening (EX-1515 = 1.4°, flat metric = 0°)",
+        description="Slope of the outer face toward the slot; 0 if the face is flat",
         unit="°",
         min=0.0,
         max=3.0,
@@ -80,7 +76,7 @@ class TSlotProfileParams:
     )
     default_bolt: Literal["5/16", "1/4", "M8", "M6", "M5"] = param(
         label="Default Bolt Size",
-        description="Default bolt size used when a model's fastener is set to 'auto'",
+        description="Bolt used by models whose bolt size is Auto",
     )
 
     @property

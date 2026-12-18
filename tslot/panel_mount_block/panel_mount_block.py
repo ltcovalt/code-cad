@@ -1,15 +1,6 @@
-"""Support-free 2-piece quarter-turn flush panel mount block.
+"""Holds a panel flush with a T-slot frame, locking into the slot with a quarter turn.
 
-Consists of two support-free printable pieces joined by a vertical sliding
-half-dovetail with a self-supporting 45° sloped top stop:
-- **Main Block** (prints upright on Z=0): flat back with 45°-topped vertical
-  dovetail socket and vertical panel mounting interface supporting 3D-printed
-  ISO/UNC internal threads (default, zero bridging), a brass heat-set insert
-  (zero bridging), or a side-entry captive square nut pocket with a 2-step
-  bridge ceiling (no midair slot perimeters).
-- **Quarter-Turn Lug Insert** (prints flat on its side on Z=0): drop-in 90°
-  locking T-lug with continuous horizontal layer lines through its dovetail
-  tenon, neck, and locking wings.
+Prints as two parts, the block and its lug, joined by a sliding dovetail.
 """
 
 from __future__ import annotations
@@ -64,17 +55,17 @@ from tslot.tslot_profile import TSlotProfileParams
 
 @dataclass
 class PanelBlockCoreParams:
-    """Output mode, panel setback, block envelope, and dovetail fit."""
+    """Panel position, block size and which parts to export."""
 
     part_mode: Literal["print_plate", "assembled", "block", "lug"] = param(
         "print_plate",
         label="Part Output",
-        description="Both pieces flat on Z=0 for support-free printing, assembled preview, or a single piece",
+        description="Both parts ready to print, an assembled view, or one part",
     )
     panel_thickness: float = param(
         6.35,
         label="Panel Thickness",
-        description='Thickness of the panel mounted flush to the outer extrusion face (1/4" = 6.35)',
+        description="Measure your panel; its outer face sits flush with the extrusion",
         unit="mm",
         min=1.5,
         max=15.0,
@@ -83,7 +74,7 @@ class PanelBlockCoreParams:
     flush_offset: float = param(
         0.0,
         label="Flush Setback Offset",
-        description="Extra inward setback for gasket or recess (0 = panel outer face flush with extrusion)",
+        description="Sets the panel further in, for a gasket or recess",
         unit="mm",
         min=-5.0,
         max=10.0,
@@ -101,7 +92,7 @@ class PanelBlockCoreParams:
     block_depth: float = param(
         22.0,
         label="Block Depth (From Extrusion)",
-        description="Projection of the block from the extrusion slot face into the panel opening",
+        description="How far the block reaches into the panel opening",
         unit="mm",
         min=18.0,
         max=40.0,
@@ -130,12 +121,12 @@ class PanelBlockCoreParams:
 
 @dataclass
 class PanelFastenerParams:
-    """Panel mounting interface: printed threads, self-tapping pilot, heat-set insert, or square nut."""
+    """How the panel bolts to the block."""
 
     fastener_type: Literal["printed_thread", "self_tapping", "heat_set_insert", "square_nut"] = param(
         "printed_thread",
         label="Fastener Style",
-        description="3D-printed internal threads, self-tapping pilot hole, brass heat-set insert, or side-entry square nut",
+        description="Printed threads, self-tapping hole, heat-set insert, or captive square nut",
     )
     # --- Printed internal threads ---
     thread_size: ThreadSize = param(
@@ -167,7 +158,7 @@ class PanelFastenerParams:
     thread_clearance: float = param(
         0.3,
         label="Thread Fit Clearance",
-        description="Diametral FDM clearance added to the internal thread for smooth metal-bolt engagement",
+        description="Extra thread diameter; raise it if the bolt binds",
         unit="mm",
         min=0.0,
         max=0.8,
@@ -178,7 +169,7 @@ class PanelFastenerParams:
     tap_size: SelfTapSize = param(
         "M6",
         label="Bolt Size (Self-Tapping)",
-        description="Standard bolt size for a smooth pilot hole sized to self-tap directly into printed plastic",
+        description="Bolt that cuts its own thread in the plastic",
         when={"fastener_type": "self_tapping"},
     )
     tap_hole_diameter: float = param(
@@ -194,7 +185,7 @@ class PanelFastenerParams:
     tap_clearance: float = param(
         0.0,
         label="Pilot Fit Adjustment",
-        description="Fine diametral offset applied to the self-tapping pilot hole (- tighter bite, + easier drive)",
+        description="Lower bites harder; higher is easier to drive",
         unit="mm",
         min=-0.4,
         max=0.6,
@@ -211,7 +202,7 @@ class PanelFastenerParams:
     insert_diameter: float = param(
         8.0,
         label="Custom Insert Hole Diameter",
-        description="Pilot hole diameter sized for melting in the brass insert",
+        description="Use the hole size given for your insert",
         unit="mm",
         min=3.5,
         max=12.0,
@@ -221,7 +212,7 @@ class PanelFastenerParams:
     insert_depth: float = param(
         12.7,
         label="Custom Insert Depth",
-        description="Pilot pocket depth for the brass insert",
+        description="Depth of the hole for the insert",
         unit="mm",
         min=4.0,
         max=20.0,
@@ -231,7 +222,7 @@ class PanelFastenerParams:
     insert_bolt_clearance: float = param(
         6.6,
         label="Custom Bolt Clearance",
-        description="Through-bore diameter below the insert so long bolts never bottom out",
+        description="Hole below the insert, so long bolts do not bottom out",
         unit="mm",
         min=2.5,
         max=10.0,
@@ -242,7 +233,7 @@ class PanelFastenerParams:
     nut_width: float = param(
         10.0,
         label="Square Nut Width",
-        description="Width across flats of the captive square nut (M6 DIN 557/562 = 10.0)",
+        description="Measure the nut across its flats",
         unit="mm",
         min=5.0,
         max=16.0,
@@ -252,7 +243,7 @@ class PanelFastenerParams:
     nut_thickness: float = param(
         5.0,
         label="Square Nut Thickness",
-        description="Thickness of the square nut (M6 DIN 557 = 5.0, DIN 562 thin = 3.2)",
+        description="Measure your nut: thin and standard ones differ",
         unit="mm",
         min=2.0,
         max=8.0,
@@ -272,7 +263,7 @@ class PanelFastenerParams:
     bolt_hole_diameter: float = param(
         6.6,
         label="Panel Bolt Clearance",
-        description="Clearance hole diameter for the panel mounting bolt (M6 = 6.6)",
+        description="Clearance hole for the panel bolt",
         unit="mm",
         min=3.2,
         max=10.0,
@@ -282,7 +273,7 @@ class PanelFastenerParams:
     slide_travel: float = param(
         6.0,
         label="Nut Slide Travel",
-        description="Sliding adjustment travel along the slot axis to forgive panel hole alignment (0 = fixed pocket)",
+        description="How far the nut can slide to line up with the panel hole; 0 fixes it",
         unit="mm",
         min=0.0,
         max=16.0,
@@ -293,7 +284,7 @@ class PanelFastenerParams:
 
 @dataclass
 class PanelMountBlockParams:
-    """Parameters for a 2-piece quarter-turn flush panel mount block."""
+    """Parameters for the T-slot panel mount block."""
 
     profile: TSlotProfileParams = group(TSlotProfileParams, preset="15_series")
     lug: QuarterTurnLugParams = group(

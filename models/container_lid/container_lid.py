@@ -1,22 +1,4 @@
-"""
-Snap-fit lid for round and rectangular food containers. (WIP)
-
-NOTE: This model is currently in work-in-progress status.
-
-Fits round and rectangular containers (e.g., Pyrex glass bowls and baking
-dishes). Supports flexible materials (TPU) with continuous stretch-fit retention
-beads, as well as rigid food-safe materials (PCTG / PETG) with compliant flexure
-slots.
-
-Features:
-- Shapes: Round, Rectangular, and Square containers
-- Under-lip snap-fit retention bead (stretch seal for TPU, snap clips for PCTG/PETG)
-- Inner seal plug ring (reduces liquid slosh and leakage)
-- Stacking nesting rim on top surface
-- Ergonomic pull tab (corner tab on rectangular lids, edge tab on round lids)
-  with non-slip grip ridges and hanging/drying peg hole
-- Pyrex and Anchor Hocking container size presets in `presets.json`
-"""
+"""Replacement snap-on lid for round and rectangular food containers (work in progress)."""
 
 from __future__ import annotations
 
@@ -37,23 +19,23 @@ from slidercad_models.components.pull_tab import (
 
 @dataclass
 class CoreParams:
-    """Container shape, rim dimensions, and fit tolerance."""
+    """Container shape, rim size and fit."""
 
     shape: Literal["round", "rectangular"] = param(
         "round",
-        description="Round or rectangular/square container",
+        description="Rectangular also covers square containers",
     )
     rim_style: Literal["beaded", "smooth"] = param(
         "beaded",
-        description="Beaded glass rim lip vs smooth straight wall",
+        description="Beaded has a lip to snap under; smooth is a straight wall",
     )
     friction_ribs: bool = param(
         False,
-        description="Add wiper gasket ribs for grip on smooth glass",
+        description="Ribs inside the skirt that grip smooth glass",
     )
     diameter: float = param(
         150.0,
-        description="Outer rim lip diameter (Pyrex 4-cup ≈ 150 mm)",
+        description="Measure the outside of the rim at its widest",
         unit="mm",
         min=40.0,
         max=350.0,
@@ -62,7 +44,7 @@ class CoreParams:
     )
     length: float = param(
         182.0,
-        description="Outer rim lip length (Pyrex 3-cup ≈ 182 mm)",
+        description="Measure the long side of the rim, outside edge to outside edge",
         unit="mm",
         min=60.0,
         max=400.0,
@@ -71,7 +53,7 @@ class CoreParams:
     )
     width: float = param(
         132.0,
-        description="Outer rim lip width (Pyrex 3-cup ≈ 132 mm)",
+        description="Measure the short side of the rim, outside edge to outside edge",
         unit="mm",
         min=60.0,
         max=350.0,
@@ -80,7 +62,7 @@ class CoreParams:
     )
     corner_radius: float = param(
         20.0,
-        description="Outer corner radius of glass dish",
+        description="Outside corner radius of the rim",
         unit="mm",
         min=2.0,
         max=60.0,
@@ -89,11 +71,11 @@ class CoreParams:
     )
     test_ring: bool = param(
         False,
-        description="Hollow center for quick fit-check test ring",
+        description="Leave out the middle, to print a quick ring for checking the fit",
     )
     rim_lip_height: float = param(
         5.0,
-        description="Vertical thickness of glass rim bead",
+        description="Height of the glass bead around the rim",
         unit="mm",
         min=2.0,
         max=15.0,
@@ -102,7 +84,7 @@ class CoreParams:
     )
     glass_wall_thickness: float = param(
         4.0,
-        description="Glass thickness at container rim",
+        description="Measure the glass at the rim",
         unit="mm",
         min=1.5,
         max=10.0,
@@ -110,7 +92,7 @@ class CoreParams:
     )
     fit_tolerance: float = param(
         -0.2,
-        description="Added to container size (negative = tighter stretch fit, positive = looser)",
+        description="Added to the container size: lower fits tighter, higher fits looser",
         unit="mm",
         min=-2.0,
         max=2.0,
@@ -120,7 +102,7 @@ class CoreParams:
 
 @dataclass
 class LidStructureParams:
-    """Lid top plate and downward skirt wall dimensions."""
+    """Lid top and skirt."""
 
     top_thickness: float = param(
         1.8,
@@ -148,7 +130,7 @@ class LidStructureParams:
     )
     skirt_taper: float = param(
         0.0,
-        description="Inward radial taper at bottom of skirt (for tapered bowls)",
+        description="Narrows the bottom of the skirt, to follow a bowl that tapers below the rim",
         unit="mm",
         min=0.0,
         max=5.0,
@@ -173,14 +155,14 @@ class LidStructureParams:
     pull_tab_location: Literal["auto", "corner", "edge"] = param(
         "auto",
         label="Pull Tab Placement",
-        description="Corner for rectangular, edge for round",
+        description="Where the pull tab sits on a rectangular lid",
         when={"core.shape": "rectangular"},
     )
 
 
 @dataclass
 class SnapBeadParams:
-    """Inward retention snap bead under container glass lip."""
+    """Bead that snaps under the glass rim."""
 
     enabled: bool = param(
         True,
@@ -188,7 +170,7 @@ class SnapBeadParams:
     )
     depth: float = param(
         0.8,
-        description="Inward protrusion under container rim",
+        description="How far the bead reaches under the rim; more holds tighter",
         unit="mm",
         min=0.1,
         max=2.5,
@@ -204,7 +186,7 @@ class SnapBeadParams:
     )
     offset: Optional[float] = param(
         None,
-        description="Distance below lid underside (Auto = rim lip + 0.2)",
+        description="From the underside of the lid down to the bead; Auto follows the rim lip height",
         unit="mm",
         min=1.0,
         max=15.0,
@@ -214,11 +196,11 @@ class SnapBeadParams:
 
 @dataclass
 class InnerSealParams:
-    """Inner seal plug ring sitting inside the container wall."""
+    """Ring that sits inside the glass."""
 
     enabled: bool = param(
         True,
-        description="Add downward inner seal tongue",
+        description="Add a ring that sits inside the glass to reduce leaks",
     )
     height: float = param(
         3.5,
@@ -238,7 +220,7 @@ class InnerSealParams:
     )
     clearance: float = param(
         0.6,
-        description="Radial gap between glass inner wall and seal",
+        description="Gap between the seal and the inside of the glass",
         unit="mm",
         min=0.0,
         max=3.0,
@@ -248,11 +230,11 @@ class InnerSealParams:
 
 @dataclass
 class StackingRimParams:
-    """Raised top nesting rim for stacked containers."""
+    """Raised rim for stacking containers."""
 
     enabled: bool = param(
         False,
-        description="Add raised stacking rim on top surface",
+        description="Add a raised rim that keeps stacked containers in place",
     )
     height: float = param(
         1.5,
@@ -282,11 +264,11 @@ class StackingRimParams:
 
 @dataclass
 class FlexSlotsParams:
-    """Rigid flexure relief slots (for PCTG / PETG / rigid plastics)."""
+    """Relief slots for rigid plastics."""
 
     enabled: bool = param(
         False,
-        description="Add vertical skirt relief slots for rigid plastics",
+        description="Slots that let a rigid plastic lid flex over the rim",
     )
     slot_width: float = param(
         1.5,
