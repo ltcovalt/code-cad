@@ -755,8 +755,9 @@ def build_rectangular_lid(p: ContainerLidParams) -> Solid:
 
             flat_x_half = (l_inner - 2 * r_inner) / 2.0
             if flat_x_half > 10.0 and flex.rect_slots_long_side > 0:
-                step_x = (2 * flat_x_half * 0.7) / max(1, flex.rect_slots_long_side)
-                x_offsets = [-flat_x_half * 0.35 + i * step_x for i in range(flex.rect_slots_long_side)]
+                count = flex.rect_slots_long_side
+                step_x = 2 * flat_x_half * 0.7 / count
+                x_offsets = [(i - (count - 1) / 2.0) * step_x for i in range(count)]
                 for y_sign in [-1, 1]:
                     y_pos = y_sign * (w_outer / 2.0 - taper / 2.0)
                     for x_pos in x_offsets:
@@ -767,8 +768,9 @@ def build_rectangular_lid(p: ContainerLidParams) -> Solid:
 
             flat_y_half = (w_inner - 2 * r_inner) / 2.0
             if flat_y_half > 10.0 and flex.rect_slots_short_side > 0:
-                step_y = (2 * flat_y_half * 0.7) / max(1, flex.rect_slots_short_side)
-                y_offsets = [-flat_y_half * 0.35 + i * step_y for i in range(flex.rect_slots_short_side)]
+                count = flex.rect_slots_short_side
+                step_y = 2 * flat_y_half * 0.7 / count
+                y_offsets = [(i - (count - 1) / 2.0) * step_y for i in range(count)]
                 for x_sign in [-1, 1]:
                     x_pos = x_sign * (l_outer / 2.0 - taper / 2.0)
                     for y_pos in y_offsets:
