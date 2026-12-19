@@ -40,14 +40,14 @@
       "label": "40 Series (8mm Slot) — 2-Hole Straight",
       "description": "2-hole straight joining plate for 40 mm (8 mm slot) extrusion with M8 holes",
       "component_presets": {
-        "profile": "40_series_8mm"
+        "core.profile": "40_series_8mm"
       }
     },
     "40_series_10mm_L": {
       "label": "40 Series (10mm Slot) — 5-Hole L-Plate",
       "description": "5-hole L-plate for 40 mm Bosch-style (10 mm slot) extrusion",
       "component_presets": {
-        "profile": "40_series_10mm"
+        "core.profile": "40_series_10mm"
       },
       "params": {
         "core": {

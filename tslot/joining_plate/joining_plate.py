@@ -40,8 +40,9 @@ from tslot.tslot_profile import TSlotProfileParams
 
 @dataclass
 class JoiningPlateCoreParams:
-    """Plate shape, hole counts, thickness, and edge finishing."""
+    """Extrusion profile, plate shape, hole counts, thickness, and edge finishing."""
 
+    profile: TSlotProfileParams = group(TSlotProfileParams, preset="15_series")
     shape: Literal["straight", "L", "T", "cross"] = param(
         "straight",
         label="Plate Shape",
@@ -121,7 +122,6 @@ class JoiningPlateCoreParams:
 class JoiningPlateParams:
     """Parameters for a T-slot joining plate."""
 
-    profile: TSlotProfileParams = group(TSlotProfileParams, preset="15_series")
     core: JoiningPlateCoreParams = group(JoiningPlateCoreParams)
     fastener: FastenerParams = group(FastenerParams, params={"head_style": "through"})
     tabs: AlignmentTabParams = group(AlignmentTabParams)
@@ -191,8 +191,8 @@ def _compute_layout(
 
 
 def _layout(params: JoiningPlateParams):
-    profile = params.profile
     core = params.core
+    profile = core.profile
     pitch = core.hole_pitch_override if core.hole_pitch_override is not None else profile.profile_width
     arm_w = core.width_override if core.width_override is not None else max(12.0, profile.profile_width - 2.0)
     resolved = resolve_fastener(params.fastener, auto_bolt=profile.default_bolt)
@@ -209,8 +209,8 @@ def _print_transform(params: JoiningPlateParams) -> Location:
 
 def create_joining_plate(params: JoiningPlateParams) -> Part:
     """Build a parametric T-slot joining plate."""
-    profile = params.profile
     core = params.core
+    profile = core.profile
     pitch, arm_w, resolved, rects, tris, holes = _layout(params)
 
     with BuildPart() as plate:
@@ -271,8 +271,8 @@ def create_joining_plate(params: JoiningPlateParams) -> Part:
 
 def preview_joining_plate(params: JoiningPlateParams) -> Compound | Part:
     """Context T-slot extrusion bar(s) mating with the joining plate."""
-    profile = params.profile
     core = params.core
+    profile = core.profile
     pw = profile.profile_width
     _, _, _, rects, _, _ = _layout(params)
     xform = _print_transform(params)
@@ -349,7 +349,7 @@ def preview_joining_plate(params: JoiningPlateParams) -> Compound | Part:
 
 def export_filename(params: JoiningPlateParams) -> str:
     shape = params.core.shape.lower()
-    return f"joining_plate_{params.profile.profile_width:g}mm_{shape}_{params.core.holes_x}h"
+    return f"joining_plate_{params.core.profile.profile_width:g}mm_{shape}_{params.core.holes_x}h"
 
 
 if __name__ == "__main__":
