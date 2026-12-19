@@ -43,8 +43,9 @@ from tslot.tslot_profile import TSlotProfileParams
 
 @dataclass
 class GussetCoreParams:
-    """Arm size, width and bracing."""
+    """Extrusion profile, arm size, width and bracing."""
 
+    profile: TSlotProfileParams = group(TSlotProfileParams, preset="15_series")
     holes_x: int = param(
         1,
         label="Holes Along X Arm",
@@ -126,7 +127,6 @@ class GussetCoreParams:
 class GussetParams:
     """Parameters for a 90° T-slot corner gusset bracket."""
 
-    profile: TSlotProfileParams = group(TSlotProfileParams, preset="15_series")
     core: GussetCoreParams = group(GussetCoreParams)
     fastener: FastenerParams = group(
         FastenerParams,
@@ -188,8 +188,8 @@ def _tab_placement(
 
 
 def _layout(params: GussetParams):
-    profile = params.profile
     core = params.core
+    profile = core.profile
     wall = core.wall_thickness
     resolved = resolve_fastener(params.fastener, auto_bolt=profile.default_bolt)
     lx, x_holes = _compute_arm_holes(
@@ -219,7 +219,7 @@ def _print_transform(params: GussetParams) -> Location:
     """
     core = params.core
     if core.rib_style == "none":
-        width = core.slot_count * params.profile.profile_width - 0.6
+        width = core.slot_count * core.profile.profile_width - 0.6
         return Pos(0, 0, width / 2.0) * Rot(-90, 0, 0)
 
     wall = core.wall_thickness
@@ -237,8 +237,8 @@ def _print_transform(params: GussetParams) -> Location:
 
 def create_gusset(params: GussetParams) -> Part:
     """Build a 90° T-slot corner gusset bracket."""
-    profile = params.profile
     core = params.core
+    profile = core.profile
     wall = core.wall_thickness
     width = core.slot_count * profile.profile_width - 0.6
 
@@ -354,7 +354,7 @@ def create_gusset(params: GussetParams) -> Part:
 
 def preview_gusset(params: GussetParams) -> Compound:
     """90° context T-slot extrusion bar(s) mating with the gusset."""
-    profile = params.profile
+    profile = params.core.profile
     pw = profile.profile_width
     _, lx, _, lz, _ = _layout(params)
     y_slots = slot_center_offsets(params.core.slot_count, pw)
@@ -386,7 +386,7 @@ def preview_gusset(params: GussetParams) -> Compound:
 
 def export_filename(params: GussetParams) -> str:
     return (
-        f"gusset_{params.profile.profile_width:g}mm_"
+        f"gusset_{params.core.profile.profile_width:g}mm_"
         f"{params.core.holes_x}x{params.core.holes_z}h_{params.core.rib_style}"
     )
 
