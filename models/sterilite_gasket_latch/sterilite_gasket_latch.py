@@ -42,7 +42,7 @@ class CoreParams:
         step=0.5,
     )
     pivot_to_hook: float = param(
-        42.5,
+        41.0,
         label="Pivot-to-Hook Reach",
         description="Height from pivot pin center to the hook underside; shorter clamps tighter",
         unit="mm",
@@ -114,26 +114,50 @@ class HookParams:
     )
     thickness: float = param(
         4.5,
-        description="Vertical thickness of the top hook flange above the catch face",
+        description="Vertical thickness of the top hook flange above the clamping crest",
         unit="mm",
         min=2.0,
         max=10.0,
         step=0.1,
     )
-    lead_in_length: float = param(
-        8.0,
-        description="Length of the angled entry ramp under the hook tip",
+    bevel_length: float = param(
+        9.5,
+        description="Horizontal run of the angled lead-in bevel under the hook tip",
         unit="mm",
         min=0.0,
         max=20.0,
         step=0.1,
     )
-    tip_thickness: float = param(
-        1.6,
-        description="Thickness of the rounded nose at the hook tip",
+    bevel_depth: float = param(
+        3.1,
+        description="Vertical height of the lead-in bevel cut upward into the hook tip",
         unit="mm",
-        min=0.8,
-        max=5.0,
+        min=0.0,
+        max=8.0,
+        step=0.1,
+    )
+    detent_depth: float = param(
+        1.2,
+        description="Upward depth of the back-corner snap recess behind the clamping crest (0 disables)",
+        unit="mm",
+        min=0.0,
+        max=4.0,
+        step=0.1,
+    )
+    detent_width: float = param(
+        4.0,
+        description="Distance from the inner spine wall to the midpoint of the back-corner detent transition",
+        unit="mm",
+        min=1.5,
+        max=15.0,
+        step=0.1,
+    )
+    detent_radius: float = param(
+        3.0,
+        description="Blend radius of the back-corner detent S-curve and crest-to-bevel transition",
+        unit="mm",
+        min=0.5,
+        max=10.0,
         step=0.1,
     )
 
@@ -177,7 +201,7 @@ class PinParams:
         description="Pivot style: end screws, full through-bore, separate flat-printed pins, or integral pins",
     )
     screw_size: PivotScrewSize = param(
-        "#4",
+        "M4",
         description="Socket-head cap screw size (#4/M2.5 snap in; M3/M4 thread through the base ear from outside)",
         when={"style": "screw"},
     )
@@ -278,6 +302,7 @@ class SteriliteGasketLatchParams:
 class _LatchLayout:
     barrel_r: float
     z_hook_in: float
+    z_hook_det: float
     z_top: float
     z_det_top: float
     z_det_bot: float
@@ -287,6 +312,12 @@ class _LatchLayout:
     p_top_out: tuple[float, float]
     p_crease: tuple[float, float]
     p_hook_in: tuple[float, float]
+    p_hook_det_in: tuple[float, float]
+    p_s_start: tuple[float, float] | None
+    p_s_mid_top: tuple[float, float] | None
+    p_s_inflect: tuple[float, float] | None
+    p_s_mid_bot: tuple[float, float] | None
+    p_s_end: tuple[float, float] | None
     p_hook_taper: tuple[float, float] | None
     p_tip_top: tuple[float, float]
     p_tip_bot: tuple[float, float]
@@ -332,13 +363,40 @@ def _layout(params: SteriliteGasketLatchParams) -> _LatchLayout:
     p_top_out = (y_upper_out(z_top), z_top)
     p_hook_in = (y_upper_in(z_hook_in), z_hook_in)
     y_tip = p_hook_in[0] + hook.depth
+    has_bevel = hook.bevel_length > 0.0 and hook.bevel_depth > 0.0
     p_tip_top = (y_tip, z_top)
-    p_tip_bot = (y_tip, z_top - hook.tip_thickness)
-    p_hook_taper = (
-        (y_tip - hook.lead_in_length, z_hook_in)
-        if hook.lead_in_length > 0.0 and hook.tip_thickness < hook.thickness
-        else None
-    )
+    p_tip_bot = (y_tip, z_hook_in + hook.bevel_depth) if has_bevel else (y_tip, z_hook_in)
+    p_hook_taper = (y_tip - hook.bevel_length, z_hook_in) if has_bevel else None
+
+    z_hook_det = z_hook_in + hook.detent_depth
+    p_hook_det_in = (y_upper_in(z_hook_det), z_hook_det)
+    if hook.detent_depth > 0.0:
+        d = hook.detent_depth
+        y_crest_end = p_hook_taper[0] if p_hook_taper is not None else y_tip
+        y_mid = p_hook_det_in[0] + hook.detent_width
+        half_dx_max = min(hook.detent_width - 0.6, (y_crest_end - y_mid) - 0.6)
+        r_min = d / 2.0 + 0.05
+        r_max = (half_dx_max * half_dx_max + (d / 2.0) ** 2) / d
+        r_eff = max(r_min, min(hook.detent_radius, r_max))
+        theta = math.acos(max(-1.0, min(1.0, 1.0 - d / (2.0 * r_eff))))
+        half_dx = r_eff * math.sin(theta)
+        p_s_start = (y_mid - half_dx, z_hook_det)
+        p_s_mid_top = (
+            y_mid - half_dx + r_eff * math.sin(theta / 2.0),
+            z_hook_det - r_eff * (1.0 - math.cos(theta / 2.0)),
+        )
+        p_s_inflect = (y_mid, z_hook_in + d / 2.0)
+        p_s_mid_bot = (
+            y_mid + half_dx - r_eff * math.sin(theta / 2.0),
+            z_hook_in + r_eff * (1.0 - math.cos(theta / 2.0)),
+        )
+        p_s_end = (y_mid + half_dx, z_hook_in)
+    else:
+        p_s_start = None
+        p_s_mid_top = None
+        p_s_inflect = None
+        p_s_mid_bot = None
+        p_s_end = None
 
     z_det_top = z_hook_in - detent.lid_rim_height
     z_det_bot = z_det_top - detent.height
@@ -374,6 +432,7 @@ def _layout(params: SteriliteGasketLatchParams) -> _LatchLayout:
     return _LatchLayout(
         barrel_r=barrel_r,
         z_hook_in=z_hook_in,
+        z_hook_det=z_hook_det,
         z_top=z_top,
         z_det_top=z_det_top,
         z_det_bot=z_det_bot,
@@ -383,6 +442,12 @@ def _layout(params: SteriliteGasketLatchParams) -> _LatchLayout:
         p_top_out=p_top_out,
         p_crease=p_crease,
         p_hook_in=p_hook_in,
+        p_hook_det_in=p_hook_det_in,
+        p_s_start=p_s_start,
+        p_s_mid_top=p_s_mid_top,
+        p_s_inflect=p_s_inflect,
+        p_s_mid_bot=p_s_mid_bot,
+        p_s_end=p_s_end,
         p_hook_taper=p_hook_taper,
         p_tip_top=p_tip_top,
         p_tip_bot=p_tip_bot,
@@ -415,24 +480,50 @@ def _validate(params: SteriliteGasketLatchParams) -> None:
         ("core.cheek_thickness", core.cheek_thickness),
         ("hook.depth", hook.depth),
         ("hook.thickness", hook.thickness),
-        ("hook.tip_thickness", hook.tip_thickness),
+        ("hook.detent_width", hook.detent_width),
+        ("hook.detent_radius", hook.detent_radius),
         ("detent.lid_rim_height", detent.lid_rim_height),
         ("detent.height", detent.height),
     ):
         if value <= 0.0:
             raise ValueError(f"{name} must be positive, got {value}")
 
-    if hook.tip_thickness > hook.thickness:
+    if hook.bevel_length < 0.0:
+        raise ValueError(f"hook.bevel_length must be non-negative, got {hook.bevel_length}")
+    if hook.bevel_depth < 0.0:
+        raise ValueError(f"hook.bevel_depth must be non-negative, got {hook.bevel_depth}")
+    if hook.detent_depth < 0.0:
+        raise ValueError(f"hook.detent_depth must be non-negative, got {hook.detent_depth}")
+    if hook.thickness - hook.bevel_depth < 0.8:
         raise ValueError(
-            f"hook.tip_thickness ({hook.tip_thickness}mm) cannot exceed hook.thickness ({hook.thickness}mm)"
+            f"hook.bevel_depth ({hook.bevel_depth}mm) must leave at least 0.8mm tip nose thickness "
+            f"(max {hook.thickness - 0.8:.1f}mm)"
         )
-    if hook.lead_in_length < 0.0:
-        raise ValueError(f"hook.lead_in_length must be non-negative, got {hook.lead_in_length}")
-    if hook.lead_in_length > hook.depth - 1.5:
+    if hook.bevel_length > hook.depth - 1.5:
         raise ValueError(
-            f"hook.lead_in_length ({hook.lead_in_length}mm) must leave at least 1.5mm flat catch face "
+            f"hook.bevel_length ({hook.bevel_length}mm) must leave at least 1.5mm catch surface "
             f"(max {hook.depth - 1.5:.1f}mm)"
         )
+    if hook.detent_depth > 0.0:
+        if hook.thickness - hook.detent_depth < 1.5:
+            raise ValueError(
+                f"hook.detent_depth ({hook.detent_depth}mm) must leave at least 1.5mm roof wall "
+                f"(max {hook.thickness - 1.5:.1f}mm)"
+            )
+        req_half_dx = math.sqrt((hook.detent_depth / 2.0) ** 2 + 0.05 * hook.detent_depth) + 0.05
+        if hook.detent_width - 0.6 < req_half_dx:
+            raise ValueError(
+                f"hook.detent_width ({hook.detent_width}mm) is too narrow for detent_depth "
+                f"({hook.detent_depth}mm); need at least {req_half_dx + 0.6:.1f}mm"
+            )
+        tilt = math.radians(core.upper_tilt)
+        bevel_run = hook.bevel_length if (hook.bevel_length > 0.0 and hook.bevel_depth > 0.0) else 0.0
+        crest_avail = hook.depth - bevel_run - hook.detent_depth * math.tan(tilt) - hook.detent_width
+        if crest_avail - 0.6 < req_half_dx:
+            raise ValueError(
+                f"Not enough room between back-corner detent and bevel for detent_depth "
+                f"({hook.detent_depth}mm); reduce bevel_length, detent_width, or detent_depth"
+            )
     if detent.depth < 0.0:
         raise ValueError(f"detent.depth must be non-negative, got {detent.depth}")
 
@@ -501,7 +592,13 @@ def _validate(params: SteriliteGasketLatchParams) -> None:
                     raise ValueError("pins.socket_depth must be positive")
 
 
-def _fillet_sketch_vertex(sk: BuildSketch, target_yz: tuple[float, float], radius: float, tol: float = 0.05) -> None:
+def _fillet_sketch_vertex(
+    sk: BuildSketch,
+    target_yz: tuple[float, float],
+    radius: float,
+    tol: float = 0.05,
+    edge_fraction: float = 0.45,
+) -> None:
     """Fillet the sketch vertex closest to (target_y, target_z) if within tolerance."""
     if radius <= 0.0:
         return
@@ -509,16 +606,40 @@ def _fillet_sketch_vertex(sk: BuildSketch, target_yz: tuple[float, float], radiu
     candidates = sk.vertices()
     if not candidates:
         return
-    best = min(candidates, key=lambda v: math.hypot(v.Y - ty, v.Z - tz))
-    if math.hypot(best.Y - ty, best.Z - tz) > tol:
+    # BuildSketch(Plane.YZ) stores vertices and tangents in local sketch XY (X=Y, Y=Z).
+    best = min(candidates, key=lambda v: math.hypot(v.X - ty, v.Y - tz))
+    if math.hypot(best.X - ty, best.Y - tz) > tol:
         return
-    # Guard radius against adjacent edges so OCCT never fails on tight user sliders.
-    adj_lengths = [
-        e.length for e in sk.edges() if any(math.hypot(ev.Y - best.Y, ev.Z - best.Z) <= 0.02 for ev in e.vertices())
+    # Guard radius against adjacent edges using the actual bend angle so shallow
+    # bends (like the crest-to-bevel transition) keep their requested radius.
+    adj_edges = [
+        e for e in sk.edges() if any(math.hypot(ev.X - best.X, ev.Y - best.Y) <= 0.02 for ev in e.vertices())
     ]
-    if not adj_lengths:
+    if not adj_edges:
         return
-    safe_r = min(radius, 0.45 * min(adj_lengths))
+    min_len = min(e.length for e in adj_edges)
+    if len(adj_edges) == 2:
+        vecs: list[tuple[float, float]] = []
+        for e in adj_edges:
+            p0 = e.position_at(0.0)
+            if math.hypot(p0.X - best.X, p0.Y - best.Y) <= 0.02:
+                t = e.tangent_at(0.0)
+                vy, vz = t.X, t.Y
+            else:
+                t = e.tangent_at(1.0)
+                vy, vz = -t.X, -t.Y
+            mag = math.hypot(vy, vz)
+            if mag <= 1e-9:
+                return
+            vecs.append((vy / mag, vz / mag))
+        dot = max(-1.0, min(1.0, vecs[0][0] * vecs[1][0] + vecs[0][1] * vecs[1][1]))
+        alpha = math.acos(dot)
+        if alpha <= 0.05 or alpha >= math.pi - 0.02:
+            return
+        tan_half_deflection = math.tan((math.pi - alpha) / 2.0)
+        safe_r = min(radius, (edge_fraction * min_len) / tan_half_deflection)
+    else:
+        safe_r = min(radius, 0.45 * min_len)
     if safe_r > 0.05:
         fillet(best, radius=safe_r)
 
@@ -563,33 +684,54 @@ def _build_latch_body(params: SteriliteGasketLatchParams, *, include_integral_pi
     lay = _layout(params)
     w = core.width
 
-    profile_pts: list[tuple[float, float]] = [lay.t_in, lay.p_det_bot]
+    lower_pts: list[tuple[float, float]] = [lay.t_in, lay.p_det_bot]
     if lay.p_det_top is not None and lay.p_chan_bot is not None:
-        profile_pts.extend([lay.p_det_top, lay.p_chan_bot])
-    profile_pts.append(lay.p_hook_in)
+        lower_pts.extend([lay.p_det_top, lay.p_chan_bot])
+
+    upper_pts: list[tuple[float, float]] = [lay.p_s_end] if lay.p_s_end is not None else [lay.p_hook_in]
     if lay.p_hook_taper is not None:
-        profile_pts.append(lay.p_hook_taper)
-    profile_pts.extend([lay.p_tip_bot, lay.p_tip_top, lay.p_top_out, lay.p_crease, lay.t_out])
+        upper_pts.append(lay.p_hook_taper)
+    upper_pts.extend([lay.p_tip_bot, lay.p_tip_top, lay.p_top_out, lay.p_crease, lay.t_out])
 
     with BuildPart() as latch:
         with BuildSketch(Plane.YZ) as profile_sk:
             with BuildLine():
-                Polyline(*profile_pts)
+                if (
+                    lay.p_s_start is not None
+                    and lay.p_s_mid_top is not None
+                    and lay.p_s_inflect is not None
+                    and lay.p_s_mid_bot is not None
+                    and lay.p_s_end is not None
+                ):
+                    Polyline(*lower_pts, lay.p_hook_det_in, lay.p_s_start)
+                    ThreePointArc(lay.p_s_start, lay.p_s_mid_top, lay.p_s_inflect)
+                    ThreePointArc(lay.p_s_inflect, lay.p_s_mid_bot, lay.p_s_end)
+                    Polyline(*upper_pts)
+                else:
+                    Polyline(*lower_pts, *upper_pts)
                 ThreePointArc(lay.t_out, lay.p_barrel_bot, lay.t_in)
             make_face()
 
             _fillet_sketch_vertex(profile_sk, lay.p_top_out, min(3.0, hook.thickness * 0.7))
             _fillet_sketch_vertex(profile_sk, lay.p_crease, 2.0)
-            tip_r = min(0.75, hook.tip_thickness * 0.45)
+            tip_thickness = hook.thickness - (hook.bevel_depth if lay.p_hook_taper is not None else 0.0)
+            tip_r = min(0.75, tip_thickness * 0.45)
             _fillet_sketch_vertex(profile_sk, lay.p_tip_top, tip_r)
             _fillet_sketch_vertex(profile_sk, lay.p_tip_bot, tip_r)
             if lay.p_hook_taper is not None:
-                taper_r = min(2.0, hook.lead_in_length * 0.35, (lay.p_hook_taper[0] - lay.p_hook_in[0]) * 0.35)
-                _fillet_sketch_vertex(profile_sk, lay.p_hook_taper, taper_r)
-            hook_in_end_y = lay.p_hook_taper[0] if lay.p_hook_taper is not None else lay.y_tip
-            hook_in_bot_z = lay.z_chan_bot if lay.z_chan_bot is not None else lay.z_det_bot
-            hook_in_r = min(2.5, (lay.z_hook_in - hook_in_bot_z) * 0.3, (hook_in_end_y - lay.p_hook_in[0]) * 0.35)
-            _fillet_sketch_vertex(profile_sk, lay.p_hook_in, hook_in_r)
+                _fillet_sketch_vertex(
+                    profile_sk,
+                    lay.p_hook_taper,
+                    hook.detent_radius,
+                    edge_fraction=0.70 if lay.p_s_end is not None else 0.45,
+                )
+            if lay.p_s_start is not None:
+                _fillet_sketch_vertex(profile_sk, lay.p_hook_det_in, hook.detent_radius, edge_fraction=0.70)
+            else:
+                hook_in_end_y = lay.p_hook_taper[0] if lay.p_hook_taper is not None else lay.y_tip
+                hook_in_bot_z = lay.z_chan_bot if lay.z_chan_bot is not None else lay.z_det_bot
+                hook_in_r = min(2.5, (lay.z_hook_in - hook_in_bot_z) * 0.3, (hook_in_end_y - lay.p_hook_in[0]) * 0.35)
+                _fillet_sketch_vertex(profile_sk, lay.p_hook_in, hook_in_r)
             if lay.p_chan_bot is not None and lay.p_det_top is not None and lay.z_chan_bot is not None:
                 _fillet_sketch_vertex(
                     profile_sk,
@@ -785,15 +927,37 @@ def preview_sterilite_gasket_latch(params: SteriliteGasketLatchParams) -> Compou
 
     # Simplified lid rim ledge sitting inside the upper hook channel.
     lid_bot_z = lay.z_det_top + 0.6
-    lid_top_z = lay.z_hook_in - 0.3
-    lid_front_y = lay.p_hook_in[0] + 0.5
+    lid_deck_z = lay.z_hook_in - 0.3
+    lid_front_y = (lay.p_hook_det_in[0] if params.hook.detent_depth > 0.0 else lay.p_hook_in[0]) + 0.5
     lid_back_y = lay.y_tip + 4.0
-    lid_ledge = Box(
-        w + 20.0,
-        lid_back_y - lid_front_y,
-        lid_top_z - lid_bot_z,
-        align=(Align.CENTER, Align.MIN, Align.MIN),
-    ).translate((0.0, lid_front_y, lid_bot_z))
+    if (
+        params.hook.detent_depth > 0.0
+        and lay.p_s_start is not None
+        and lay.p_s_end is not None
+        and lay.p_s_end[0] - lid_front_y >= 1.0
+    ):
+        lid_lip_z = lay.z_hook_det - 0.3
+        lip_top_y = max(lid_front_y + 0.5, lay.p_s_start[0])
+        with BuildPart() as lid:
+            with BuildSketch(Plane.YZ):
+                Polygon(
+                    (lid_front_y, lid_bot_z),
+                    (lid_front_y, lid_lip_z),
+                    (lip_top_y, lid_lip_z),
+                    (lay.p_s_end[0], lid_deck_z),
+                    (lid_back_y, lid_deck_z),
+                    (lid_back_y, lid_bot_z),
+                    align=None,
+                )
+            extrude(amount=(w + 20.0) / 2.0, both=True)
+        lid_ledge = lid.part
+    else:
+        lid_ledge = Box(
+            w + 20.0,
+            lid_back_y - lid_front_y,
+            lid_deck_z - lid_bot_z,
+            align=(Align.CENTER, Align.MIN, Align.MIN),
+        ).translate((0.0, lid_front_y, lid_bot_z))
     lid_part = _orient_shape(lid_ledge, body_ref, params)
     lid_part.label = "Reference Sterilite Lid Rim"
     ref_shapes.append(lid_part)
