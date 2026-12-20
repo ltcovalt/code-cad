@@ -230,11 +230,16 @@ class PinParams:
 
 @dataclass
 class PrintParams:
-    """Print orientation."""
+    """Print orientation and bridge-free printing options."""
 
     orientation: Literal["print", "installed"] = param(
         "print",
         description="Stand on one end for strong, support-free printing, or show as installed on the box",
+    )
+    self_supporting_pocket: bool = param(
+        True,
+        label="Self-Supporting Pocket",
+        description="Add 45° inner ramps to the side cheeks so the upper cheek prints without bridging",
     )
 
 
@@ -576,17 +581,34 @@ def _build_latch_body(params: SteriliteGasketLatchParams, *, include_integral_pi
         pocket_half_w = w / 2.0 - core.cheek_thickness
         if pocket_half_w > 0.25:
             y_far = max(lay.barrel_r, lay.y_tip) + 10.0
-            with BuildSketch(Plane.YZ) as pocket_sk:
-                Polygon(
-                    lay.p_floor_bot,
-                    lay.p_floor_top,
-                    (y_far, lay.z_det_bot),
-                    (y_far, -lay.barrel_r),
-                    align=None,
-                )
-                Circle(lay.barrel_r, mode=Mode.SUBTRACT)
-                _fillet_sketch_vertex(pocket_sk, lay.p_floor_top, 1.0)
-            extrude(amount=pocket_half_w, both=True, mode=Mode.SUBTRACT)
+            with BuildPart(mode=Mode.PRIVATE) as pocket:
+                with BuildSketch(Plane.YZ) as pocket_sk:
+                    Polygon(
+                        lay.p_floor_bot,
+                        lay.p_floor_top,
+                        (y_far, lay.z_det_bot),
+                        (y_far, -lay.barrel_r),
+                        align=None,
+                    )
+                    Circle(lay.barrel_r, mode=Mode.SUBTRACT)
+                    _fillet_sketch_vertex(pocket_sk, lay.p_floor_top, 1.0)
+                extrude(amount=pocket_half_w, both=True)
+                if params.printing.self_supporting_pocket:
+                    diag_dy = lay.t_in[0] - lay.p_det_bot[0]
+                    diag_dz = lay.t_in[1] - lay.p_det_bot[1]
+                    diag_len = math.hypot(diag_dy, diag_dz)
+                    u_ny, u_nz = -diag_dz / diag_len, diag_dy / diag_len
+                    for sx in (-1.0, 1.0):
+                        if pocket.part is None or len(pocket.solids()) == 0:
+                            break
+                        cut_plane = Plane(
+                            (sx * pocket_half_w, lay.p_det_bot[0], lay.p_det_bot[1]),
+                            z_dir=(-sx, u_ny, u_nz),
+                        )
+                        split(bisect_by=cut_plane, keep=Keep.TOP)
+
+            if pocket.part is not None and len(pocket.solids()) > 0 and pocket.part.volume > 1e-3:
+                insert(pocket.part, mode=Mode.SUBTRACT)
 
         if pins.style == "screw":
             pilot_r = pins.screw_pilot_diameter / 2.0
