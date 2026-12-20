@@ -11,9 +11,21 @@ from dataclasses import dataclass
 from typing import Literal
 
 from build123d import *
-from slidercad import group, param
+from slidercad import group, param, register_libraries
+
+register_libraries(__file__)
+from helpers.fasteners import SELF_TAP_SPECS
 
 MODEL_NAME: str = "Sterilite Gasket Latch"
+
+PivotScrewSize = Literal["#4", "M2.5", "M3", "custom"]
+
+# Nominal socket-head cap screw (head_diameter_mm, head_height_mm) for preview geometry.
+_PIVOT_SCREW_HEADS: dict[str, tuple[float, float]] = {
+    "#4": (4.65, 2.85),
+    "M2.5": (4.5, 2.5),
+    "M3": (5.5, 3.0),
+}
 
 
 @dataclass
@@ -163,12 +175,28 @@ class PinParams:
         "screw",
         description="Pivot style: end screws, full through-bore, separate flat-printed pins, or integral pins",
     )
+    screw_size: PivotScrewSize = param(
+        "#4",
+        description="Socket-head cap screw size (#4 and M2.5 fit factory holes; M3 needs ~5.5 mm ears)",
+        when={"style": "screw"},
+    )
     screw_pilot_diameter: float = param(
         2.4,
-        description="Self-tapping pilot bore for end pivot screws (2.4 mm for #4, 2.1 mm for M2.5)",
+        label="Custom Pilot Diameter",
+        description="Custom self-tapping pilot hole diameter",
         unit="mm",
         min=1.5,
         max=5.0,
+        step=0.05,
+        when={"style": "screw", "screw_size": "custom"},
+    )
+    screw_pilot_adjustment: float = param(
+        0.0,
+        label="Pilot Fit Adjustment",
+        description="Lower bites harder; higher is easier to drive",
+        unit="mm",
+        min=-0.4,
+        max=0.6,
         step=0.05,
         when={"style": "screw"},
     )
@@ -377,6 +405,12 @@ def _layout(params: SteriliteGasketLatchParams) -> _LatchLayout:
     )
 
 
+def _resolve_screw_pilot(pins: PinParams) -> float:
+    """Return the effective self-tapping pilot diameter (mm) for the selected pivot screw."""
+    base_d = pins.screw_pilot_diameter if pins.screw_size == "custom" else SELF_TAP_SPECS[pins.screw_size]
+    return base_d + pins.screw_pilot_adjustment
+
+
 def _validate(params: SteriliteGasketLatchParams) -> None:
     core, hook, detent, pins = params.core, params.hook, params.detent, params.pins
     for name, value in (
@@ -434,12 +468,13 @@ def _validate(params: SteriliteGasketLatchParams) -> None:
         raise ValueError("Bottom of detent ridge must stay outside the hinge barrel")
 
     if pins.style == "screw":
-        if pins.screw_pilot_diameter <= 0.0 or pins.screw_hole_depth <= 0.0:
-            raise ValueError("screw_pilot_diameter and screw_hole_depth must be positive")
-        if core.barrel_diameter - pins.screw_pilot_diameter < 4.0:
+        pilot_d = _resolve_screw_pilot(pins)
+        if pilot_d <= 0.0 or pins.screw_hole_depth <= 0.0:
+            raise ValueError("Effective screw pilot diameter and screw_hole_depth must be positive")
+        if core.barrel_diameter - pilot_d < 4.0:
             raise ValueError(
                 f"core.barrel_diameter ({core.barrel_diameter}mm) must leave >= 2mm wall around "
-                f"the {pins.screw_pilot_diameter:.2f}mm pilot bore"
+                f"the {pilot_d:.2f}mm pilot bore"
             )
     else:
         if pins.diameter <= 0.0:
@@ -611,7 +646,7 @@ def _build_latch_body(params: SteriliteGasketLatchParams, *, include_integral_pi
                 insert(pocket.part, mode=Mode.SUBTRACT)
 
         if pins.style == "screw":
-            pilot_r = pins.screw_pilot_diameter / 2.0
+            pilot_r = _resolve_screw_pilot(pins) / 2.0
             eff_depth = min(pins.screw_hole_depth, w / 2.0 - 0.5)
             csk = 0.4
             for sx in (-1.0, 1.0):
@@ -704,9 +739,10 @@ def preview_sterilite_gasket_latch(params: SteriliteGasketLatchParams) -> Compou
 
     if pins.style == "screw":
         eff_depth = min(pins.screw_hole_depth, w / 2.0 - 0.5)
-        head_r = 4.65 / 2.0
-        head_h = 2.85
-        shank_r = pins.screw_pilot_diameter / 2.0
+        pilot_d = _resolve_screw_pilot(pins)
+        head_d, head_h = _PIVOT_SCREW_HEADS.get(pins.screw_size, (max(4.5, pilot_d * 1.9), 2.85))
+        head_r = head_d / 2.0
+        shank_r = pilot_d / 2.0
         for sx in (-1.0, 1.0):
             in_plane = Plane((sx * w / 2.0, 0.0, 0.0), z_dir=(-sx, 0.0, 0.0))
             out_plane = Plane((sx * w / 2.0, 0.0, 0.0), z_dir=(sx, 0.0, 0.0))

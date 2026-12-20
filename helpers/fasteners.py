@@ -45,8 +45,10 @@ THREAD_SPECS: dict[str, tuple[float, float]] = {
     "5/16-18": (7.9375, 25.4 / 18.0),
 }
 
-# Recommended FDM plastic self-tapping pilot diameters (mm) for standard machine bolts.
+# Recommended FDM plastic self-tapping pilot diameters (mm) for standard machine screws and bolts.
 SELF_TAP_SPECS: dict[str, float] = {
+    "M2.5": 2.1,
+    "#4": 2.4,
     "M3": 2.6,
     "M4": 3.4,
     "M5": 4.3,

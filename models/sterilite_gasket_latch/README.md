@@ -19,7 +19,7 @@ Print the **Profile Test-Fit Slice** first and clip it over one side of your box
 
 ## Assembly
 
-1. **Screw Pivots**: Drive a `#4 × 1/2"` (2.4 mm pilot) or `M2.5 × 12` (2.1 mm pilot) socket-head cap screw into each end of the barrel, leaving ~3.2 mm of head protruding to snap into the ~5.2 mm base ear holes.
+1. **Screw Pivots**: Pick **Screw Size** (`#4`, `M2.5`, `M3`, or `custom`) and fine-tune **Pilot Fit Adjustment** if needed. Drive a `1/2"` / `12 mm` socket-head cap screw into each end of the barrel, leaving the head protruding to snap into the `~5.2 mm` base ear holes (`#4` and `M2.5` fit factory holes; `M3` heads are `5.5 mm`).
 2. **Through-Hole**: Slide an `M5` bolt/rod or cut `3/16"` (5 mm) dowel through the barrel and base ears.
 3. **Separate Printed Pins**: Press each flat-sided pin into a barrel socket (add a drop of CA glue if loose), then snap one pin into a base ear and flex the other into place.
 4. **Integral Pins**: Insert one pin into a base ear hole and gently flex the opposite ear to snap the second pin in.
