@@ -1,27 +1,34 @@
 # Sterilite Gasket Latch
 
-A replacement for the hinged latch on Sterilite Gasket Box containers. It pivots on two pins in the lid and hooks under the base rim to squeeze the gasket.
+Replacement for the Sterilite `1932-L` Gasket Box latch, shared across the 7.5–120 Qt Gasket Box line (models `1931`, `1932`, `1933`, `1934`, `1938`, `1941`, `1942` and `1943`). It pivots at the bottom inside ears on the base tub and swings up so its top hook clamps over the lid rim while the middle ridge snaps under the lid skirt.
 
 ## Features
 
-- Printed snap-in pins, or a hole for a separate metal pin, since the pins are what usually break
-- Adjustable reach, for a tighter or looser clamp
-- Hook that holds itself closed, and an optional thumb tab
-- Optional stiffening ribs
+- Four pivot options: `#4` / `M2.5` self-tapping screw bores, a full through-bore for an `M5` rod or `3/16"` dowel, separate flat-printed snap-in pins, or OEM-style integral pins
+- Two-facet chevron spine, recessed lower clearance pocket, middle snap detent, and beveled top hook matching the factory `1932-L` profile
+- Stands on one end so layer lines wrap continuously around the C-hook profile with no supports needed
+- Includes a narrow test-fit slice preset to verify reach and channel fit before printing a full latch
 
 ## Measuring and Fit
 
-The default sizes are estimates, so measure an intact latch with calipers, or the lid if yours is broken:
+Print the **Profile Test-Fit Slice** first and clip it over one side of your box:
 
-- **Width**: the latch body, or the gap between the lid ears less about 0.4 mm
-- **Pins**: the diameter, and how far each sticks out past the side
-- **Hinge-to-Catch Reach**: from the pin center down to the top of the hook
-- **Hook**: how far it sticks in, and its height
-- **Plate**: the thickness, and how far its inner face sits from the pin center
+- **Pivot-to-Hook Reach**: adjust shorter for a tighter gasket squeeze, longer if it is too hard to snap closed.
+- **Lid Rim Height**: clear vertical gap between the hook underside and the middle snap ridge.
+- **Width**: latch body span between the base hinge ears, excluding pins.
 
-Print one and try it before printing a set. Shorten **Hinge-to-Catch Reach** for a tighter clamp.
+## Assembly
+
+1. **Screw Pivots**: Drive a `#4 × 1/2"` (2.4 mm pilot) or `M2.5 × 12` (2.1 mm pilot) socket-head cap screw into each end of the barrel, leaving ~3.2 mm of head protruding to snap into the ~5.2 mm base ear holes.
+2. **Through-Hole**: Slide an `M5` bolt/rod or cut `3/16"` (5 mm) dowel through the barrel and base ears.
+3. **Separate Printed Pins**: Press each flat-sided pin into a barrel socket (add a drop of CA glue if loose), then snap one pin into a base ear and flex the other into place.
+4. **Integral Pins**: Insert one pin into a base ear hole and gently flex the opposite ear to snap the second pin in.
 
 ## Printing
 
-- Use PETG, ABS or ASA with enough walls to make the pins solid. PLA tends to crack with repeated flexing.
-- The round barrel needs supports. To avoid them, turn on **Flat Back** and set **Flare Angle** to 0.
+- Print in **PETG**, **ABS**, or **ASA** with 4+ walls so the hinge barrel and hook carry clamping loads cleanly. PLA creeps and cracks under tension.
+- Use the default **Print** orientation (standing vertically on one end face). No supports are needed for screw, through-hole, or separate-pin styles; **Integral Pins** needs supports under the lower overhanging pin.
+
+## Notes
+
+Default dimensions come from verified `1932-L` replacement specs and photogrammetry and have not yet been test-printed on a box.

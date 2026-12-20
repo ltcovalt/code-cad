@@ -1,34 +1,55 @@
 {
-  "schema_version": 1,
+  "tags": [
+    "Sterilite",
+    "Storage",
+    "Replacement"
+  ],
   "base": {
-    "label": "Standard Integral Pins",
-    "description": "38 mm wide, 40 mm reach latch with integral 3.5 mm snap-in hinge pins and flared thumb tab",
+    "label": "1932-L Gasket Box (Screw Pivots)",
+    "description": "101 × 55 × 25.5 mm latch for Sterilite 1931–1943 Gasket Boxes using #4 / M2.5 socket-head cap screws as steel pivot pins; prints standing on end with no supports",
     "verification": {
       "status": "unverified",
-      "note": "Dimensions estimated from community latch designs; measure an original latch before printing"
+      "note": "Dimensions measured from verified 1932-L replacement specs (101 × 55 × 25.5 mm) and photogrammetry; test-fit before printing a full set"
     }
   },
   "presets": {
-    "flat_back_easy_print": {
-      "label": "Flat Back (Easy Print)",
-      "description": "Barrel and pins trimmed flush with the back face so it prints flat without supports",
+    "m5_dowel": {
+      "label": "M5 Bolt / Dowel Through-Hole",
+      "description": "Full-length 5.2 mm bore through the hinge barrel for an M5 bolt/rod or 3/16\" (5 mm) dowel",
       "params": {
-        "tab": {
-          "flare_angle": 0
-        },
-        "printing": {
-          "flat_back": true
+        "pins": {
+          "style": "through_hole"
         }
       }
     },
-    "dowel_pin": {
-      "label": "Dowel Pin (3 mm)",
-      "description": "Through-hole hinge for a separate 3 mm dowel or cut nail instead of printed pins",
+    "separate_printed_pins": {
+      "label": "Separate Printed Pins (No Hardware)",
+      "description": "Zero-hardware, support-free print with flat-bottomed snap-in pins laid flat beside the latch",
       "params": {
         "pins": {
-          "style": "hole",
-          "diameter": 3.0,
-          "fit_clearance": 0.2
+          "style": "separate_pins"
+        }
+      }
+    },
+    "integral_pins": {
+      "label": "Integral Printed Pins (Single Piece)",
+      "description": "OEM-style single-piece latch with built-in chamfered 5 mm snap-in pins",
+      "params": {
+        "pins": {
+          "style": "integral"
+        }
+      }
+    },
+    "test_fit_slice": {
+      "label": "Profile Test-Fit Slice (16 mm)",
+      "description": "Fast-printing 16 mm cross-section slice with a 5.2 mm through-hole to check hook reach, lid rim channel, and detent fit before printing full width",
+      "params": {
+        "core": {
+          "width": 16.0,
+          "cheek_thickness": 3.0
+        },
+        "pins": {
+          "style": "through_hole"
         }
       }
     }

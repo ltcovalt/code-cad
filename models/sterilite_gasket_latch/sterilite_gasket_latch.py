@@ -1,372 +1,753 @@
-"""Replacement latch for Sterilite Gasket Box containers.
+"""Replacement latch for Sterilite 1931–1943 Gasket Box containers (1932-L).
 
-The default sizes are estimates, so measure an original latch first (see the README).
+Pivots at the bottom on the base tub ears and swings up to hook over the lid
+rim, compressing the gasket. Stands on one end for strong, support-free printing.
 """
+
+from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Literal, Optional
+from typing import Literal
 
 from build123d import *
-
 from slidercad import group, param
-
 
 MODEL_NAME: str = "Sterilite Gasket Latch"
 
 
 @dataclass
 class CoreParams:
-    """Main latch body dimensions."""
+    """Main latch body dimensions (defaults fit Sterilite 1931–1943 Gasket Boxes)."""
 
     width: float = param(
-        38.0,
-        description="Latch body width between the lid hinge ears",
+        101.0,
+        description="Latch width between the base hinge ears, excluding pins",
         unit="mm",
-        min=10.0,
-        max=100.0,
+        min=12.0,
+        max=180.0,
+        step=0.5,
+    )
+    pivot_to_hook: float = param(
+        42.5,
+        label="Pivot-to-Hook Reach",
+        description="Height from pivot pin center to the hook underside; shorter clamps tighter",
+        unit="mm",
+        min=20.0,
+        max=80.0,
         step=0.1,
     )
-    hinge_to_catch: float = param(
-        40.0,
-        label="Hinge-to-Catch Reach",
-        description="From the pin center down to the top of the hook; shorter clamps tighter",
+    wall_thickness: float = param(
+        3.8,
+        description="Spine wall thickness along the upper channel and lower pocket",
         unit="mm",
-        min=10.0,
-        max=120.0,
-        step=0.1,
-    )
-    thickness: float = param(
-        2.8,
-        description="Measure the plate away from any ribs",
-        unit="mm",
-        min=1.2,
-        max=8.0,
-        step=0.1,
-    )
-    inner_face_offset: Optional[float] = param(
-        None,
-        description="From the pin center to the plate face nearest the box; Auto centers the plate",
-        unit="mm",
-        min=-10.0,
-        max=15.0,
+        min=2.0,
+        max=7.0,
         step=0.1,
     )
     barrel_diameter: float = param(
-        7.5,
-        description="Hinge barrel diameter around the pivot axis",
+        16.2,
+        description="Outer diameter of the bottom hinge barrel around the pivot axis",
         unit="mm",
-        min=3.0,
+        min=8.0,
+        max=26.0,
+        step=0.1,
+    )
+    crease_height: float = param(
+        23.0,
+        description="Height of the outer spine bend crease above the pivot pin center",
+        unit="mm",
+        min=10.0,
+        max=50.0,
+        step=0.1,
+    )
+    crease_offset: float = param(
+        12.2,
+        description="Outward distance from the pivot pin center to the outer bend crease",
+        unit="mm",
+        min=6.0,
+        max=25.0,
+        step=0.1,
+    )
+    upper_tilt: float = param(
+        11.0,
+        description="Inward lean of the upper outer spine toward the lid",
+        unit="°",
+        min=0.0,
+        max=25.0,
+        step=0.2,
+    )
+    cheek_thickness: float = param(
+        5.0,
+        description="Thickness of each side cheek enclosing the lower clearance pocket",
+        unit="mm",
+        min=2.0,
+        max=15.0,
+        step=0.1,
+    )
+
+
+@dataclass
+class HookParams:
+    """Top hook flange that clamps over the lid rim."""
+
+    depth: float = param(
+        17.8,
+        description="Inward hook length from the inner upper channel wall to the hook tip",
+        unit="mm",
+        min=6.0,
+        max=35.0,
+        step=0.1,
+    )
+    thickness: float = param(
+        4.5,
+        description="Vertical thickness of the top hook flange above the catch face",
+        unit="mm",
+        min=2.0,
+        max=10.0,
+        step=0.1,
+    )
+    lead_in_length: float = param(
+        8.0,
+        description="Length of the angled entry ramp under the hook tip",
+        unit="mm",
+        min=0.0,
         max=20.0,
+        step=0.1,
+    )
+    tip_thickness: float = param(
+        1.6,
+        description="Thickness of the rounded nose at the hook tip",
+        unit="mm",
+        min=0.8,
+        max=5.0,
+        step=0.1,
+    )
+
+
+@dataclass
+class DetentParams:
+    """Middle horizontal snap ridge that locks under the lid rim skirt."""
+
+    lid_rim_height: float = param(
+        14.5,
+        description="Clear vertical height between the hook underside and the middle snap ridge",
+        unit="mm",
+        min=6.0,
+        max=30.0,
+        step=0.1,
+    )
+    depth: float = param(
+        3.5,
+        description="How far the middle snap ridge protrudes inward past the upper channel wall",
+        unit="mm",
+        min=0.0,
+        max=10.0,
+        step=0.1,
+    )
+    height: float = param(
+        6.0,
+        description="Vertical height of the middle snap ridge along the spine",
+        unit="mm",
+        min=2.0,
+        max=15.0,
         step=0.1,
     )
 
 
 @dataclass
 class PinParams:
-    """Pivot pins that snap into the lid ears."""
+    """Bottom pivot hardware or printed pins that mount into the base ears."""
 
-    style: Literal["integral", "hole"] = param(
-        "integral",
-        description="Printed snap-in pins, or a hole for a separate pin",
+    style: Literal["screw", "through_hole", "separate_pins", "integral"] = param(
+        "screw",
+        description="Pivot style: end screws, full through-bore, separate flat-printed pins, or integral pins",
+    )
+    screw_pilot_diameter: float = param(
+        2.4,
+        description="Self-tapping pilot bore for end pivot screws (2.4 mm for #4, 2.1 mm for M2.5)",
+        unit="mm",
+        min=1.5,
+        max=5.0,
+        step=0.05,
+        when={"style": "screw"},
+    )
+    screw_hole_depth: float = param(
+        12.0,
+        description="Depth of each axial pilot hole into the hinge barrel",
+        unit="mm",
+        min=4.0,
+        max=30.0,
+        step=0.5,
+        when={"style": "screw"},
     )
     diameter: float = param(
-        3.5,
-        description="Nominal pivot pin diameter (lid ear hole size)",
+        5.0,
+        description="Nominal pivot pin or rod diameter (factory base ear holes are ~5.2 mm)",
         unit="mm",
-        min=1.0,
-        max=10.0,
+        min=2.0,
+        max=8.0,
         step=0.05,
+        when={"style": ["through_hole", "separate_pins", "integral"]},
     )
     length: float = param(
-        2.5,
-        description="How far each pin sticks out past the side of the latch",
+        3.2,
+        description="How far each printed pin protrudes past the latch end cheek",
         unit="mm",
-        min=0.5,
-        max=10.0,
+        min=1.0,
+        max=8.0,
         step=0.1,
-        when={"style": "integral"},
+        when={"style": ["separate_pins", "integral"]},
+    )
+    socket_depth: float = param(
+        10.0,
+        description="How deep each separate printed pin seats into the hinge barrel",
+        unit="mm",
+        min=4.0,
+        max=25.0,
+        step=0.5,
+        when={"style": "separate_pins"},
     )
     fit_clearance: float = param(
-        0.15,
-        description="Shrinks printed pins, or widens the hole for a separate pin",
+        0.2,
+        description="Shrinks printed pins or widens the through-bore for printer tolerance",
         unit="mm",
-        min=-0.5,
-        max=1.0,
+        min=-0.3,
+        max=0.6,
         step=0.05,
+        when={"style": ["through_hole", "separate_pins", "integral"]},
     )
     tip_chamfer: float = param(
-        0.5,
-        description="Bevel on the pin tips that helps them snap in",
+        0.7,
+        description="Lead-in bevel on printed pin tips for easier snap-in",
         unit="mm",
         min=0.0,
         max=2.0,
         step=0.05,
-        when={"style": "integral"},
-    )
-
-
-@dataclass
-class HookParams:
-    """Catch hook that grips under the base rim."""
-
-    depth: float = param(
-        4.5,
-        description="How far the hook sticks in from the plate",
-        unit="mm",
-        min=1.0,
-        max=15.0,
-        step=0.1,
-    )
-    thickness: float = param(
-        3.0,
-        description="Vertical hook thickness below the catch face",
-        unit="mm",
-        min=1.0,
-        max=10.0,
-        step=0.1,
-    )
-    catch_angle: float = param(
-        5.0,
-        description="Tilts the hook tip up so it holds itself closed",
-        unit="°",
-        min=-15.0,
-        max=25.0,
-        step=0.5,
-    )
-    lead_in: float = param(
-        1.5,
-        description="Bevel on the hook tip for smoother closing",
-        unit="mm",
-        min=0.0,
-        max=6.0,
-        step=0.1,
-    )
-
-
-@dataclass
-class TabParams:
-    """Thumb tab below the hook for opening the latch."""
-
-    enabled: bool = param(
-        True,
-        description="Extend a thumb tab below the hook",
-    )
-    length: float = param(
-        7.0,
-        description="Tab length below the hook",
-        unit="mm",
-        min=1.0,
-        max=30.0,
-        step=0.5,
-    )
-    flare_angle: float = param(
-        20.0,
-        description="Tilts the tab away from the box; Flat Back trims it",
-        unit="°",
-        min=0.0,
-        max=60.0,
-        step=1.0,
-    )
-
-
-@dataclass
-class RibParams:
-    """Outer stiffening ribs along both long edges."""
-
-    enabled: bool = param(
-        False,
-        description="Add outer stiffening ribs along both long edges",
-    )
-    width: float = param(
-        1.6,
-        description="Rib width (along latch width)",
-        unit="mm",
-        min=0.8,
-        max=6.0,
-        step=0.1,
-    )
-    height: float = param(
-        1.5,
-        description="Rib protrusion from the outer face",
-        unit="mm",
-        min=0.4,
-        max=6.0,
-        step=0.1,
+        when={"style": ["separate_pins", "integral"]},
     )
 
 
 @dataclass
 class PrintParams:
-    """Printability and output orientation."""
+    """Print orientation."""
 
-    flat_back: bool = param(
-        False,
-        description="Trim the barrel and pins flush with the outer face, to print without supports",
-    )
     orientation: Literal["print", "installed"] = param(
         "print",
-        description="Lay it flat for printing, or show it as it hangs on the box",
+        description="Stand on one end for strong, support-free printing, or show as installed on the box",
     )
 
 
 @dataclass
 class SteriliteGasketLatchParams:
-    """Parameters for the Sterilite Gasket Box replacement latch."""
+    """Parameters for the Sterilite 1932-L Gasket Box replacement latch."""
 
     core: CoreParams = group(CoreParams)
-    pins: PinParams = group(PinParams)
     hook: HookParams = group(HookParams)
-    tab: TabParams = group(TabParams)
-    ribs: RibParams = group(RibParams)
+    detent: DetentParams = group(DetentParams)
+    pins: PinParams = group(PinParams)
     printing: PrintParams = group(PrintParams)
 
 
-def _validate(params: SteriliteGasketLatchParams) -> None:
-    core, pins, hook = params.core, params.pins, params.hook
-    for name, value in (
-        ("core.width", core.width),
-        ("core.hinge_to_catch", core.hinge_to_catch),
-        ("core.thickness", core.thickness),
-        ("core.barrel_diameter", core.barrel_diameter),
-        ("pins.diameter", pins.diameter),
-        ("hook.depth", hook.depth),
-        ("hook.thickness", hook.thickness),
-    ):
-        if value <= 0:
-            raise ValueError(f"{name} must be positive, got {value}")
+@dataclass(frozen=True)
+class _LatchLayout:
+    barrel_r: float
+    z_hook_in: float
+    z_top: float
+    z_det_top: float
+    z_det_bot: float
+    z_chan_bot: float | None
+    ramp_dz: float
+    y_tip: float
+    p_top_out: tuple[float, float]
+    p_crease: tuple[float, float]
+    p_hook_in: tuple[float, float]
+    p_hook_taper: tuple[float, float] | None
+    p_tip_top: tuple[float, float]
+    p_tip_bot: tuple[float, float]
+    p_chan_bot: tuple[float, float] | None
+    p_det_top: tuple[float, float] | None
+    p_det_bot: tuple[float, float]
+    t_out: tuple[float, float]
+    t_in: tuple[float, float]
+    p_barrel_bot: tuple[float, float]
+    p_floor_top: tuple[float, float]
+    p_floor_bot: tuple[float, float]
+
+
+def _circle_tangent(py: float, pz: float, radius: float, side: int) -> tuple[float, float]:
+    """Return tangent point from (py, pz) to origin circle of given radius."""
+    dist = math.hypot(py, pz)
+    ang_p = math.atan2(pz, py)
+    delta = math.acos(radius / dist)
+    ang = ang_p + side * delta
+    return (radius * math.cos(ang), radius * math.sin(ang))
+
+
+def _layout(params: SteriliteGasketLatchParams) -> _LatchLayout:
+    """Compute 2D profile coordinates in the installed YZ frame (origin at pivot)."""
+    core, hook, detent = params.core, params.hook, params.detent
     barrel_r = core.barrel_diameter / 2.0
-    if core.hinge_to_catch <= barrel_r + 1.0:
-        raise ValueError(
-            f"core.hinge_to_catch ({core.hinge_to_catch}mm) must exceed barrel radius + 1mm ({barrel_r + 1.0:.2f}mm)"
-        )
-    if pins.style == "integral":
-        pin_d = pins.diameter - pins.fit_clearance
-        if pin_d <= 0:
-            raise ValueError(f"Effective pin diameter ({pin_d:.2f}mm) must be positive")
-        if pin_d >= core.barrel_diameter:
-            raise ValueError(
-                f"Effective pin diameter ({pin_d:.2f}mm) must be smaller than "
-                f"barrel_diameter ({core.barrel_diameter}mm)"
-            )
-        if pins.tip_chamfer >= min(pins.length, pin_d / 2.0):
-            raise ValueError("pins.tip_chamfer must be smaller than pin length and radius")
-    else:
-        hole_d = pins.diameter + pins.fit_clearance
-        if core.barrel_diameter - hole_d < 2.0:
-            raise ValueError(
-                f"barrel_diameter ({core.barrel_diameter}mm) must leave >= 1mm wall around the {hole_d:.2f}mm pin hole"
-            )
-    if hook.lead_in >= min(hook.depth, hook.thickness):
-        raise ValueError("hook.lead_in must be smaller than hook depth and thickness")
-    if params.ribs.enabled and 2.0 * params.ribs.width >= core.width:
-        raise ValueError("ribs.width is too large for core.width")
+    z_hook_in = core.pivot_to_hook
+    z_top = z_hook_in + hook.thickness
+    y_crease = -core.crease_offset
+    z_crease = core.crease_height
 
+    tilt = math.radians(core.upper_tilt)
+    tan_tilt = math.tan(tilt)
+    inv_cos_tilt = 1.0 / math.cos(tilt)
 
-def create_sterilite_gasket_latch(params: SteriliteGasketLatchParams) -> Part:
-    """Build the latch solid.
+    def y_upper_out(z: float) -> float:
+        return y_crease + (z - z_crease) * tan_tilt
 
-    Installed frame: pivot axis on global X through the origin, latch hanging
-    toward -Z, and +Y pointing inward toward the box.
-    """
-    _validate(params)
-    core, pins, hook, tab, ribs = (
-        params.core,
-        params.pins,
-        params.hook,
-        params.tab,
-        params.ribs,
+    def y_upper_in(z: float) -> float:
+        return y_upper_out(z) + core.wall_thickness * inv_cos_tilt
+
+    p_crease = (y_crease, z_crease)
+    p_top_out = (y_upper_out(z_top), z_top)
+    p_hook_in = (y_upper_in(z_hook_in), z_hook_in)
+    y_tip = p_hook_in[0] + hook.depth
+    p_tip_top = (y_tip, z_top)
+    p_tip_bot = (y_tip, z_top - hook.tip_thickness)
+    p_hook_taper = (
+        (y_tip - hook.lead_in_length, z_hook_in)
+        if hook.lead_in_length > 0.0 and hook.tip_thickness < hook.thickness
+        else None
     )
 
-    t = core.thickness
-    w = core.width
-    barrel_r = core.barrel_diameter / 2.0
-    y_in = t / 2.0 if core.inner_face_offset is None else core.inner_face_offset
-    y_out = y_in - t
-    z_catch = -core.hinge_to_catch
-    z_bottom = z_catch - hook.thickness
-    tip_rise = hook.depth * math.tan(math.radians(hook.catch_angle))
-    y_tip = y_in + hook.depth
-
-    # Side profile (Plane.YZ local x = global Y, local y = global Z)
-    hook_pts = [
-        (y_in, z_catch),
-        (y_tip, z_catch + tip_rise),
-        (y_tip, z_bottom + hook.lead_in),
-        (y_tip - hook.lead_in, z_bottom),
-    ]
-    if tab.enabled:
-        a = math.radians(tab.flare_angle)
-        dy, dz = -math.sin(a) * tab.length, -math.cos(a) * tab.length
-        tail_pts = [
-            (y_in, z_bottom),
-            (y_in + dy, z_bottom + dz),
-            (y_out + dy, z_bottom + dz),
-            (y_out, z_bottom),
-        ]
+    z_det_top = z_hook_in - detent.lid_rim_height
+    z_det_bot = z_det_top - detent.height
+    if detent.depth > 0.0:
+        ramp_dz = min(1.8, detent.depth * 0.6, (z_hook_in - z_det_top) * 0.25)
+        z_chan_bot = z_det_top + ramp_dz
+        p_chan_bot = (y_upper_in(z_chan_bot), z_chan_bot)
+        p_det_top = (y_upper_in(z_det_top) + detent.depth, z_det_top)
+        p_det_bot = (y_upper_in(z_det_bot) + detent.depth, z_det_bot)
     else:
-        tail_pts = [(y_out, z_bottom)]
-    profile_pts = [(y_out, 0.0), (y_in, 0.0), *hook_pts, *tail_pts]
+        ramp_dz = 0.0
+        z_chan_bot = None
+        p_chan_bot = None
+        p_det_top = None
+        p_det_bot = (y_upper_in(z_det_bot), z_det_bot)
+
+    t_out = _circle_tangent(y_crease, z_crease, barrel_r, side=1)
+    t_in = _circle_tangent(p_det_bot[0], p_det_bot[1], barrel_r, side=-1)
+    p_barrel_bot = (0.0, -barrel_r)
+
+    # Lower pocket floor runs parallel to the lower outer spine, shifted inward by wall_thickness.
+    dy = p_crease[0] - t_out[0]
+    dz = p_crease[1] - t_out[1]
+    seg_len = math.hypot(dy, dz)
+    ny, nz = dz / seg_len, -dy / seg_len
+    p0_y = t_out[0] + core.wall_thickness * ny
+    p0_z = t_out[1] + core.wall_thickness * nz
+    t_top = (z_det_bot - p0_z) / dz
+    t_bot = (-barrel_r - p0_z) / dz
+    p_floor_top = (p0_y + t_top * dy, z_det_bot)
+    p_floor_bot = (p0_y + t_bot * dy, -barrel_r)
+
+    return _LatchLayout(
+        barrel_r=barrel_r,
+        z_hook_in=z_hook_in,
+        z_top=z_top,
+        z_det_top=z_det_top,
+        z_det_bot=z_det_bot,
+        z_chan_bot=z_chan_bot,
+        ramp_dz=ramp_dz,
+        y_tip=y_tip,
+        p_top_out=p_top_out,
+        p_crease=p_crease,
+        p_hook_in=p_hook_in,
+        p_hook_taper=p_hook_taper,
+        p_tip_top=p_tip_top,
+        p_tip_bot=p_tip_bot,
+        p_chan_bot=p_chan_bot,
+        p_det_top=p_det_top,
+        p_det_bot=p_det_bot,
+        t_out=t_out,
+        t_in=t_in,
+        p_barrel_bot=p_barrel_bot,
+        p_floor_top=p_floor_top,
+        p_floor_bot=p_floor_bot,
+    )
+
+
+def _validate(params: SteriliteGasketLatchParams) -> None:
+    core, hook, detent, pins = params.core, params.hook, params.detent, params.pins
+    for name, value in (
+        ("core.width", core.width),
+        ("core.pivot_to_hook", core.pivot_to_hook),
+        ("core.wall_thickness", core.wall_thickness),
+        ("core.barrel_diameter", core.barrel_diameter),
+        ("core.crease_height", core.crease_height),
+        ("core.crease_offset", core.crease_offset),
+        ("core.cheek_thickness", core.cheek_thickness),
+        ("hook.depth", hook.depth),
+        ("hook.thickness", hook.thickness),
+        ("hook.tip_thickness", hook.tip_thickness),
+        ("detent.lid_rim_height", detent.lid_rim_height),
+        ("detent.height", detent.height),
+    ):
+        if value <= 0.0:
+            raise ValueError(f"{name} must be positive, got {value}")
+
+    if hook.tip_thickness > hook.thickness:
+        raise ValueError(
+            f"hook.tip_thickness ({hook.tip_thickness}mm) cannot exceed hook.thickness ({hook.thickness}mm)"
+        )
+    if hook.lead_in_length < 0.0:
+        raise ValueError(f"hook.lead_in_length must be non-negative, got {hook.lead_in_length}")
+    if hook.lead_in_length > hook.depth - 1.5:
+        raise ValueError(
+            f"hook.lead_in_length ({hook.lead_in_length}mm) must leave at least 1.5mm flat catch face "
+            f"(max {hook.depth - 1.5:.1f}mm)"
+        )
+    if detent.depth < 0.0:
+        raise ValueError(f"detent.depth must be non-negative, got {detent.depth}")
+
+    barrel_r = core.barrel_diameter / 2.0
+    z_det_top = core.pivot_to_hook - detent.lid_rim_height
+    z_det_bot = z_det_top - detent.height
+    if core.pivot_to_hook <= z_det_top + 2.0:
+        raise ValueError("detent.lid_rim_height must be at least 2mm")
+    if z_det_bot <= barrel_r + 1.5:
+        raise ValueError(
+            f"Bottom of detent ({z_det_bot:.1f}mm) must stay above barrel radius + 1.5mm ({barrel_r + 1.5:.1f}mm)"
+        )
+    if math.hypot(-core.crease_offset, core.crease_height) <= barrel_r + 1.0:
+        raise ValueError("core.crease_height and crease_offset must place the crease outside the hinge barrel")
+
+    # Compute detent inner point to verify it clears the barrel tangent circle.
+    tilt = math.radians(core.upper_tilt)
+    y_det_bot = (
+        -core.crease_offset
+        + (z_det_bot - core.crease_height) * math.tan(tilt)
+        + core.wall_thickness / math.cos(tilt)
+        + detent.depth
+    )
+    if math.hypot(y_det_bot, z_det_bot) <= barrel_r + 1.0:
+        raise ValueError("Bottom of detent ridge must stay outside the hinge barrel")
+
+    if pins.style == "screw":
+        if pins.screw_pilot_diameter <= 0.0 or pins.screw_hole_depth <= 0.0:
+            raise ValueError("screw_pilot_diameter and screw_hole_depth must be positive")
+        if core.barrel_diameter - pins.screw_pilot_diameter < 4.0:
+            raise ValueError(
+                f"core.barrel_diameter ({core.barrel_diameter}mm) must leave >= 2mm wall around "
+                f"the {pins.screw_pilot_diameter:.2f}mm pilot bore"
+            )
+    else:
+        if pins.diameter <= 0.0:
+            raise ValueError(f"pins.diameter must be positive, got {pins.diameter}")
+        if pins.style == "through_hole":
+            bore_d = pins.diameter + pins.fit_clearance
+            if bore_d <= 0.0:
+                raise ValueError(f"Effective through-bore ({bore_d:.2f}mm) must be positive")
+            if core.barrel_diameter - bore_d < 4.0:
+                raise ValueError(
+                    f"core.barrel_diameter ({core.barrel_diameter}mm) must leave >= 2mm wall around "
+                    f"the {bore_d:.2f}mm through-bore"
+                )
+        else:
+            pin_d = pins.diameter - pins.fit_clearance
+            if pin_d <= 0.0:
+                raise ValueError(f"Effective pin diameter ({pin_d:.2f}mm) must be positive")
+            if pin_d >= core.barrel_diameter - 2.0:
+                raise ValueError(
+                    f"Effective pin diameter ({pin_d:.2f}mm) is too large for barrel_diameter ({core.barrel_diameter}mm)"
+                )
+            if pins.tip_chamfer < 0.0 or pins.tip_chamfer >= min(pins.length, pin_d / 2.0):
+                raise ValueError("pins.tip_chamfer must be non-negative and smaller than pin length and radius")
+            if pins.style == "separate_pins":
+                socket_d = pin_d + 0.15
+                if core.barrel_diameter - socket_d < 4.0:
+                    raise ValueError(
+                        f"core.barrel_diameter ({core.barrel_diameter}mm) must leave >= 2mm wall around "
+                        f"the {socket_d:.2f}mm pin socket"
+                    )
+                if pins.socket_depth <= 0.0:
+                    raise ValueError("pins.socket_depth must be positive")
+
+
+def _fillet_sketch_vertex(sk: BuildSketch, target_yz: tuple[float, float], radius: float, tol: float = 0.05) -> None:
+    """Fillet the sketch vertex closest to (target_y, target_z) if within tolerance."""
+    if radius <= 0.0:
+        return
+    ty, tz = target_yz
+    candidates = sk.vertices()
+    if not candidates:
+        return
+    best = min(candidates, key=lambda v: math.hypot(v.Y - ty, v.Z - tz))
+    if math.hypot(best.Y - ty, best.Z - tz) > tol:
+        return
+    # Guard radius against adjacent edges so OCCT never fails on tight user sliders.
+    adj_lengths = [
+        e.length for e in sk.edges() if any(math.hypot(ev.Y - best.Y, ev.Z - best.Z) <= 0.02 for ev in e.vertices())
+    ]
+    if not adj_lengths:
+        return
+    safe_r = min(radius, 0.45 * min(adj_lengths))
+    if safe_r > 0.05:
+        fillet(best, radius=safe_r)
+
+
+def _orient_shape(shape: Shape, body_ref: Shape, params: SteriliteGasketLatchParams) -> Shape:
+    """Transform a shape from the installed frame to the requested output orientation."""
+    if params.printing.orientation == "print":
+        rotated_ref = body_ref.rotate(Axis.Y, 90.0)
+        bb = rotated_ref.bounding_box()
+        offset = (-bb.center().X, -bb.center().Y, -bb.min.Z)
+        return shape.rotate(Axis.Y, 90.0).translate(offset)
+    return shape.translate((0.0, 0.0, params.core.barrel_diameter / 2.0))
+
+
+def _make_separate_pin(pin_d: float, total_len: float, outer_chamfer: float, inner_chamfer: float) -> Part:
+    """Build a printable snap-in pivot pin along +X with a flat bed-contact side on -Z."""
+    pin_r = pin_d / 2.0
+    flat_cut = min(0.35, pin_r * 0.15)
+    with BuildPart() as pin:
+        Cylinder(
+            radius=pin_r,
+            height=total_len,
+            rotation=(0.0, 90.0, 0.0),
+            align=(Align.MIN, Align.CENTER, Align.CENTER),
+        )
+        if outer_chamfer > 0.0:
+            outer_edges = pin.faces().sort_by(Axis.X)[-1].edges()
+            chamfer(outer_edges, length=outer_chamfer)
+        if inner_chamfer > 0.0:
+            inner_edges = pin.faces().sort_by(Axis.X)[0].edges()
+            chamfer(inner_edges, length=inner_chamfer)
+        if flat_cut > 0.05:
+            slice_h = 2.0 * pin_r
+            with Locations((total_len / 2.0, 0.0, -pin_r + flat_cut - slice_h / 2.0)):
+                Box(total_len + 2.0, 2.0 * pin_d, slice_h, mode=Mode.SUBTRACT)
+    return pin.part
+
+
+def _build_latch_body(params: SteriliteGasketLatchParams, *, include_integral_pins: bool) -> Part:
+    """Build the main latch solid in the installed frame (pivot on X through origin)."""
+    core, hook, detent, pins = params.core, params.hook, params.detent, params.pins
+    lay = _layout(params)
+    w = core.width
+
+    profile_pts: list[tuple[float, float]] = [lay.t_in, lay.p_det_bot]
+    if lay.p_det_top is not None and lay.p_chan_bot is not None:
+        profile_pts.extend([lay.p_det_top, lay.p_chan_bot])
+    profile_pts.append(lay.p_hook_in)
+    if lay.p_hook_taper is not None:
+        profile_pts.append(lay.p_hook_taper)
+    profile_pts.extend([lay.p_tip_bot, lay.p_tip_top, lay.p_top_out, lay.p_crease, lay.t_out])
 
     with BuildPart() as latch:
-        with BuildSketch(Plane.YZ):
-            Polygon(*profile_pts, align=None)
-            Circle(barrel_r)
+        with BuildSketch(Plane.YZ) as profile_sk:
+            with BuildLine():
+                Polyline(*profile_pts)
+                ThreePointArc(lay.t_out, lay.p_barrel_bot, lay.t_in)
+            make_face()
+
+            _fillet_sketch_vertex(profile_sk, lay.p_top_out, min(3.0, hook.thickness * 0.7))
+            _fillet_sketch_vertex(profile_sk, lay.p_crease, 2.0)
+            tip_r = min(0.75, hook.tip_thickness * 0.45)
+            _fillet_sketch_vertex(profile_sk, lay.p_tip_top, tip_r)
+            _fillet_sketch_vertex(profile_sk, lay.p_tip_bot, tip_r)
+            if lay.p_hook_taper is not None:
+                taper_r = min(2.0, hook.lead_in_length * 0.35, (lay.p_hook_taper[0] - lay.p_hook_in[0]) * 0.35)
+                _fillet_sketch_vertex(profile_sk, lay.p_hook_taper, taper_r)
+            hook_in_end_y = lay.p_hook_taper[0] if lay.p_hook_taper is not None else lay.y_tip
+            hook_in_bot_z = lay.z_chan_bot if lay.z_chan_bot is not None else lay.z_det_bot
+            hook_in_r = min(2.5, (lay.z_hook_in - hook_in_bot_z) * 0.3, (hook_in_end_y - lay.p_hook_in[0]) * 0.35)
+            _fillet_sketch_vertex(profile_sk, lay.p_hook_in, hook_in_r)
+            if lay.p_chan_bot is not None and lay.p_det_top is not None and lay.z_chan_bot is not None:
+                _fillet_sketch_vertex(
+                    profile_sk,
+                    lay.p_chan_bot,
+                    min(1.5, lay.ramp_dz * 0.75, (lay.z_hook_in - lay.z_chan_bot) * 0.25),
+                )
+                _fillet_sketch_vertex(
+                    profile_sk,
+                    lay.p_det_top,
+                    min(0.8, detent.height * 0.25, detent.depth * 0.3),
+                )
+            _fillet_sketch_vertex(profile_sk, lay.p_det_bot, min(1.0, detent.height * 0.25))
         extrude(amount=w / 2.0, both=True)
 
-        if ribs.enabled:
-            rib_top = -barrel_r
-            rib_len = rib_top - z_bottom
-            for sx in (-1.0, 1.0):
-                with Locations(
-                    (
-                        sx * (w - ribs.width) / 2.0,
-                        y_out - ribs.height / 2.0,
-                        z_bottom + rib_len / 2.0,
-                    )
-                ):
-                    Box(ribs.width, ribs.height, rib_len)
+        # Recessed lower clearance pocket between the two side cheeks.
+        pocket_half_w = w / 2.0 - core.cheek_thickness
+        if pocket_half_w > 0.25:
+            y_far = max(lay.barrel_r, lay.y_tip) + 10.0
+            with BuildSketch(Plane.YZ) as pocket_sk:
+                Polygon(
+                    lay.p_floor_bot,
+                    lay.p_floor_top,
+                    (y_far, lay.z_det_bot),
+                    (y_far, -lay.barrel_r),
+                    align=None,
+                )
+                Circle(lay.barrel_r, mode=Mode.SUBTRACT)
+                _fillet_sketch_vertex(pocket_sk, lay.p_floor_top, 1.0)
+            extrude(amount=pocket_half_w, both=True, mode=Mode.SUBTRACT)
 
-        if pins.style == "integral":
+        if pins.style == "screw":
+            pilot_r = pins.screw_pilot_diameter / 2.0
+            eff_depth = min(pins.screw_hole_depth, w / 2.0 - 0.5)
+            csk = 0.4
+            for sx in (-1.0, 1.0):
+                plane = Plane((sx * w / 2.0, 0.0, 0.0), z_dir=(-sx, 0.0, 0.0))
+                bore = Solid.make_cylinder(pilot_r, eff_depth, plane)
+                lead = Solid.make_cone(pilot_r + csk, pilot_r, csk, plane)
+                insert(bore, mode=Mode.SUBTRACT)
+                insert(lead, mode=Mode.SUBTRACT)
+        elif pins.style == "through_hole":
+            bore_r = (pins.diameter + pins.fit_clearance) / 2.0
+            with BuildSketch(Plane.YZ.offset(-w / 2.0)):
+                Circle(bore_r)
+            extrude(amount=w, mode=Mode.SUBTRACT)
+        elif pins.style == "integral" and include_integral_pins:
             pin_r = (pins.diameter - pins.fit_clearance) / 2.0
             for sx in (-1.0, 1.0):
                 axis = Axis((sx * w / 2.0, 0.0, 0.0), (sx, 0.0, 0.0))
-                pin = Solid.make_cylinder(pin_r, pins.length, Plane(axis.position, z_dir=axis.direction))
-                if pins.tip_chamfer > 0:
-                    tip_edges = pin.faces().sort_by(axis)[-1].edges()
-                    pin = pin.chamfer(pins.tip_chamfer, pins.tip_chamfer, tip_edges)
-                insert(pin)
+                pin_solid = Solid.make_cylinder(pin_r, pins.length, Plane(axis.position, z_dir=axis.direction))
+                if pins.tip_chamfer > 0.0:
+                    tip_edges = pin_solid.faces().sort_by(axis)[-1].edges()
+                    pin_solid = pin_solid.chamfer(pins.tip_chamfer, pins.tip_chamfer, tip_edges)
+                insert(pin_solid)
+        elif pins.style == "separate_pins":
+            pin_d = pins.diameter - pins.fit_clearance
+            socket_r = (pin_d + 0.15) / 2.0
+            eff_socket_depth = min(pins.socket_depth, w / 2.0 - 1.0)
+            for sx in (-1.0, 1.0):
+                plane = Plane((sx * w / 2.0, 0.0, 0.0), z_dir=(-sx, 0.0, 0.0))
+                insert(Solid.make_cylinder(socket_r, eff_socket_depth, plane), mode=Mode.SUBTRACT)
+
+    return latch.part
+
+
+def create_sterilite_gasket_latch(params: SteriliteGasketLatchParams) -> Part | Compound:
+    """Build the Sterilite 1932-L Gasket Box replacement latch.
+
+    Installed frame: pivot axis on global X through the origin, width centered
+    in X, +Y pointing inward toward the box, and +Z pointing up toward the lid.
+    """
+    _validate(params)
+    core, pins = params.core, params.pins
+    w = core.width
+
+    body = _build_latch_body(params, include_integral_pins=True)
+    oriented_body = _orient_shape(body, body, params)
+
+    if pins.style == "separate_pins":
+        pin_d = pins.diameter - pins.fit_clearance
+        pin_r = pin_d / 2.0
+        eff_socket_depth = min(pins.socket_depth, w / 2.0 - 1.0)
+        total_len = eff_socket_depth + pins.length
+        inner_chamfer = min(0.4, pin_r * 0.25)
+        raw_pin = _make_separate_pin(pin_d, total_len, pins.tip_chamfer, inner_chamfer)
+
+        if params.printing.orientation == "installed":
+            pin_pos = Pos(w / 2.0 - eff_socket_depth, 0.0, 0.0) * raw_pin
+            pin_neg = Pos(-(w / 2.0 - eff_socket_depth), 0.0, 0.0) * raw_pin.rotate(Axis.Z, 180.0)
+            children = [
+                oriented_body,
+                _orient_shape(pin_pos, body, params),
+                _orient_shape(pin_neg, body, params),
+            ]
         else:
-            hole_r = (pins.diameter + pins.fit_clearance) / 2.0
-            with BuildSketch(Plane.YZ.offset(-w / 2.0)):
-                Circle(hole_r)
-            extrude(amount=w, mode=Mode.SUBTRACT)
+            body_bb = oriented_body.bounding_box()
+            pin_bb = raw_pin.bounding_box()
+            pin_y = body_bb.max.Y + 10.0 + pin_r
+            pin_z = -pin_bb.min.Z
+            pin_spacing = 10.0
+            pin_1 = raw_pin.translate((-total_len - pin_spacing / 2.0, pin_y, pin_z))
+            pin_2 = raw_pin.translate((pin_spacing / 2.0, pin_y, pin_z))
+            children = [oriented_body, pin_1, pin_2]
 
-        back_y = y_out - (ribs.height if ribs.enabled else 0.0)
-        if params.printing.flat_back:
-            span = 4.0 * (w + core.hinge_to_catch + tab.length + 20.0)
-            with Locations((0.0, back_y - span / 2.0, 0.0)):
-                Box(span, span, span, mode=Mode.SUBTRACT)
+        return Compound(children=children, label=MODEL_NAME)
 
-    part = latch.part
-    if params.printing.orientation == "print":
-        part = part.rotate(Axis.X, 90.0)
-        part = part.translate((0.0, 0.0, -part.bounding_box().min.Z))
-    part.label = MODEL_NAME
-    return part
+    oriented_body.label = MODEL_NAME
+    return oriented_body
+
+
+def preview_sterilite_gasket_latch(params: SteriliteGasketLatchParams) -> Compound:
+    """Show mating pivot hardware and a translucent Sterilite box rim & base ears."""
+    _validate(params)
+    core, pins = params.core, params.pins
+    lay = _layout(params)
+    w = core.width
+
+    body_ref = _build_latch_body(params, include_integral_pins=True)
+
+    hardware_color = Color(0.55, 0.58, 0.64)
+    ref_shapes: list[Shape] = []
+
+    if pins.style == "screw":
+        eff_depth = min(pins.screw_hole_depth, w / 2.0 - 0.5)
+        head_r = 4.65 / 2.0
+        head_h = 2.85
+        shank_r = pins.screw_pilot_diameter / 2.0
+        for sx in (-1.0, 1.0):
+            in_plane = Plane((sx * w / 2.0, 0.0, 0.0), z_dir=(-sx, 0.0, 0.0))
+            out_plane = Plane((sx * w / 2.0, 0.0, 0.0), z_dir=(sx, 0.0, 0.0))
+            screw = Solid.make_cylinder(shank_r, eff_depth, in_plane) + Solid.make_cylinder(head_r, head_h, out_plane)
+            screw.color = hardware_color
+            screw.label = "Reference Pivot Screw"
+            ref_shapes.append(_orient_shape(screw, body_ref, params))
+    elif pins.style == "through_hole":
+        rod = Solid.make_cylinder(
+            pins.diameter / 2.0,
+            w + 10.0,
+            Plane((-(w + 10.0) / 2.0, 0.0, 0.0), z_dir=(1.0, 0.0, 0.0)),
+        )
+        rod.color = hardware_color
+        rod.label = "Reference Pivot Rod"
+        ref_shapes.append(_orient_shape(rod, body_ref, params))
+
+    # Translucent Sterilite base hinge ears + lid rim ledge (no color = 25% gray in SliderCAD).
+    ear_thick = 2.5
+    ear_r = 7.5
+    ear_hole_r = 5.2 / 2.0
+    ear_top_z = lay.z_det_top + 0.2
+    for sx in (-1.0, 1.0):
+        ear_x = sx * (w / 2.0 + 0.5)
+        with BuildPart() as ear:
+            with BuildSketch(Plane.YZ.offset(ear_x)):
+                with BuildLine():
+                    Polyline(
+                        (-ear_r, 0.0),
+                        (-ear_r, ear_top_z),
+                        (ear_r, ear_top_z),
+                        (ear_r, 0.0),
+                    )
+                    CenterArc((0.0, 0.0), ear_r, 0.0, -180.0)
+                make_face()
+                Circle(ear_hole_r, mode=Mode.SUBTRACT)
+            extrude(amount=sx * ear_thick)
+        ear_part = _orient_shape(ear.part, body_ref, params)
+        ear_part.label = "Reference Sterilite Base Ear"
+        ref_shapes.append(ear_part)
+
+    # Simplified lid rim ledge sitting inside the upper hook channel.
+    lid_bot_z = lay.z_det_top + 0.6
+    lid_top_z = lay.z_hook_in - 0.3
+    lid_front_y = lay.p_hook_in[0] + 0.5
+    lid_back_y = lay.y_tip + 4.0
+    lid_ledge = Box(
+        w + 20.0,
+        lid_back_y - lid_front_y,
+        lid_top_z - lid_bot_z,
+        align=(Align.CENTER, Align.MIN, Align.MIN),
+    ).translate((0.0, lid_front_y, lid_bot_z))
+    lid_part = _orient_shape(lid_ledge, body_ref, params)
+    lid_part.label = "Reference Sterilite Lid Rim"
+    ref_shapes.append(lid_part)
+
+    return Compound(children=ref_shapes, label="Reference")
 
 
 def export_filename(params: SteriliteGasketLatchParams) -> str:
     """Return the standardized export stem (no extension)."""
     core = params.core
-    parts = [
-        "sterilite_gasket_latch",
-        f"{core.width:g}x{core.hinge_to_catch:g}mm",
-        "pins" if params.pins.style == "integral" else f"{params.pins.diameter:g}mm_dowel",
-    ]
-    if params.printing.flat_back:
-        parts.append("flat_back")
-    return "_".join(parts).lower()
+    return f"sterilite_gasket_latch_{core.width:g}x{core.pivot_to_hook:g}mm_{params.pins.style}".lower()
 
 
 if __name__ == "__main__":
