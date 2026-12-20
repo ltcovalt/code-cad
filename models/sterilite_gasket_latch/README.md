@@ -19,7 +19,7 @@ Print the **Profile Test-Fit Slice** first and clip it over one side of your box
 
 ## Assembly
 
-1. **Screw Pivots**: Pick **Screw Size** (`#4`, `M2.5`, `M3`, or `custom`) and fine-tune **Pilot Fit Adjustment** if needed. Drive a `1/2"` / `12 mm` socket-head cap screw into each end of the barrel, leaving the head protruding to snap into the `~5.2 mm` base ear holes (`#4` and `M2.5` fit factory holes; `M3` heads are `5.5 mm`).
+1. **Screw Pivots**: Pick **Screw Size** (`#4`, `M2.5`, `M3`, `M4`, or `custom`) and fine-tune **Pilot Fit Adjustment** if needed. The full-length pilot bore accepts any screw length (`10–25 mm`). For `#4` and `M2.5`, drive a socket-head cap screw into each end of the barrel and leave the head protruding to snap into the `~5.2 mm` base ear holes. For `M4` (and tight-fit `M3`), thread the screw from the outside of each base ear straight into the barrel bore so the head stays captive outside the ear without flexing or drilling.
 2. **Through-Hole**: Slide an `M5` bolt/rod or cut `3/16"` (5 mm) dowel through the barrel and base ears.
 3. **Separate Printed Pins**: Press each flat-sided pin into a barrel socket (add a drop of CA glue if loose), then snap one pin into a base ear and flex the other into place.
 4. **Integral Pins**: Insert one pin into a base ear hole and gently flex the opposite ear to snap the second pin in.
@@ -28,7 +28,7 @@ Print the **Profile Test-Fit Slice** first and clip it over one side of your box
 
 - Print in **PETG**, **ABS**, or **ASA** with 4+ walls so the hinge barrel and hook carry clamping loads cleanly. PLA creeps and cracks under tension.
 - Use the default **Print** orientation (standing vertically on one end face) with a **~5 mm outer brim** for stability on the narrow end footprint.
-- **Self-Supporting Pocket** is enabled by default to replace the upper cheek's flat horizontal bridge with 45° inner ramps so screw, through-hole, and separate-pin versions print with no supports and no long bridges. Only **Integral Pins** needs supports under the lower overhanging pin.
+- **Self-Supporting Pocket** is enabled by default to replace the upper cheek's flat horizontal bridge with 45° inner ramps. Combined with the full-length pivot bore, screw and through-hole versions print with zero supports and zero horizontal bridges. Only **Integral Pins** needs supports under the lower overhanging pin.
 
 ## Notes
 

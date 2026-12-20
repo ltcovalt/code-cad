@@ -18,13 +18,14 @@ from helpers.fasteners import SELF_TAP_SPECS
 
 MODEL_NAME: str = "Sterilite Gasket Latch"
 
-PivotScrewSize = Literal["#4", "M2.5", "M3", "custom"]
+PivotScrewSize = Literal["#4", "M2.5", "M3", "M4", "custom"]
 
 # Nominal socket-head cap screw (head_diameter_mm, head_height_mm) for preview geometry.
 _PIVOT_SCREW_HEADS: dict[str, tuple[float, float]] = {
     "#4": (4.65, 2.85),
     "M2.5": (4.5, 2.5),
     "M3": (5.5, 3.0),
+    "M4": (7.0, 4.0),
 }
 
 
@@ -177,7 +178,7 @@ class PinParams:
     )
     screw_size: PivotScrewSize = param(
         "#4",
-        description="Socket-head cap screw size (#4 and M2.5 fit factory holes; M3 needs ~5.5 mm ears)",
+        description="Socket-head cap screw size (#4/M2.5 snap in; M3/M4 thread through the base ear from outside)",
         when={"style": "screw"},
     )
     screw_pilot_diameter: float = param(
@@ -198,15 +199,6 @@ class PinParams:
         min=-0.4,
         max=0.6,
         step=0.05,
-        when={"style": "screw"},
-    )
-    screw_hole_depth: float = param(
-        12.0,
-        description="Depth of each axial pilot hole into the hinge barrel",
-        unit="mm",
-        min=4.0,
-        max=30.0,
-        step=0.5,
         when={"style": "screw"},
     )
     diameter: float = param(
@@ -469,8 +461,8 @@ def _validate(params: SteriliteGasketLatchParams) -> None:
 
     if pins.style == "screw":
         pilot_d = _resolve_screw_pilot(pins)
-        if pilot_d <= 0.0 or pins.screw_hole_depth <= 0.0:
-            raise ValueError("Effective screw pilot diameter and screw_hole_depth must be positive")
+        if pilot_d <= 0.0:
+            raise ValueError("Effective screw pilot diameter must be positive")
         if core.barrel_diameter - pilot_d < 4.0:
             raise ValueError(
                 f"core.barrel_diameter ({core.barrel_diameter}mm) must leave >= 2mm wall around "
@@ -647,14 +639,13 @@ def _build_latch_body(params: SteriliteGasketLatchParams, *, include_integral_pi
 
         if pins.style == "screw":
             pilot_r = _resolve_screw_pilot(pins) / 2.0
-            eff_depth = min(pins.screw_hole_depth, w / 2.0 - 0.5)
+            with BuildSketch(Plane.YZ.offset(-w / 2.0)):
+                Circle(pilot_r)
+            extrude(amount=w, mode=Mode.SUBTRACT)
             csk = 0.4
             for sx in (-1.0, 1.0):
                 plane = Plane((sx * w / 2.0, 0.0, 0.0), z_dir=(-sx, 0.0, 0.0))
-                bore = Solid.make_cylinder(pilot_r, eff_depth, plane)
-                lead = Solid.make_cone(pilot_r + csk, pilot_r, csk, plane)
-                insert(bore, mode=Mode.SUBTRACT)
-                insert(lead, mode=Mode.SUBTRACT)
+                insert(Solid.make_cone(pilot_r + csk, pilot_r, csk, plane), mode=Mode.SUBTRACT)
         elif pins.style == "through_hole":
             bore_r = (pins.diameter + pins.fit_clearance) / 2.0
             with BuildSketch(Plane.YZ.offset(-w / 2.0)):
@@ -738,15 +729,23 @@ def preview_sterilite_gasket_latch(params: SteriliteGasketLatchParams) -> Compou
     ref_shapes: list[Shape] = []
 
     if pins.style == "screw":
-        eff_depth = min(pins.screw_hole_depth, w / 2.0 - 0.5)
+        eff_depth = min(12.0, w / 2.0 - 0.5)
         pilot_d = _resolve_screw_pilot(pins)
         head_d, head_h = _PIVOT_SCREW_HEADS.get(pins.screw_size, (max(4.5, pilot_d * 1.9), 2.85))
         head_r = head_d / 2.0
-        shank_r = pilot_d / 2.0
         for sx in (-1.0, 1.0):
-            in_plane = Plane((sx * w / 2.0, 0.0, 0.0), z_dir=(-sx, 0.0, 0.0))
-            out_plane = Plane((sx * w / 2.0, 0.0, 0.0), z_dir=(sx, 0.0, 0.0))
-            screw = Solid.make_cylinder(shank_r, eff_depth, in_plane) + Solid.make_cylinder(head_r, head_h, out_plane)
+            if pins.screw_size == "M4":
+                seat_x = sx * (w / 2.0 + 3.0)
+                in_plane = Plane((seat_x, 0.0, 0.0), z_dir=(-sx, 0.0, 0.0))
+                out_plane = Plane((seat_x, 0.0, 0.0), z_dir=(sx, 0.0, 0.0))
+                shank_r = 2.0
+                shank_len = eff_depth + 3.0
+            else:
+                in_plane = Plane((sx * w / 2.0, 0.0, 0.0), z_dir=(-sx, 0.0, 0.0))
+                out_plane = Plane((sx * w / 2.0, 0.0, 0.0), z_dir=(sx, 0.0, 0.0))
+                shank_r = pilot_d / 2.0
+                shank_len = eff_depth
+            screw = Solid.make_cylinder(shank_r, shank_len, in_plane) + Solid.make_cylinder(head_r, head_h, out_plane)
             screw.color = hardware_color
             screw.label = "Reference Pivot Screw"
             ref_shapes.append(_orient_shape(screw, body_ref, params))
