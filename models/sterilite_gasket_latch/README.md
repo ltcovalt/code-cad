@@ -31,7 +31,3 @@ Print the **Profile Test-Fit Slice** first and clip it over one side of your box
 - Print in **PETG**, **ABS**, or **ASA** with 4+ walls so the hinge barrel and hook carry clamping loads cleanly. PLA creeps and cracks under tension.
 - Use the default **Print** orientation (standing vertically on one end face) with a **~5 mm outer brim** for stability on the narrow end footprint.
 - **Self-Supporting Pocket** is enabled by default to replace the upper cheek's flat horizontal bridge with 45° inner ramps. Combined with the full-length pivot bore, screw and through-hole versions print with zero supports and zero horizontal bridges. Only **Integral Pins** needs supports under the lower overhanging pin.
-
-## Notes
-
-Default dimensions come from verified `1932-L` replacement specs and photogrammetry and have not yet been test-printed on a box.

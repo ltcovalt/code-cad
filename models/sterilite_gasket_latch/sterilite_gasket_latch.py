@@ -142,7 +142,7 @@ class HookParams:
         step=0.1,
     )
     inner_corner_radius: float = param(
-        1.8,
+        1.2,
         description="Fillet radius at the back inside corner where the spine meets the hook underside",
         unit="mm",
         min=0.0,
@@ -172,7 +172,7 @@ class HookDetentParams:
         step=0.1,
     )
     radius: float = param(
-        3.6,
+        2.4,
         description="Blend radius of the detent S-curve and crest-to-bevel transition",
         unit="mm",
         min=0.5,
