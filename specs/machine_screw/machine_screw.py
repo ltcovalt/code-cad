@@ -111,3 +111,9 @@ class MachineScrewParams:
         label="Flat Head (Countersunk)",
         description="ISO 10642 / ASME B18.6.3 countersunk flat head screw",
     )
+    cheese: ScrewHead | None = group(
+        ScrewHead,
+        enabled=False,
+        label="Cheese Head",
+        description="ISO 1207 / DIN 84 cylindrical cheese head screw",
+    )

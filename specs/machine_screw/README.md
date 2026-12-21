@@ -4,7 +4,7 @@ Thread and head sizes of a machine screw. Models read the thread, pilot hole, an
 
 ## Sizes
 
-Metric `M2` to `M8` and inch `#4` to `5/16"`. Each entry includes optional **Pitch** and **Clearance Diameter** fields plus optional **Socket Head (SHCS)**, **Pan Head**, and **Flat Head (Countersunk)** groups (for example, `M2` and `M2.5` omit flat head and `5/16"` omits pan head).
+Metric `M2` to `M8` and inch `#4` to `5/16"`. Each entry includes optional **Pitch** and **Clearance Diameter** fields plus optional **Socket Head (SHCS)**, **Pan Head**, **Flat Head (Countersunk)**, and **Cheese Head** (metric ISO 1207) groups.
 
 ## Measuring and Fit
 

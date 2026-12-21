@@ -226,10 +226,10 @@ class PivotParams:
         when={"style": "screw"},
         compatible=lambda screw, p: _screw_problem(screw, p),
     )
-    screw_head: Literal["socket", "pan"] = param(
+    screw_head: Literal["socket", "pan", "flat", "cheese"] = param(
         "socket",
-        label="Screw Head",
-        description="Head style of the pivot screw; determines whether the head snaps into the ear hole or seats outside it",
+        label="Screw Head (Preview)",
+        description="Reference preview only — does not change the printed latch; shows how the head sits against the base ear",
         when={"style": "screw"},
     )
     screw_pilot_adjustment: float = param(
@@ -487,12 +487,15 @@ def _resolve_screw_pilot(pivot: PivotParams) -> float:
     return pivot.screw.pilot_diameter + pivot.screw_pilot_adjustment
 
 
-def _nominal_head(screw: MachineScrewParams, head_style: Literal["socket", "pan"]) -> tuple[float, float]:
-    """Return the selected screw head's (diameter, height) from the spec, falling back to a nominal estimate."""
+def _nominal_head(
+    screw: MachineScrewParams,
+    head_style: Literal["socket", "pan", "flat", "cheese"],
+) -> tuple[float, float, float]:
+    """Return the selected head's (diameter, height, countersink_angle) from the spec, with a nominal fallback."""
     head = getattr(screw, head_style)
     if head is not None:
-        return head.diameter, head.height
-    return 1.75 * screw.major_diameter, screw.major_diameter
+        return head.diameter, head.height, getattr(head, "angle", 90.0)
+    return 1.75 * screw.major_diameter, screw.major_diameter, 90.0
 
 
 def _screw_seats_outside(pivot: PivotParams) -> bool:
@@ -500,10 +503,49 @@ def _screw_seats_outside(pivot: PivotParams) -> bool:
     return _nominal_head(pivot.screw, pivot.screw_head)[0] > EAR_HOLE_DIAMETER
 
 
+def _make_reference_screw_head(
+    screw: MachineScrewParams,
+    head_style: Literal["socket", "pan", "flat", "cheese"],
+    seat_x: float,
+    sx: float,
+    *,
+    seats_outside: bool,
+) -> Shape:
+    """Build a reference screw head extending outward from seat_x along sx."""
+    head_d, head_h, angle = _nominal_head(screw, head_style)
+    head_r = head_d / 2.0
+    out_axis = Axis((0.0, 0.0, 0.0), (sx, 0.0, 0.0))
+    if head_style == "flat":
+        shank_r = screw.major_diameter / 2.0
+        half_angle = math.radians(angle / 2.0)
+        drop = (
+            min(head_h, max(0.0, (EAR_HOLE_DIAMETER - screw.major_diameter) / (2.0 * math.tan(half_angle))))
+            if seats_outside and math.tan(half_angle) > 1e-6
+            else 0.0
+        )
+        cone_plane = Plane((seat_x - sx * drop, 0.0, 0.0), z_dir=(sx, 0.0, 0.0))
+        return Solid.make_cone(shank_r, head_r, head_h, cone_plane)
+
+    out_plane = Plane((seat_x, 0.0, 0.0), z_dir=(sx, 0.0, 0.0))
+    head = Solid.make_cylinder(head_r, head_h, out_plane)
+    top_edges = head.faces().sort_by(out_axis)[-1].edges()
+    if head_style == "pan":
+        fillet_r = min(head_h * 0.65, head_r * 0.55)
+        if fillet_r > 0.05:
+            head = head.fillet(fillet_r, top_edges)
+    elif head_style == "socket":
+        ch = min(0.25, head_h * 0.1, head_r * 0.1)
+        if ch > 0.05:
+            head = head.chamfer(ch, ch, top_edges)
+    elif head_style == "cheese":
+        ch = min(0.2, head_h * 0.08, head_r * 0.08)
+        if ch > 0.05:
+            head = head.chamfer(ch, ch, top_edges)
+    return head
+
+
 def _screw_problem(screw: MachineScrewParams, params: SteriliteGasketLatchParams) -> str | None:
     """Return why this screw cannot be used with the base ear and barrel, or None if it fits."""
-    if getattr(screw, params.pivot.screw_head) is None:
-        return f"No {params.pivot.screw_head} head size listed"
     if screw.major_diameter > EAR_HOLE_DIAMETER:
         return f"Thread too thick for the {EAR_HOLE_DIAMETER:g} mm ear hole"
     pilot_d = screw.pilot_diameter + params.pivot.screw_pilot_adjustment
@@ -960,21 +1002,20 @@ def preview_sterilite_gasket_latch(params: SteriliteGasketLatchParams) -> Compou
     if pivot.style == "screw":
         eff_depth = min(12.0, w / 2.0 - 0.5)
         pilot_d = _resolve_screw_pilot(pivot)
-        head_d, head_h = _nominal_head(pivot.screw, pivot.screw_head)
-        head_r = head_d / 2.0
+        outside = _screw_seats_outside(pivot)
         for sx in (-1.0, 1.0):
-            if _screw_seats_outside(pivot):
+            if outside:
                 seat_x = sx * (w / 2.0 + 0.5 + EAR_THICKNESS)
                 in_plane = Plane((seat_x, 0.0, 0.0), z_dir=(-sx, 0.0, 0.0))
-                out_plane = Plane((seat_x, 0.0, 0.0), z_dir=(sx, 0.0, 0.0))
                 shank_r = pivot.screw.major_diameter / 2.0
                 shank_len = eff_depth + 3.0
             else:
-                in_plane = Plane((sx * w / 2.0, 0.0, 0.0), z_dir=(-sx, 0.0, 0.0))
-                out_plane = Plane((sx * w / 2.0, 0.0, 0.0), z_dir=(sx, 0.0, 0.0))
+                seat_x = sx * w / 2.0
+                in_plane = Plane((seat_x, 0.0, 0.0), z_dir=(-sx, 0.0, 0.0))
                 shank_r = pilot_d / 2.0
                 shank_len = eff_depth
-            screw = Solid.make_cylinder(shank_r, shank_len, in_plane) + Solid.make_cylinder(head_r, head_h, out_plane)
+            head = _make_reference_screw_head(pivot.screw, pivot.screw_head, seat_x, sx, seats_outside=outside)
+            screw = Solid.make_cylinder(shank_r, shank_len, in_plane) + head
             screw.color = hardware_color
             screw.label = "Reference Pivot Screw"
             ref_shapes.append(_orient_shape(screw, body_ref, params))
