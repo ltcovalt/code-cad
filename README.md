@@ -34,6 +34,7 @@ These all take their dimensions from one shared extrusion profile.
 | :--- | :--- |
 | [Quarter-Turn Lug](tslot/quarter_turn_lug/) | Component: the locking insert used by the hook and panel block |
 | [T-Slot Extrusion](tslot/tslot_extrusion/) | Component: a length of extrusion, shown as the bar each part mounts to |
+| [Machine Screw](specs/machine_screw/) | Spec: thread, pilot, and optional head sizes for machine screws. Add your own here |
 | [T-Slot Profile](tslot/tslot_profile/) | Spec: slot dimensions for each extrusion. Add your own here |
 | [`helpers/fasteners.py`](helpers/fasteners.py) | Helper: bolt, thread, self-tapping and heat-set insert sizes, and the holes for them |
 | [`tslot/tslot_helpers.py`](tslot/tslot_helpers.py) | Helper: alignment tabs and slot spacing |

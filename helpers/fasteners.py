@@ -6,7 +6,7 @@ __role__ = "helper"
 
 from dataclasses import dataclass
 import math
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
 from build123d import (
     Align,
@@ -26,13 +26,23 @@ from build123d import (
     loft,
     sweep,
 )
-from slidercad import param
+from slidercad import group, load_preset, param
+from specs.machine_screw import MachineScrewParams
 
-BoltSize = Literal["auto", "5/16", "1/4", "M8", "M6", "M5", "M4", "M3", "custom"]
 HeadStyle = Literal["through", "counterbore", "countersunk"]
 ThreadSize = Literal["M4", "M5", "M6", "M8", "1/4-20", "5/16-18", "custom"]
 SelfTapSize = Literal["M3", "M4", "M5", "M6", "M8", "1/4-20", "5/16-18", "custom"]
 HeatSetSize = Literal["M3", "M4", "M5", "M6", "1/4-20", "5/16-18", "custom"]
+
+BOLT_TO_SCREW_PRESET: dict[str, str] = {
+    "5/16": "5_16in",
+    "1/4": "1_4in",
+    "M8": "m8",
+    "M6": "m6",
+    "M5": "m5",
+    "M4": "m4",
+    "M3": "m3",
+}
 
 
 # Nominal (major_diameter_mm, pitch_mm) for standard coarse ISO metric & UNC threads.
@@ -69,61 +79,43 @@ HEAT_SET_SPECS: dict[str, tuple[float, float, float]] = {
 }
 
 
-@dataclass(frozen=True)
-class BoltSpec:
-    """Standard clearance and head dimensions (mm) for a nominal bolt size."""
-
-    clearance_diameter: float
-    shcs_head_diameter: float
-    shcs_head_depth: float
-    countersink_diameter: float
-    countersink_angle: float
+def _profile_from_root(p: Any) -> Any:
+    return p.core.profile if hasattr(p, "core") and hasattr(p.core, "profile") else p.profile
 
 
-BOLT_SPECS: dict[str, BoltSpec] = {
-    "5/16": BoltSpec(8.4, 13.2, 8.4, 16.5, 82.0),
-    "1/4": BoltSpec(6.8, 10.4, 6.8, 13.5, 82.0),
-    "M8": BoltSpec(8.5, 13.8, 8.4, 16.8, 90.0),
-    "M6": BoltSpec(6.5, 10.8, 6.4, 12.8, 90.0),
-    "M5": BoltSpec(5.5, 9.2, 5.4, 10.6, 90.0),
-    "M4": BoltSpec(4.5, 7.6, 4.4, 8.6, 90.0),
-    "M3": BoltSpec(3.4, 6.0, 3.4, 6.5, 90.0),
-}
+def _auto_bolt_preset(p: Any) -> str:
+    default_bolt = _profile_from_root(p).default_bolt
+    return BOLT_TO_SCREW_PRESET.get(default_bolt, "5_16in")
+
+
+def _bolt_compatible(screw: MachineScrewParams, p: Any) -> str | None:
+    profile = _profile_from_root(p)
+    if screw.major_diameter > profile.slot_opening:
+        return f"Exceeds {profile.slot_opening:g} mm slot opening"
+    head_style = p.fastener.head_style
+    if head_style == "counterbore" and screw.socket is None:
+        return "No socket head listed"
+    if head_style == "countersunk" and screw.flat is None:
+        return "No flat head listed"
+    return None
 
 
 @dataclass
 class FastenerParams:
     """Fastener size, head style, and optional slot elongation."""
 
-    bolt_size: BoltSize = param(
-        "auto",
-        label="Bolt Size",
-        description="Auto follows the T-slot profile",
+    screw: MachineScrewParams | None = group(
+        MachineScrewParams,
+        label="Bolt",
+        description="Auto follows the T-slot profile; pick a size or add your own in Machine Screw",
+        preset=_auto_bolt_preset,
+        enabled=False,
+        compatible=_bolt_compatible,
     )
     head_style: HeadStyle = param(
         "counterbore",
         label="Head Style",
         description="Plain through hole, SHCS counterbore, or flat-head countersink",
-    )
-    hole_diameter: float = param(
-        8.4,
-        label="Hole Diameter",
-        description="Custom through-hole clearance diameter",
-        unit="mm",
-        min=2.0,
-        max=20.0,
-        step=0.1,
-        when={"bolt_size": "custom"},
-    )
-    head_diameter: float = param(
-        13.2,
-        label="Head Diameter",
-        description="Custom counterbore or countersink outer diameter",
-        unit="mm",
-        min=4.0,
-        max=32.0,
-        step=0.1,
-        when={"bolt_size": "custom", "head_style": ["counterbore", "countersunk"]},
     )
     head_depth: Optional[float] = param(
         None,
@@ -163,19 +155,29 @@ def resolve_fastener(
     *,
     auto_bolt: str = "5/16",
 ) -> ResolvedFastener:
-    """Resolve ``FastenerParams`` into concrete dimensions using ``BOLT_SPECS``."""
-    if params.bolt_size == "custom":
-        hole_d = max(1.5, params.hole_diameter)
-        head_d = max(hole_d + 0.5, params.head_diameter)
+    """Resolve ``FastenerParams`` into concrete dimensions using ``MachineScrewParams``."""
+    screw = params.screw or load_preset(MachineScrewParams, BOLT_TO_SCREW_PRESET.get(auto_bolt, "5_16in"))
+    hole_d = screw.clearance_diameter if screw.clearance_diameter is not None else screw.major_diameter + 0.4
+    if params.head_style == "countersunk":
+        if screw.flat is not None:
+            head_d = screw.flat.diameter + 0.6
+            cs_angle = screw.flat.angle
+        else:
+            head_d = screw.major_diameter * 2.0 + 0.6
+            cs_angle = 90.0
         default_head_depth = hole_d
+    elif params.head_style == "counterbore":
+        if screw.socket is not None:
+            head_d = screw.socket.diameter + 0.8
+            default_head_depth = screw.socket.height + 0.4
+        else:
+            head_d = screw.major_diameter * 1.75 + 0.8
+            default_head_depth = screw.major_diameter + 0.4
         cs_angle = 90.0
-    else:
-        key = auto_bolt if params.bolt_size == "auto" else params.bolt_size
-        spec = BOLT_SPECS.get(key, BOLT_SPECS["5/16"])
-        hole_d = spec.clearance_diameter
-        head_d = spec.countersink_diameter if params.head_style == "countersunk" else spec.shcs_head_diameter
-        default_head_depth = spec.shcs_head_depth
-        cs_angle = spec.countersink_angle
+    else:  # through
+        head_d = (screw.socket.diameter + 0.8) if screw.socket is not None else hole_d + 3.0
+        default_head_depth = (screw.socket.height + 0.4) if screw.socket is not None else hole_d
+        cs_angle = 90.0
 
     head_depth = params.head_depth if params.head_depth is not None else default_head_depth
     return ResolvedFastener(

@@ -1,3 +1,3 @@
-from .machine_screw import MachineScrewParams
+from .machine_screw import FlatHead, MachineScrewParams, ScrewHead
 
-__all__ = ["MachineScrewParams"]
+__all__ = ["FlatHead", "MachineScrewParams", "ScrewHead"]

@@ -1,11 +1,11 @@
 # Machine Screw
 
-Thread size of a machine screw. Models read the thread and self-tapping pilot size from here, so you pick a screw once.
+Thread and head sizes of a machine screw. Models read the thread, pilot hole, and optional head dimensions from here, so you pick a screw once.
 
 ## Sizes
 
-Metric `M2` to `M6` and inch `#4` to `5/16"`. Head sizes are not included: a model that draws a head estimates it from the thread.
+Metric `M2` to `M8` and inch `#4` to `5/16"`. Each entry includes optional **Pitch** and **Clearance Diameter** fields plus optional **Socket Head (SHCS)**, **Pan Head**, and **Flat Head (Countersunk)** groups (for example, `M2` and `M2.5` omit flat head and `5/16"` omits pan head).
 
 ## Measuring and Fit
 
-The pilot diameter is for screwing straight into printed plastic. Lower bites harder, so test one print first. If your screws need a different pilot, save it as a new preset and pick it in each model.
+The pilot diameter is for screwing straight into printed plastic. Lower bites harder, so test one print first. If your screws need different thread or head measurements, save them as a new preset and pick it in each model.

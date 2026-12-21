@@ -226,6 +226,12 @@ class PivotParams:
         when={"style": "screw"},
         compatible=lambda screw, p: _screw_problem(screw, p),
     )
+    screw_head: Literal["socket", "pan"] = param(
+        "socket",
+        label="Screw Head",
+        description="Head style of the pivot screw; determines whether the head snaps into the ear hole or seats outside it",
+        when={"style": "screw"},
+    )
     screw_pilot_adjustment: float = param(
         0.0,
         label="Pilot Fit Adjustment",
@@ -481,18 +487,23 @@ def _resolve_screw_pilot(pivot: PivotParams) -> float:
     return pivot.screw.pilot_diameter + pivot.screw_pilot_adjustment
 
 
-def _nominal_head(screw: MachineScrewParams) -> tuple[float, float]:
-    """Return a socket head's (diameter, height) estimated from the thread, as the spec holds no head sizes."""
+def _nominal_head(screw: MachineScrewParams, head_style: Literal["socket", "pan"]) -> tuple[float, float]:
+    """Return the selected screw head's (diameter, height) from the spec, falling back to a nominal estimate."""
+    head = getattr(screw, head_style)
+    if head is not None:
+        return head.diameter, head.height
     return 1.75 * screw.major_diameter, screw.major_diameter
 
 
-def _screw_seats_outside(screw: MachineScrewParams) -> bool:
+def _screw_seats_outside(pivot: PivotParams) -> bool:
     """True when the head is too wide for the ear hole, so the screw threads in from outside the ear."""
-    return _nominal_head(screw)[0] > EAR_HOLE_DIAMETER
+    return _nominal_head(pivot.screw, pivot.screw_head)[0] > EAR_HOLE_DIAMETER
 
 
 def _screw_problem(screw: MachineScrewParams, params: SteriliteGasketLatchParams) -> str | None:
     """Return why this screw cannot be used with the base ear and barrel, or None if it fits."""
+    if getattr(screw, params.pivot.screw_head) is None:
+        return f"No {params.pivot.screw_head} head size listed"
     if screw.major_diameter > EAR_HOLE_DIAMETER:
         return f"Thread too thick for the {EAR_HOLE_DIAMETER:g} mm ear hole"
     pilot_d = screw.pilot_diameter + params.pivot.screw_pilot_adjustment
@@ -949,10 +960,10 @@ def preview_sterilite_gasket_latch(params: SteriliteGasketLatchParams) -> Compou
     if pivot.style == "screw":
         eff_depth = min(12.0, w / 2.0 - 0.5)
         pilot_d = _resolve_screw_pilot(pivot)
-        head_d, head_h = _nominal_head(pivot.screw)
+        head_d, head_h = _nominal_head(pivot.screw, pivot.screw_head)
         head_r = head_d / 2.0
         for sx in (-1.0, 1.0):
-            if _screw_seats_outside(pivot.screw):
+            if _screw_seats_outside(pivot):
                 seat_x = sx * (w / 2.0 + 0.5 + EAR_THICKNESS)
                 in_plane = Plane((seat_x, 0.0, 0.0), z_dir=(-sx, 0.0, 0.0))
                 out_plane = Plane((seat_x, 0.0, 0.0), z_dir=(sx, 0.0, 0.0))
