@@ -313,7 +313,7 @@ class CutoutsParams:
         min=1,
         max=lambda p: min(24, max_cutout_columns(p)),
         step=1,
-        when={"shape": ["crowned_arch", "teardrop", "stadium", "hex_truss"]},
+        when=lambda p: p.cutouts.shape != "honeycomb" and cutouts_fit(p),
     )
     rows: int = param(
         6,
@@ -322,7 +322,7 @@ class CutoutsParams:
         min=1,
         max=lambda p: min(16, max_cutout_rows(p)),
         step=1,
-        when={"shape": ["crowned_arch", "teardrop", "stadium", "hex_truss"]},
+        when=lambda p: p.cutouts.shape != "honeycomb" and cutouts_fit(p),
     )
     width: float = param(
         8.5,
@@ -332,6 +332,7 @@ class CutoutsParams:
         min=3.0,
         max=lambda p: min(28.0, max_cutout_width(p)),
         step=0.1,
+        when=lambda p: cutouts_fit(p),
     )
     rib_height: float = param(
         3.2,
@@ -341,6 +342,7 @@ class CutoutsParams:
         min=1.2,
         max=20.0,
         step=0.1,
+        when=lambda p: cutouts_fit(p),
     )
     top_margin: float = param(
         8.0,
@@ -368,16 +370,19 @@ class CutoutsParams:
         min=2.5,
         max=35.0,
         step=0.1,
+        when=lambda p: cutouts_fit(p),
     )
     shape: Literal["crowned_arch", "teardrop", "stadium", "hex_truss", "honeycomb"] = param(
         "hex_truss",
         label="Cutout Shape",
         description="Shape of the openings; honeycomb offsets its rows of hexes",
+        when=lambda p: cutouts_fit(p),
     )
     shared_wall: bool = param(
         False,
         label="Cutout Shared Center Wall",
         description="Also cut the wall between towers; off keeps tire pins from snagging",
+        when=lambda p: cutouts_fit(p),
     )
 
 
@@ -980,6 +985,8 @@ def _create_c_sleeve(
     return sleeve_bp.part
 
 
+# Shortest band of sleeve wall, between the margins, that takes cutouts (mm)
+_MIN_CUTOUT_BAND = 10.0
 # Smallest cutout cell height and the slot width and rib the cutout layout keeps (mm)
 _MIN_CELL_H = 4.2
 _MIN_SLOT_W = 3.0
@@ -1049,7 +1056,7 @@ def _plan_tower(
 
     def _tiers(pitch: float) -> Optional[tuple[int, float, float, float]]:
         """Return (n_tiers, tier_h, z_step, max_w) for one wall, or None if too short."""
-        if avail_h < 10.0:
+        if avail_h < _MIN_CUTOUT_BAND:
             return None
         if not honeycomb:
             n = max(1, min(cut.rows, _max_tier_rows(sleeve_h, cut)))
@@ -1151,6 +1158,15 @@ def _cutout_layout(p: RcTireCaddyParams) -> tuple[list[_StackSpec], list[float]]
     """Return the towers and sleeve heights the cutouts are planned on."""
     stacks = _resolve_layout(p)[0]
     return stacks, _sleeve_heights(stacks, p)
+
+
+def cutouts_fit(p: RcTireCaddyParams) -> bool:
+    """Return whether the tallest sleeve leaves room for cutouts between the top and bottom margins.
+
+    The margins stay shown either way, so lowering them is always possible (arithmetic only).
+    """
+    _, heights = _cutout_layout(p)
+    return max(heights) - p.cutouts.top_margin - p.cutouts.bottom_margin >= _MIN_CUTOUT_BAND
 
 
 def max_cutout_width(p: RcTireCaddyParams) -> float:
