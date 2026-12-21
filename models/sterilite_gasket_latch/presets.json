@@ -17,7 +17,7 @@
       "label": "M5 Bolt / Dowel Through-Hole",
       "description": "Full-length 5.2 mm bore through the hinge barrel for an M5 bolt/rod or 3/16\" (5 mm) dowel",
       "params": {
-        "pins": {
+        "pivot": {
           "style": "through_hole"
         }
       }
@@ -26,7 +26,7 @@
       "label": "Separate Printed Pins (No Hardware)",
       "description": "Zero-hardware, support-free print with flat-bottomed snap-in pins laid flat beside the latch",
       "params": {
-        "pins": {
+        "pivot": {
           "style": "separate_pins"
         }
       }
@@ -35,7 +35,7 @@
       "label": "Integral Printed Pins (Single Piece)",
       "description": "OEM-style single-piece latch with built-in chamfered 5 mm snap-in pins",
       "params": {
-        "pins": {
+        "pivot": {
           "style": "integral"
         }
       }
@@ -48,7 +48,7 @@
           "cheek_thickness": 3,
           "width": 16
         },
-        "pins": {
+        "pivot": {
           "style": "through_hole"
         }
       }

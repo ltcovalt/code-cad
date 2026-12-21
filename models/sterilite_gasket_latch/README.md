@@ -5,7 +5,7 @@ Replacement for the Sterilite `1932-L` Gasket Box latch, shared across the 7.5â€
 ## Features
 
 - Four pivot options: self-tapping screw bores for any Machine Screw size, a full through-bore for an `M5` rod or `3/16"` dowel, separate flat-printed snap-in pins, or OEM-style integral pins
-- Two-facet chevron spine, recessed lower clearance pocket, middle snap detent, and beveled top hook with back-corner snap detent matching the factory `1932-L` profile
+- Two-facet chevron spine, recessed lower clearance pocket, middle **Skirt Ridge**, and beveled **Top Hook** with toggleable **Hook Detent** matching the factory `1932-L` profile
 - Stands on one end so layer lines wrap continuously around the C-hook profile with no supports needed
 - Includes a narrow test-fit slice preset to verify reach and channel fit before printing a full latch
 
@@ -14,8 +14,9 @@ Replacement for the Sterilite `1932-L` Gasket Box latch, shared across the 7.5â€
 Print the **Profile Test-Fit Slice** first and clip it over one side of your box:
 
 - **Pivot-to-Hook Reach**: adjust shorter for a tighter gasket squeeze, longer if it is too hard to snap closed.
-- **Hook Bevel & Detent**: tune **Bevel Length** / **Bevel Depth** for smooth entry over the lid edge, and **Detent Depth**, **Detent Width**, and **Detent Radius** to match the lid's raised outer lip (`0` disables the recess for a flat hook underside).
-- **Lid Rim Height**: clear vertical gap between the hook underside and the middle snap ridge.
+- **Top Hook**: tune **Bevel Length**, **Nose Thickness**, and **Nose Radius** for smooth entry and a rounded leading nose.
+- **Hook Detent**: toggle off for a flat hook underside, or adjust **Depth**, **Width**, and **Radius** to match the lid's raised outer lip.
+- **Skirt Ridge**: set **Lid Rim Height** for the clear vertical gap between the hook clamping crest and the middle ridge under the lid skirt.
 - **Width**: latch body span between the base hinge ears, excluding pins.
 
 ## Assembly
