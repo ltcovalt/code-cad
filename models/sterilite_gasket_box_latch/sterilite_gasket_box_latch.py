@@ -16,7 +16,7 @@ from slidercad import group, param, register_libraries
 register_libraries(__file__)
 from specs.machine_screw import MachineScrewParams
 
-MODEL_NAME: str = "Sterilite Gasket Latch"
+MODEL_NAME: str = "Sterilite Gasket Box Latch"
 
 # The Sterilite base ear is a fixed part of the box, so these are not parameters.
 EAR_THICKNESS = 2.5
@@ -305,7 +305,7 @@ class PrintParams:
 
 
 @dataclass
-class SteriliteGasketLatchParams:
+class SteriliteGasketBoxLatchParams:
     """Parameters for the Sterilite 1932-L Gasket Box replacement latch."""
 
     core: CoreParams = group(CoreParams)
@@ -358,7 +358,7 @@ def _circle_tangent(py: float, pz: float, radius: float, side: int) -> tuple[flo
     return (radius * math.cos(ang), radius * math.sin(ang))
 
 
-def _layout(params: SteriliteGasketLatchParams) -> _LatchLayout:
+def _layout(params: SteriliteGasketBoxLatchParams) -> _LatchLayout:
     """Compute 2D profile coordinates in the installed YZ frame (origin at pivot)."""
     core, hook, hook_detent, skirt_ridge = params.core, params.hook, params.hook_detent, params.skirt_ridge
     barrel_r = core.barrel_diameter / 2.0
@@ -544,7 +544,7 @@ def _make_reference_screw_head(
     return head
 
 
-def _screw_problem(screw: MachineScrewParams, params: SteriliteGasketLatchParams) -> str | None:
+def _screw_problem(screw: MachineScrewParams, params: SteriliteGasketBoxLatchParams) -> str | None:
     """Return why this screw cannot be used with the base ear and barrel, or None if it fits."""
     if screw.major_diameter > EAR_HOLE_DIAMETER:
         return f"Thread too thick for the {EAR_HOLE_DIAMETER:g} mm ear hole"
@@ -554,7 +554,7 @@ def _screw_problem(screw: MachineScrewParams, params: SteriliteGasketLatchParams
     return None
 
 
-def _validate(params: SteriliteGasketLatchParams) -> None:
+def _validate(params: SteriliteGasketBoxLatchParams) -> None:
     core, hook, hook_detent, skirt_ridge, pivot = (
         params.core,
         params.hook,
@@ -742,7 +742,7 @@ def _fillet_sketch_vertex(
         fillet(best, radius=safe_r)
 
 
-def _orient_shape(shape: Shape, body_ref: Shape, params: SteriliteGasketLatchParams) -> Shape:
+def _orient_shape(shape: Shape, body_ref: Shape, params: SteriliteGasketBoxLatchParams) -> Shape:
     """Transform a shape from the installed frame to the requested output orientation."""
     if params.printing.orientation == "print":
         rotated_ref = body_ref.rotate(Axis.Y, 90.0)
@@ -776,7 +776,7 @@ def _make_separate_pin(pin_d: float, total_len: float, outer_chamfer: float, inn
     return pin.part
 
 
-def _build_latch_body(params: SteriliteGasketLatchParams, *, include_integral_pins: bool) -> Part:
+def _build_latch_body(params: SteriliteGasketBoxLatchParams, *, include_integral_pins: bool) -> Part:
     """Build the main latch solid in the installed frame (pivot on X through origin)."""
     core, hook, hook_detent, skirt_ridge, pivot = (
         params.core,
@@ -942,7 +942,7 @@ def _build_latch_body(params: SteriliteGasketLatchParams, *, include_integral_pi
     return latch.part
 
 
-def create_sterilite_gasket_latch(params: SteriliteGasketLatchParams) -> Part | Compound:
+def create_sterilite_gasket_box_latch(params: SteriliteGasketBoxLatchParams) -> Part | Compound:
     """Build the Sterilite 1932-L Gasket Box replacement latch.
 
     Installed frame: pivot axis on global X through the origin, width centered
@@ -987,7 +987,7 @@ def create_sterilite_gasket_latch(params: SteriliteGasketLatchParams) -> Part | 
     return oriented_body
 
 
-def preview_sterilite_gasket_latch(params: SteriliteGasketLatchParams) -> Compound:
+def preview_sterilite_gasket_box_latch(params: SteriliteGasketBoxLatchParams) -> Compound:
     """Show mating pivot hardware and a translucent Sterilite box rim & base ears."""
     _validate(params)
     core, pivot = params.core, params.pivot
@@ -1094,10 +1094,10 @@ def preview_sterilite_gasket_latch(params: SteriliteGasketLatchParams) -> Compou
     return Compound(children=ref_shapes, label="Reference")
 
 
-def export_filename(params: SteriliteGasketLatchParams) -> str:
+def export_filename(params: SteriliteGasketBoxLatchParams) -> str:
     """Return the standardized export stem (no extension)."""
     core = params.core
-    return f"sterilite_gasket_latch_{core.width:g}x{core.pivot_to_hook:g}mm_{params.pivot.style}".lower()
+    return f"sterilite_gasket_box_latch_{core.width:g}x{core.pivot_to_hook:g}mm_{params.pivot.style}".lower()
 
 
 if __name__ == "__main__":

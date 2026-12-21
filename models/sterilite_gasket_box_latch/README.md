@@ -1,4 +1,4 @@
-# Sterilite Gasket Latch
+# Sterilite Gasket Box Latch
 
 Replacement for the Sterilite `1932-L` Gasket Box latch, shared across the 7.5–120 Qt Gasket Box line (models `1931`, `1932`, `1933`, `1934`, `1938`, `1941`, `1942` and `1943`). It pivots at the bottom inside ears on the base tub and swings up so its top hook clamps over the lid rim while the middle ridge snaps under the lid skirt.
 
