@@ -325,7 +325,7 @@ class CutoutsParams:
         when={"shape": ["crowned_arch", "teardrop", "stadium", "hex_truss"]},
     )
     width: float = param(
-        16.0,
+        8.5,
         label="Cutout Width",
         description="Narrowed when needed to keep solid ribs; for honeycomb it also sets how many fit",
         unit="mm",
