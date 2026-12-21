@@ -1,4 +1,4 @@
-"""Size of a socket-head cap screw.
+"""Size of a machine screw, socket or pan head.
 
 Models read the thread, head and self-tapping pilot size from here, so you pick a screw once.
 """
@@ -14,7 +14,7 @@ from slidercad import param
 
 @dataclass
 class MachineScrewParams:
-    """Size of a socket-head cap screw."""
+    """Size of a machine screw, socket or pan head."""
 
     major_diameter: float = param(
         description="Outer diameter of the thread",
