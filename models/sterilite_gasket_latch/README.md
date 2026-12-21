@@ -14,7 +14,7 @@ Replacement for the Sterilite `1932-L` Gasket Box latch, shared across the 7.5â€
 Print the **Profile Test-Fit Slice** first and clip it over one side of your box:
 
 - **Pivot-to-Hook Reach**: adjust shorter for a tighter gasket squeeze, longer if it is too hard to snap closed.
-- **Top Hook**: tune **Bevel Length**, **Nose Thickness**, and **Nose Radius** for smooth entry and a rounded leading nose.
+- **Top Hook**: tune **Bevel Length**, **Nose Thickness**, **Nose Radius**, and **Inner Corner Radius** for smooth entry, a rounded leading nose, and back-corner lid clearance.
 - **Hook Detent**: toggle off for a flat hook underside, or adjust **Depth**, **Width**, and **Radius** to match the lid's raised outer lip.
 - **Skirt Ridge**: set **Lid Rim Height** for the clear vertical gap between the hook clamping crest and the middle ridge under the lid skirt.
 - **Width**: latch body span between the base hinge ears, excluding pins.

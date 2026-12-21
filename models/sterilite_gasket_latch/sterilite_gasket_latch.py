@@ -141,6 +141,14 @@ class HookParams:
         max=4.0,
         step=0.1,
     )
+    inner_corner_radius: float = param(
+        1.8,
+        description="Fillet radius at the back inside corner where the spine meets the hook underside",
+        unit="mm",
+        min=0.0,
+        max=5.0,
+        step=0.1,
+    )
 
 
 @dataclass
@@ -165,7 +173,7 @@ class HookDetentParams:
     )
     radius: float = param(
         3.6,
-        description="Blend radius of the detent S-curve, back corner, and crest-to-bevel transition",
+        description="Blend radius of the detent S-curve and crest-to-bevel transition",
         unit="mm",
         min=0.5,
         max=10.0,
@@ -519,6 +527,8 @@ def _validate(params: SteriliteGasketLatchParams) -> None:
         raise ValueError(f"hook.bevel_length must be non-negative, got {hook.bevel_length}")
     if hook.nose_radius < 0.0:
         raise ValueError(f"hook.nose_radius must be non-negative, got {hook.nose_radius}")
+    if hook.inner_corner_radius < 0.0:
+        raise ValueError(f"hook.inner_corner_radius must be non-negative, got {hook.inner_corner_radius}")
     if hook.nose_thickness < 0.8:
         raise ValueError(f"hook.nose_thickness ({hook.nose_thickness}mm) must be at least 0.8mm")
     if hook.nose_thickness > hook.thickness:
@@ -792,12 +802,9 @@ def _build_latch_body(params: SteriliteGasketLatchParams, *, include_integral_pi
                     edge_fraction=0.70 if lay.p_s_end is not None else 0.45,
                 )
             if lay.p_s_start is not None and hook_detent is not None:
-                _fillet_sketch_vertex(profile_sk, lay.p_hook_det_in, hook_detent.radius, edge_fraction=0.70)
+                _fillet_sketch_vertex(profile_sk, lay.p_hook_det_in, hook.inner_corner_radius, edge_fraction=0.70)
             else:
-                hook_in_end_y = lay.p_hook_taper[0] if lay.p_hook_taper is not None else lay.y_tip
-                hook_in_bot_z = lay.z_chan_bot if lay.z_chan_bot is not None else lay.z_det_bot
-                hook_in_r = min(2.5, (lay.z_hook_in - hook_in_bot_z) * 0.3, (hook_in_end_y - lay.p_hook_in[0]) * 0.35)
-                _fillet_sketch_vertex(profile_sk, lay.p_hook_in, hook_in_r)
+                _fillet_sketch_vertex(profile_sk, lay.p_hook_in, hook.inner_corner_radius)
             if lay.p_chan_bot is not None and lay.p_det_top is not None and lay.z_chan_bot is not None:
                 _fillet_sketch_vertex(
                     profile_sk,
