@@ -6,242 +6,98 @@
   ],
   "presets": {
     "m2": {
-      "label": "M2 Socket Head",
-      "description": "M2 socket-head cap screw; pilot is for self-tapping into printed plastic",
+      "label": "M2",
+      "description": "M2 machine screw; pilot is for self-tapping into printed plastic",
       "params": {
         "major_diameter": 2.0,
-        "head_diameter": 3.8,
-        "head_height": 2.0,
-        "pilot_diameter": 1.7
-      }
-    },
-    "m2_pan": {
-      "label": "M2 Pan Head",
-      "description": "M2 pan-head machine screw; pilot is for self-tapping into printed plastic",
-      "params": {
-        "major_diameter": 2.0,
-        "head_diameter": 4.0,
-        "head_height": 1.6,
         "pilot_diameter": 1.7
       }
     },
     "m2_5": {
-      "label": "M2.5 Socket Head",
-      "description": "M2.5 socket-head cap screw; pilot is for self-tapping into printed plastic",
+      "label": "M2.5",
+      "description": "M2.5 machine screw; pilot is for self-tapping into printed plastic",
       "params": {
         "major_diameter": 2.5,
-        "head_diameter": 4.5,
-        "head_height": 2.5,
-        "pilot_diameter": 2.1
-      }
-    },
-    "m2_5_pan": {
-      "label": "M2.5 Pan Head",
-      "description": "M2.5 pan-head machine screw; pilot is for self-tapping into printed plastic",
-      "params": {
-        "major_diameter": 2.5,
-        "head_diameter": 5.0,
-        "head_height": 2.1,
         "pilot_diameter": 2.1
       }
     },
     "m3": {
-      "label": "M3 Socket Head",
-      "description": "M3 socket-head cap screw; pilot is for self-tapping into printed plastic",
+      "label": "M3",
+      "description": "M3 machine screw; pilot is for self-tapping into printed plastic",
       "params": {
         "major_diameter": 3.0,
-        "head_diameter": 5.5,
-        "head_height": 3.0,
-        "pilot_diameter": 2.6
-      }
-    },
-    "m3_pan": {
-      "label": "M3 Pan Head",
-      "description": "M3 pan-head machine screw; pilot is for self-tapping into printed plastic",
-      "params": {
-        "major_diameter": 3.0,
-        "head_diameter": 5.6,
-        "head_height": 2.4,
         "pilot_diameter": 2.6
       }
     },
     "m4": {
-      "label": "M4 Socket Head",
-      "description": "M4 socket-head cap screw; pilot is for self-tapping into printed plastic",
+      "label": "M4",
+      "description": "M4 machine screw; pilot is for self-tapping into printed plastic",
       "params": {
         "major_diameter": 4.0,
-        "head_diameter": 7.0,
-        "head_height": 4.0,
-        "pilot_diameter": 3.4
-      }
-    },
-    "m4_pan": {
-      "label": "M4 Pan Head",
-      "description": "M4 pan-head machine screw; pilot is for self-tapping into printed plastic",
-      "params": {
-        "major_diameter": 4.0,
-        "head_diameter": 8.0,
-        "head_height": 3.1,
         "pilot_diameter": 3.4
       }
     },
     "m5": {
-      "label": "M5 Socket Head",
-      "description": "M5 socket-head cap screw; pilot is for self-tapping into printed plastic",
+      "label": "M5",
+      "description": "M5 machine screw; pilot is for self-tapping into printed plastic",
       "params": {
         "major_diameter": 5.0,
-        "head_diameter": 8.5,
-        "head_height": 5.0,
-        "pilot_diameter": 4.3
-      }
-    },
-    "m5_pan": {
-      "label": "M5 Pan Head",
-      "description": "M5 pan-head machine screw; pilot is for self-tapping into printed plastic",
-      "params": {
-        "major_diameter": 5.0,
-        "head_diameter": 9.5,
-        "head_height": 3.7,
         "pilot_diameter": 4.3
       }
     },
     "m6": {
-      "label": "M6 Socket Head",
-      "description": "M6 socket-head cap screw; pilot is for self-tapping into printed plastic",
+      "label": "M6",
+      "description": "M6 machine screw; pilot is for self-tapping into printed plastic",
       "params": {
         "major_diameter": 6.0,
-        "head_diameter": 10.0,
-        "head_height": 6.0,
-        "pilot_diameter": 5.2
-      }
-    },
-    "m6_pan": {
-      "label": "M6 Pan Head",
-      "description": "M6 pan-head machine screw; pilot is for self-tapping into printed plastic",
-      "params": {
-        "major_diameter": 6.0,
-        "head_diameter": 12.0,
-        "head_height": 4.6,
         "pilot_diameter": 5.2
       }
     },
     "no4": {
-      "label": "#4 Socket Head",
-      "description": "#4 (0.112\") socket-head cap screw; pilot is for self-tapping into printed plastic",
+      "label": "#4",
+      "description": "#4 (0.112\") machine screw; pilot is for self-tapping into printed plastic",
       "params": {
         "major_diameter": 2.84,
-        "head_diameter": 4.65,
-        "head_height": 2.84,
-        "pilot_diameter": 2.4
-      }
-    },
-    "no4_pan": {
-      "label": "#4 Pan Head",
-      "description": "#4 (0.112\") pan-head machine screw; pilot is for self-tapping into printed plastic",
-      "params": {
-        "major_diameter": 2.84,
-        "head_diameter": 5.56,
-        "head_height": 2.03,
         "pilot_diameter": 2.4
       }
     },
     "no6": {
-      "label": "#6 Socket Head",
-      "description": "#6 (0.138\") socket-head cap screw; pilot is for self-tapping into printed plastic",
+      "label": "#6",
+      "description": "#6 (0.138\") machine screw; pilot is for self-tapping into printed plastic",
       "params": {
         "major_diameter": 3.51,
-        "head_diameter": 5.74,
-        "head_height": 3.51,
-        "pilot_diameter": 3.0
-      }
-    },
-    "no6_pan": {
-      "label": "#6 Pan Head",
-      "description": "#6 (0.138\") pan-head machine screw; pilot is for self-tapping into printed plastic",
-      "params": {
-        "major_diameter": 3.51,
-        "head_diameter": 6.86,
-        "head_height": 2.46,
         "pilot_diameter": 3.0
       }
     },
     "no8": {
-      "label": "#8 Socket Head",
-      "description": "#8 (0.164\") socket-head cap screw; pilot is for self-tapping into printed plastic",
+      "label": "#8",
+      "description": "#8 (0.164\") machine screw; pilot is for self-tapping into printed plastic",
       "params": {
         "major_diameter": 4.17,
-        "head_diameter": 6.86,
-        "head_height": 4.17,
-        "pilot_diameter": 3.5
-      }
-    },
-    "no8_pan": {
-      "label": "#8 Pan Head",
-      "description": "#8 (0.164\") pan-head machine screw; pilot is for self-tapping into printed plastic",
-      "params": {
-        "major_diameter": 4.17,
-        "head_diameter": 8.18,
-        "head_height": 2.92,
         "pilot_diameter": 3.5
       }
     },
     "no10": {
-      "label": "#10 Socket Head",
-      "description": "#10 (0.190\") socket-head cap screw; pilot is for self-tapping into printed plastic",
+      "label": "#10",
+      "description": "#10 (0.190\") machine screw; pilot is for self-tapping into printed plastic",
       "params": {
         "major_diameter": 4.83,
-        "head_diameter": 7.92,
-        "head_height": 4.83,
-        "pilot_diameter": 4.1
-      }
-    },
-    "no10_pan": {
-      "label": "#10 Pan Head",
-      "description": "#10 (0.190\") pan-head machine screw; pilot is for self-tapping into printed plastic",
-      "params": {
-        "major_diameter": 4.83,
-        "head_diameter": 9.47,
-        "head_height": 3.38,
         "pilot_diameter": 4.1
       }
     },
     "1_4in": {
-      "label": "1/4\" Socket Head",
-      "description": "1/4\" socket-head cap screw; pilot is for self-tapping into printed plastic",
+      "label": "1/4\"",
+      "description": "1/4\" (0.250\") machine screw; pilot is for self-tapping into printed plastic",
       "params": {
         "major_diameter": 6.35,
-        "head_diameter": 9.53,
-        "head_height": 6.35,
-        "pilot_diameter": 5.3
-      }
-    },
-    "1_4in_pan": {
-      "label": "1/4\" Pan Head",
-      "description": "1/4\" pan-head machine screw; pilot is for self-tapping into printed plastic",
-      "params": {
-        "major_diameter": 6.35,
-        "head_diameter": 12.5,
-        "head_height": 4.45,
         "pilot_diameter": 5.3
       }
     },
     "5_16in": {
-      "label": "5/16\" Socket Head",
-      "description": "5/16\" socket-head cap screw; pilot is for self-tapping into printed plastic",
+      "label": "5/16\"",
+      "description": "5/16\" (0.3125\") machine screw; pilot is for self-tapping into printed plastic",
       "params": {
         "major_diameter": 7.94,
-        "head_diameter": 11.91,
-        "head_height": 7.94,
-        "pilot_diameter": 6.7
-      }
-    },
-    "5_16in_pan": {
-      "label": "5/16\" Pan Head",
-      "description": "5/16\" pan-head machine screw; pilot is for self-tapping into printed plastic",
-      "params": {
-        "major_diameter": 7.94,
-        "head_diameter": 15.62,
-        "head_height": 5.54,
         "pilot_diameter": 6.7
       }
     }

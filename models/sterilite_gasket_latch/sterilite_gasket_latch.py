@@ -481,16 +481,19 @@ def _resolve_screw_pilot(pivot: PivotParams) -> float:
     return pivot.screw.pilot_diameter + pivot.screw_pilot_adjustment
 
 
+def _nominal_head(screw: MachineScrewParams) -> tuple[float, float]:
+    """Return a socket head's (diameter, height) estimated from the thread, as the spec holds no head sizes."""
+    return 1.75 * screw.major_diameter, screw.major_diameter
+
+
 def _screw_seats_outside(screw: MachineScrewParams) -> bool:
     """True when the head is too wide for the ear hole, so the screw threads in from outside the ear."""
-    return screw.head_diameter > EAR_HOLE_DIAMETER
+    return _nominal_head(screw)[0] > EAR_HOLE_DIAMETER
 
 
 def _screw_problem(screw: MachineScrewParams, params: SteriliteGasketLatchParams) -> str | None:
     """Return why this screw cannot be used with the base ear and barrel, or None if it fits."""
-    if screw.head_diameter > 2.0 * EAR_RADIUS:
-        return f"Head wider than the {2.0 * EAR_RADIUS:g} mm hinge ear"
-    if _screw_seats_outside(screw) and screw.major_diameter > EAR_HOLE_DIAMETER:
+    if screw.major_diameter > EAR_HOLE_DIAMETER:
         return f"Thread too thick for the {EAR_HOLE_DIAMETER:g} mm ear hole"
     pilot_d = screw.pilot_diameter + params.pivot.screw_pilot_adjustment
     if params.core.barrel_diameter - pilot_d < 2.0 * MIN_BARREL_WALL:
@@ -946,8 +949,8 @@ def preview_sterilite_gasket_latch(params: SteriliteGasketLatchParams) -> Compou
     if pivot.style == "screw":
         eff_depth = min(12.0, w / 2.0 - 0.5)
         pilot_d = _resolve_screw_pilot(pivot)
-        head_r = pivot.screw.head_diameter / 2.0
-        head_h = pivot.screw.head_height
+        head_d, head_h = _nominal_head(pivot.screw)
+        head_r = head_d / 2.0
         for sx in (-1.0, 1.0):
             if _screw_seats_outside(pivot.screw):
                 seat_x = sx * (w / 2.0 + 0.5 + EAR_THICKNESS)
