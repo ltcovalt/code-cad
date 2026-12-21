@@ -4,7 +4,7 @@ Replacement for the Sterilite `1932-L` Gasket Box latch, shared across the 7.5�
 
 ## Features
 
-- Four pivot options: `#4` / `M2.5` self-tapping screw bores, a full through-bore for an `M5` rod or `3/16"` dowel, separate flat-printed snap-in pins, or OEM-style integral pins
+- Four pivot options: self-tapping screw bores for any Machine Screw size, a full through-bore for an `M5` rod or `3/16"` dowel, separate flat-printed snap-in pins, or OEM-style integral pins
 - Two-facet chevron spine, recessed lower clearance pocket, middle snap detent, and beveled top hook with back-corner snap detent matching the factory `1932-L` profile
 - Stands on one end so layer lines wrap continuously around the C-hook profile with no supports needed
 - Includes a narrow test-fit slice preset to verify reach and channel fit before printing a full latch
@@ -20,7 +20,7 @@ Print the **Profile Test-Fit Slice** first and clip it over one side of your box
 
 ## Assembly
 
-1. **Screw Pivots**: Pick **Screw Size** (`#4`, `M2.5`, `M3`, `M4`, or `custom`) and fine-tune **Pilot Fit Adjustment** if needed. The full-length pilot bore accepts any screw length (`10–25 mm`). For `#4` and `M2.5`, drive a socket-head cap screw into each end of the barrel and leave the head protruding to snap into the `~5.2 mm` base ear holes. For `M4` (and tight-fit `M3`), thread the screw from the outside of each base ear straight into the barrel bore so the head stays captive outside the ear without flexing or drilling.
+1. **Screw Pivots**: Pick a **Screw** from the Machine Screw spec (add your own measured screw there for other sizes) and fine-tune **Pilot Fit Adjustment** if needed. The full-length pilot bore accepts any screw length (`10–25 mm`). A head that fits the `~5.2 mm` base ear hole (`#4`, `M2.5`) snaps in: drive the screw into each end of the barrel and leave the head protruding into the hole. A wider head (`M3`, `M4`, `M5`) threads in from the outside of each base ear straight into the barrel bore, so the head stays captive outside the ear without flexing or drilling. Screws that cannot work with the ear or the barrel diameter are greyed out with the reason.
 2. **Through-Hole**: Slide an `M5` bolt/rod or cut `3/16"` (5 mm) dowel through the barrel and base ears.
 3. **Separate Printed Pins**: Press each flat-sided pin into a barrel socket (add a drop of CA glue if loose), then snap one pin into a base ear and flex the other into place.
 4. **Integral Pins**: Insert one pin into a base ear hole and gently flex the opposite ear to snap the second pin in.

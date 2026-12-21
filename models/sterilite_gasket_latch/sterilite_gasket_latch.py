@@ -14,19 +14,16 @@ from build123d import *
 from slidercad import group, param, register_libraries
 
 register_libraries(__file__)
-from helpers.fasteners import SELF_TAP_SPECS
+from specs.machine_screw import MachineScrewParams
 
 MODEL_NAME: str = "Sterilite Gasket Latch"
 
-PivotScrewSize = Literal["#4", "M2.5", "M3", "M4", "custom"]
-
-# Nominal socket-head cap screw (head_diameter_mm, head_height_mm) for preview geometry.
-_PIVOT_SCREW_HEADS: dict[str, tuple[float, float]] = {
-    "#4": (4.65, 2.85),
-    "M2.5": (4.5, 2.5),
-    "M3": (5.5, 3.0),
-    "M4": (7.0, 4.0),
-}
+# The Sterilite base ear is a fixed part of the box, so these are not parameters.
+EAR_THICKNESS = 2.5
+EAR_RADIUS = 7.5
+EAR_HOLE_DIAMETER = 5.2
+# Wall left around the pilot bore in the hinge barrel (mm per side).
+MIN_BARREL_WALL = 2.0
 
 
 @dataclass
@@ -200,20 +197,12 @@ class PinParams:
         "screw",
         description="Pivot style: end screws, full through-bore, separate flat-printed pins, or integral pins",
     )
-    screw_size: PivotScrewSize = param(
-        "M4",
-        description="Socket-head cap screw size (#4/M2.5 snap in; M3/M4 thread through the base ear from outside)",
+    screw: MachineScrewParams = group(
+        MachineScrewParams,
+        preset="m4",
+        description="Socket-head cap screw. Heads that fit the ear hole snap in; wider ones thread in from outside the ear",
         when={"style": "screw"},
-    )
-    screw_pilot_diameter: float = param(
-        2.4,
-        label="Custom Pilot Diameter",
-        description="Custom self-tapping pilot hole diameter",
-        unit="mm",
-        min=1.5,
-        max=5.0,
-        step=0.05,
-        when={"style": "screw", "screw_size": "custom"},
+        compatible=lambda screw, p: _screw_problem(screw, p),
     )
     screw_pilot_adjustment: float = param(
         0.0,
@@ -464,8 +453,24 @@ def _layout(params: SteriliteGasketLatchParams) -> _LatchLayout:
 
 def _resolve_screw_pilot(pins: PinParams) -> float:
     """Return the effective self-tapping pilot diameter (mm) for the selected pivot screw."""
-    base_d = pins.screw_pilot_diameter if pins.screw_size == "custom" else SELF_TAP_SPECS[pins.screw_size]
-    return base_d + pins.screw_pilot_adjustment
+    return pins.screw.pilot_diameter + pins.screw_pilot_adjustment
+
+
+def _screw_seats_outside(screw: MachineScrewParams) -> bool:
+    """True when the head is too wide for the ear hole, so the screw threads in from outside the ear."""
+    return screw.head_diameter > EAR_HOLE_DIAMETER
+
+
+def _screw_problem(screw: MachineScrewParams, params: SteriliteGasketLatchParams) -> str | None:
+    """Return why this screw cannot be used with the base ear and barrel, or None if it fits."""
+    if screw.head_diameter > 2.0 * EAR_RADIUS:
+        return f"Head wider than the {2.0 * EAR_RADIUS:g} mm hinge ear"
+    if _screw_seats_outside(screw) and screw.major_diameter > EAR_HOLE_DIAMETER:
+        return f"Thread too thick for the {EAR_HOLE_DIAMETER:g} mm ear hole"
+    pilot_d = screw.pilot_diameter + params.pins.screw_pilot_adjustment
+    if params.core.barrel_diameter - pilot_d < 2.0 * MIN_BARREL_WALL:
+        return f"Pilot bore leaves under {MIN_BARREL_WALL:g} mm barrel wall"
+    return None
 
 
 def _validate(params: SteriliteGasketLatchParams) -> None:
@@ -554,11 +559,9 @@ def _validate(params: SteriliteGasketLatchParams) -> None:
         pilot_d = _resolve_screw_pilot(pins)
         if pilot_d <= 0.0:
             raise ValueError("Effective screw pilot diameter must be positive")
-        if core.barrel_diameter - pilot_d < 4.0:
-            raise ValueError(
-                f"core.barrel_diameter ({core.barrel_diameter}mm) must leave >= 2mm wall around "
-                f"the {pilot_d:.2f}mm pilot bore"
-            )
+        problem = _screw_problem(pins.screw, params)
+        if problem is not None:
+            raise ValueError(f"pins.screw: {problem}")
     else:
         if pins.diameter <= 0.0:
             raise ValueError(f"pins.diameter must be positive, got {pins.diameter}")
@@ -873,14 +876,14 @@ def preview_sterilite_gasket_latch(params: SteriliteGasketLatchParams) -> Compou
     if pins.style == "screw":
         eff_depth = min(12.0, w / 2.0 - 0.5)
         pilot_d = _resolve_screw_pilot(pins)
-        head_d, head_h = _PIVOT_SCREW_HEADS.get(pins.screw_size, (max(4.5, pilot_d * 1.9), 2.85))
-        head_r = head_d / 2.0
+        head_r = pins.screw.head_diameter / 2.0
+        head_h = pins.screw.head_height
         for sx in (-1.0, 1.0):
-            if pins.screw_size == "M4":
-                seat_x = sx * (w / 2.0 + 3.0)
+            if _screw_seats_outside(pins.screw):
+                seat_x = sx * (w / 2.0 + 0.5 + EAR_THICKNESS)
                 in_plane = Plane((seat_x, 0.0, 0.0), z_dir=(-sx, 0.0, 0.0))
                 out_plane = Plane((seat_x, 0.0, 0.0), z_dir=(sx, 0.0, 0.0))
-                shank_r = 2.0
+                shank_r = pins.screw.major_diameter / 2.0
                 shank_len = eff_depth + 3.0
             else:
                 in_plane = Plane((sx * w / 2.0, 0.0, 0.0), z_dir=(-sx, 0.0, 0.0))
@@ -902,9 +905,9 @@ def preview_sterilite_gasket_latch(params: SteriliteGasketLatchParams) -> Compou
         ref_shapes.append(_orient_shape(rod, body_ref, params))
 
     # Translucent Sterilite base hinge ears + lid rim ledge (no color = 25% gray in SliderCAD).
-    ear_thick = 2.5
-    ear_r = 7.5
-    ear_hole_r = 5.2 / 2.0
+    ear_thick = EAR_THICKNESS
+    ear_r = EAR_RADIUS
+    ear_hole_r = EAR_HOLE_DIAMETER / 2.0
     ear_top_z = lay.z_det_top + 0.2
     for sx in (-1.0, 1.0):
         ear_x = sx * (w / 2.0 + 0.5)

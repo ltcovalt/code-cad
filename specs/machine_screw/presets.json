@@ -1,0 +1,59 @@
+{
+  "preferred": "m3",
+  "tags": [
+    "Fastener",
+    "Screw"
+  ],
+  "presets": {
+    "no4": {
+      "label": "#4 Socket Head",
+      "description": "#4 (0.112\") socket-head cap screw; pilot is for self-tapping into printed plastic",
+      "params": {
+        "major_diameter": 2.84,
+        "head_diameter": 4.65,
+        "head_height": 2.85,
+        "pilot_diameter": 2.4
+      }
+    },
+    "m2_5": {
+      "label": "M2.5 Socket Head",
+      "description": "M2.5 socket-head cap screw; pilot is for self-tapping into printed plastic",
+      "params": {
+        "major_diameter": 2.5,
+        "head_diameter": 4.5,
+        "head_height": 2.5,
+        "pilot_diameter": 2.1
+      }
+    },
+    "m3": {
+      "label": "M3 Socket Head",
+      "description": "M3 socket-head cap screw; pilot is for self-tapping into printed plastic",
+      "params": {
+        "major_diameter": 3.0,
+        "head_diameter": 5.5,
+        "head_height": 3.0,
+        "pilot_diameter": 2.6
+      }
+    },
+    "m4": {
+      "label": "M4 Socket Head",
+      "description": "M4 socket-head cap screw; pilot is for self-tapping into printed plastic",
+      "params": {
+        "major_diameter": 4.0,
+        "head_diameter": 7.0,
+        "head_height": 4.0,
+        "pilot_diameter": 3.4
+      }
+    },
+    "m5": {
+      "label": "M5 Socket Head",
+      "description": "M5 socket-head cap screw; pilot is for self-tapping into printed plastic",
+      "params": {
+        "major_diameter": 5.0,
+        "head_diameter": 8.5,
+        "head_height": 5.0,
+        "pilot_diameter": 4.3
+      }
+    }
+  }
+}

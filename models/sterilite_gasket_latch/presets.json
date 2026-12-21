@@ -6,7 +6,7 @@
   ],
   "base": {
     "label": "1932-L Gasket Box (Screw Pivots)",
-    "description": "101 × 53.6 × 25.1 mm latch for Sterilite 1931–1943 Gasket Boxes with a back-corner hook detent and full-length self-tapping pivot bore (#4, M2.5, M3, M4, or custom); prints standing on end with no supports or bridges",
+    "description": "101 × 53.6 × 25.1 mm latch for Sterilite 1931–1943 Gasket Boxes with a back-corner hook detent and full-length self-tapping pivot bore (#4, M2.5, M3, M4, M5, or your own screw spec); prints standing on end with no supports or bridges",
     "verification": {
       "status": "usable",
       "note": "Dimensions measured from verified 1932-L replacement specs (101 × 55 × 25.5 mm)\n\nWorks well printed in PCTG. Only minor issue it the front latch bevel/detend needs adjusted slightly to make the snap shut mechanism a bit stronger."
