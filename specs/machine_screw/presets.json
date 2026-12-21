@@ -286,6 +286,29 @@
         }
       }
     },
+    "no12": {
+      "label": "#12",
+      "description": "#12 (0.216\") machine screw; pilot is for self-tapping into printed plastic",
+      "params": {
+        "major_diameter": 5.49,
+        "pilot_diameter": 4.6,
+        "pitch": 1.06,
+        "clearance_diameter": 5.9,
+        "socket": {
+          "diameter": 8.71,
+          "height": 5.49
+        },
+        "pan": {
+          "diameter": 10.8,
+          "height": 3.84
+        },
+        "flat": {
+          "diameter": 11.13,
+          "height": 3.35,
+          "angle": 82.0
+        }
+      }
+    },
     "1_4in": {
       "label": "1/4\"",
       "description": "1/4\" (0.250\") machine screw; pilot is for self-tapping into printed plastic",
