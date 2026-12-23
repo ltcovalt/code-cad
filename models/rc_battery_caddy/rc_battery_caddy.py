@@ -1,4 +1,7 @@
-"""Storage rack and pit caddy for RC LiPo hardcase batteries."""
+"""Storage rack and pit caddy for RC LiPo hardcase batteries.
+
+Two copies can close into a carrying case held shut by magnets.
+"""
 
 from __future__ import annotations
 
@@ -20,6 +23,7 @@ from slidercad_models.components.gridfinity_base import (
     compute_gridfinity_footprint,
     create_gridfinity_base,
 )
+from slidercad_models.specs.magnet_disc import MagnetDiscParams
 
 
 MODEL_NAME: str = "RC LiPo Battery Caddy"
@@ -43,6 +47,19 @@ class _Pocket:
     sx: float
     sy: float
     is_center_cubby: bool = False
+
+
+@dataclass(frozen=True)
+class _CaseRim:
+    """Outline of the rim that holds the case magnets, and where they go."""
+
+    size_x: float
+    size_y: float
+    corner_r: float
+    lip: float  # how far the rim stands out past the walls
+    pocket_r: float
+    pocket_depth: float
+    sites: list[tuple[float, float, bool]]  # (x, y, flipped)
 
 
 @dataclass
@@ -189,9 +206,9 @@ class StructureParams:
 
     wall_height: float = param(
         45.0,
-        description="Interior pocket wall height above the floor",
+        description="Interior pocket wall height above the floor; a magnetic case needs at least half the pack",
         unit="mm",
-        min=10.0,
+        min=lambda p: min_wall_height(p),
         max=120.0,
         step=1.0,
     )
@@ -303,6 +320,34 @@ class CutoutsParams:
 
 
 @dataclass
+class CaseMagnetParams:
+    """Magnet pockets around the rim that let two copies close into a case."""
+
+    magnet: MagnetDiscParams = group(
+        MagnetDiscParams,
+        preset="disc_6x2",
+        description="The magnets you are using; larger ones make a wider rim",
+    )
+    clearance: float = param(
+        0.2,
+        label="Diametral Clearance",
+        description="Extra pocket diameter over the magnet (lower for a press fit, higher for glue)",
+        unit="mm",
+        min=-0.2,
+        max=0.6,
+        step=0.05,
+    )
+    recess: float = param(
+        0.2,
+        description="Extra pocket depth so magnets sit just below the rim",
+        unit="mm",
+        min=0.0,
+        max=1.0,
+        step=0.05,
+    )
+
+
+@dataclass
 class TestFitParams:
     """Single pocket for checking the battery fit."""
 
@@ -338,6 +383,13 @@ class RcBatteryCaddyParams:
     )
     structure: StructureParams = group(StructureParams)
     cutouts: CutoutsParams = group(CutoutsParams)
+    magnets: CaseMagnetParams | None = group(
+        CaseMagnetParams,
+        enabled=False,
+        label="Case Magnets",
+        description="Print the caddy twice and flip one onto the other to close it into a case",
+        when={"layout.pattern": ["grid", "auto_pack"]},
+    )
     test_fit: TestFitParams = group(TestFitParams)
 
 
@@ -358,6 +410,45 @@ def resolve_pocket_xy(battery: BatteryParams) -> tuple[float, float]:
     else:  # "flat"
         base_x, base_y = width, length
     return (base_x + battery.clearance, base_y + battery.clearance)
+
+
+# Minimum plastic around a magnet pocket, measured at the rim where the bevels thin the walls
+_MAGNET_WALL = 0.8
+_MAGNET_FLOOR = 1.2
+_MAGNET_MARKER_DIAMETER = 1.6
+_MAGNET_MARKER_DEPTH = 0.6
+_RIM_BEVEL = 0.5
+
+
+def _active_magnets(params: RcBatteryCaddyParams) -> CaseMagnetParams | None:
+    """Return the case magnets, or None where no case can close.
+
+    Flipping a pinwheel reverses its spin, so its pockets never line up with a second copy.
+    """
+    if params.test_fit.enabled or params.layout.pattern == "pinwheel":
+        return None
+    return params.magnets
+
+
+def min_wall_height(params: RcBatteryCaddyParams) -> float:
+    """Return the lowest usable wall: half the standing pack when two halves have to meet."""
+    if _active_magnets(params) is None:
+        return 10.0
+    length, width, thickness = resolve_battery_dimensions(params.battery)
+    standing = {"upright": length, "on_edge": width, "flat": thickness}[params.battery.orientation]
+    return max(10.0, standing / 2.0)
+
+
+def _magnet_pocket_diameter(mag: CaseMagnetParams) -> float:
+    return mag.magnet.diameter + mag.clearance
+
+
+def _case_rim_wall(params: RcBatteryCaddyParams) -> float:
+    """Return the wall needed at the rim to hold the magnets, or 0 without them."""
+    mag = _active_magnets(params)
+    if mag is None:
+        return 0.0
+    return params.structure.top_lead_in_chamfer + _magnet_pocket_diameter(mag) + 2.0 * _MAGNET_WALL + _RIM_BEVEL
 
 
 def _build_grid_pockets(
@@ -414,6 +505,7 @@ def _auto_pack_pockets(
     avail_y: float,
     divider: float,
     include_center: bool,
+    allow_pinwheel: bool = True,
 ) -> tuple[list[_Pocket], bool]:
     """Find the highest-capacity pocket layout fitting inside (avail_x, avail_y).
 
@@ -436,7 +528,7 @@ def _auto_pack_pockets(
 
     # 1. Pinwheel (4 packs)
     min_pin_span = long_s + short_s + divider
-    if min(avail_x, avail_y) + eps >= min_pin_span:
+    if allow_pinwheel and min(avail_x, avail_y) + eps >= min_pin_span:
         span = min(avail_x, avail_y)
         cand = _build_pinwheel_pockets(px, py, span, divider, include_center)
         # Prefer pinwheel when it ties on 4 packs in a square-ish footprint
@@ -735,6 +827,9 @@ def _resolve_layout(
         )
         return (pockets, outer_x, outer_y, gx, gy, True)
 
+    # A flat caddy grows a lip for the magnets, but a Gridfinity one must hold them inside its footprint
+    wall = max(st.outer_wall_thickness, _case_rim_wall(params) if use_gridfinity else 0.0)
+
     if lay.pattern == "auto_pack":
         target_gx = lay.pack_grid_x
         target_gy = lay.pack_grid_y
@@ -745,8 +840,8 @@ def _resolve_layout(
                 target_gy = max(target_gy, gf.grid_y)
         outer_x = target_gx * GRIDFINITY_UNIT_XY - GRIDFINITY_CLEARANCE
         outer_y = target_gy * GRIDFINITY_UNIT_XY - GRIDFINITY_CLEARANCE
-        avail_x = outer_x - 2.0 * st.outer_wall_thickness
-        avail_y = outer_y - 2.0 * st.outer_wall_thickness
+        avail_x = outer_x - 2.0 * wall
+        avail_y = outer_y - 2.0 * wall
         pockets, is_pinwheel = _auto_pack_pockets(
             px,
             py,
@@ -754,17 +849,18 @@ def _resolve_layout(
             avail_y,
             st.divider_thickness,
             lay.pinwheel_center == "cubby",
+            allow_pinwheel=_active_magnets(params) is None,
         )
         # Ensure outer footprint encloses fallback pocket if target grid was tiny
         req_x = (
             max(p.cx + p.sx / 2.0 for p in pockets)
             - min(p.cx - p.sx / 2.0 for p in pockets)
-            + 2.0 * st.outer_wall_thickness
+            + 2.0 * wall
         )
         req_y = (
             max(p.cy + p.sy / 2.0 for p in pockets)
             - min(p.cy - p.sy / 2.0 for p in pockets)
-            + 2.0 * st.outer_wall_thickness
+            + 2.0 * wall
         )
         if use_gridfinity:
             gx, gy, outer_x, outer_y = compute_gridfinity_footprint(
@@ -782,8 +878,8 @@ def _resolve_layout(
     # Default: uniform grid
     slot_x, slot_y = (py, px) if lay.rotate_90 else (px, py)
     pockets = _build_grid_pockets(slot_x, slot_y, lay.columns, lay.rows, st.divider_thickness)
-    min_outer_x = lay.columns * slot_x + (lay.columns - 1) * st.divider_thickness + 2.0 * st.outer_wall_thickness
-    min_outer_y = lay.rows * slot_y + (lay.rows - 1) * st.divider_thickness + 2.0 * st.outer_wall_thickness
+    min_outer_x = lay.columns * slot_x + (lay.columns - 1) * st.divider_thickness + 2.0 * wall
+    min_outer_y = lay.rows * slot_y + (lay.rows - 1) * st.divider_thickness + 2.0 * wall
     if use_gridfinity and gf is not None:
         gx, gy, outer_x, outer_y = compute_gridfinity_footprint(
             min_outer_x,
@@ -818,6 +914,155 @@ def _has_neighbor(pk: _Pocket, all_pockets: list[_Pocket], side: Literal["-Y", "
     return False
 
 
+def _wall_notches(
+    params: RcBatteryCaddyParams,
+    pockets: list[_Pocket],
+    wall_h: float,
+    is_pinwheel: bool,
+) -> tuple[float, list[tuple[_Pocket, str, float]]]:
+    """Return the notch depth and each notch as (pocket, side, width)."""
+    cut = params.cutouts
+    if not (cut.enabled and cut.side_notches) or params.test_fit.enabled or wall_h < 20.0:
+        return (0.0, [])
+    depth = min(wall_h * cut.side_notch_depth_ratio, wall_h - 8.0)
+    if depth < 5.0:
+        return (0.0, [])
+
+    notches: list[tuple[_Pocket, str, float]] = []
+    for pk in pockets:
+        if pk.is_center_cubby:
+            continue
+        if not is_pinwheel:
+            sides = [s for s in ("-Y", "+Y") if not _has_neighbor(pk, pockets, s)]
+        elif pk.sx >= pk.sy:
+            # Each pinwheel pack gets a notch on its long outer wall
+            sides = ["+Y"] if pk.cy > 0 else ["-Y"]
+        else:
+            sides = ["+X"] if pk.cx > 0 else ["-X"]
+        for side in sides:
+            width = (pk.sx if side in ("-Y", "+Y") else pk.sy) * cut.side_notch_width_ratio
+            if width >= 6.0:
+                notches.append((pk, side, width))
+    return (depth, notches)
+
+
+def _outer_corner_radius(params: RcBatteryCaddyParams, outer_x: float, outer_y: float) -> float:
+    """Return the corner radius of the caddy's outside walls."""
+    if params.gridfinity_base is not None and not params.test_fit.enabled:
+        return GRIDFINITY_CORNER_RADIUS
+    return min(params.structure.outer_corner_radius, outer_x / 2.0 - 0.5, outer_y / 2.0 - 0.5)
+
+
+def _magnet_sites(
+    params: RcBatteryCaddyParams,
+    pockets: list[_Pocket],
+    size_x: float,
+    size_y: float,
+    corner_r: float,
+    pocket_r: float,
+) -> list[tuple[float, float, bool]]:
+    """Choose magnet pockets as (x, y, flipped): the rim's corners and the ends of its dividers.
+
+    Closing the case flips one copy over the X or Y axis, so every pocket needs a mirror
+    image to land on. One of each mirror pair is flipped, so the poles that meet attract
+    and any two copies close. A pocket on a mirror axis would meet itself and repel, so a
+    divider on the axis gets a pocket on each side instead.
+    """
+
+    def mirrors(kx: float, ky: float) -> bool:
+        return all(
+            any(
+                math.isclose(p.cx * kx, o.cx, abs_tol=1e-6)
+                and math.isclose(p.cy * ky, o.cy, abs_tol=1e-6)
+                and math.isclose(p.sx, o.sx)
+                and math.isclose(p.sy, o.sy)
+                for o in pockets
+            )
+            for p in pockets
+        )
+
+    mirror_x, mirror_y = mirrors(-1.0, 1.0), mirrors(1.0, -1.0)
+    inset = pocket_r + _MAGNET_WALL + _RIM_BEVEL
+    edge_x, edge_y = size_x / 2.0 - inset, size_y / 2.0 - inset
+
+    # On a rounded corner, sit `inset` in from the arc
+    back = max(0.0, corner_r - inset) * (1.0 - math.sqrt(0.5))
+    candidates = [(sx * (edge_x - back), sy * (edge_y - back)) for sx in (-1.0, 1.0) for sy in (-1.0, 1.0)]
+
+    for side, sign in (("-Y", -1.0), ("+Y", 1.0), ("-X", -1.0), ("+X", 1.0)):
+        row = [p for p in pockets if not _has_neighbor(p, pockets, side)]
+        if side in ("-Y", "+Y"):
+            row.sort(key=lambda p: p.cx)
+            candidates += [
+                ((a.cx + a.sx / 2.0 + b.cx - b.sx / 2.0) / 2.0, sign * edge_y) for a, b in zip(row, row[1:])
+            ]
+        else:
+            row.sort(key=lambda p: p.cy)
+            candidates += [
+                (sign * edge_x, (a.cy + a.sy / 2.0 + b.cy - b.sy / 2.0) / 2.0) for a, b in zip(row, row[1:])
+            ]
+
+    _, notches = _wall_notches(params, pockets, max(params.structure.wall_height, min_wall_height(params)), False)
+
+    def in_notch(x: float, y: float) -> bool:
+        return any(
+            (y > p.cy) == (side == "+Y") and abs(x - p.cx) < width / 2.0 + _MAGNET_WALL + pocket_r
+            for p, side, width in notches
+        )
+
+    sites: list[tuple[float, float, bool]] = []
+    for x, y in candidates:
+        if mirror_x and abs(x) < 1e-6:
+            x = 2.0 * pocket_r
+        if mirror_y and abs(y) < 1e-6:
+            y = 2.0 * pocket_r
+        # Work from one image of each set and add the rest together
+        if (mirror_x and x < 0.0) or (mirror_y and y < 0.0):
+            continue
+        images = [
+            (x * kx, y * ky, kx * ky < 0.0)
+            for kx in ((1.0, -1.0) if mirror_x else (1.0,))
+            for ky in ((1.0, -1.0) if mirror_y else (1.0,))
+        ]
+        placed = [(ox, oy) for ox, oy, _ in sites]
+        spaced = all(
+            math.hypot(ix - ox, iy - oy) >= 2.0 * pocket_r + _MAGNET_WALL
+            for i, (ix, iy, _) in enumerate(images)
+            for ox, oy in placed + [(jx, jy) for jx, jy, _ in images[:i]]
+        )
+        if spaced and not any(in_notch(ix, iy) for ix, iy, _ in images):
+            sites += images
+    return sites
+
+
+def _resolve_case_rim(
+    params: RcBatteryCaddyParams, pockets: list[_Pocket], outer_x: float, outer_y: float
+) -> _CaseRim | None:
+    """Size the magnet rim around the pockets, or return None without case magnets."""
+    mag = _active_magnets(params)
+    if mag is None:
+        return None
+    reach_x = max(abs(p.cx) + p.sx / 2.0 for p in pockets)
+    reach_y = max(abs(p.cy) + p.sy / 2.0 for p in pockets)
+    rim_wall = _case_rim_wall(params)
+    size_x = max(outer_x, 2.0 * (reach_x + rim_wall))
+    size_y = max(outer_y, 2.0 * (reach_y + rim_wall))
+    lip = max(size_x - outer_x, size_y - outer_y) / 2.0
+
+    # A corner rounder than the pocket's own would leave no room for the corner magnets
+    outer_r = _outer_corner_radius(params, outer_x, outer_y)
+    corner_r = 0.0
+    if outer_r > 0.05:
+        edge_wall = min(size_x / 2.0 - reach_x, size_y / 2.0 - reach_y)
+        corner_r = min(outer_r + lip, edge_wall + params.structure.pocket_corner_radius)
+
+    pocket_r = _magnet_pocket_diameter(mag) / 2.0
+    sites = _magnet_sites(params, pockets, size_x, size_y, corner_r, pocket_r)
+    if not sites:
+        raise ValueError("No room for the case magnets on this rim: use smaller magnets or narrower side notches.")
+    return _CaseRim(size_x, size_y, corner_r, lip, pocket_r, mag.magnet.thickness + mag.recess, sites)
+
+
 def create_rc_battery_caddy(params: RcBatteryCaddyParams) -> Part:
     """Build the RC LiPo battery caddy solid."""
     gf = params.gridfinity_base
@@ -831,16 +1076,14 @@ def create_rc_battery_caddy(params: RcBatteryCaddyParams) -> Part:
 
     base_z = GRIDFINITY_FOOT_HEIGHT if use_gridfinity else 0.0
     floor_h = 0.0 if open_bottom else st.floor_thickness
-    wall_h = tf.height if tf.enabled else st.wall_height
+    wall_h = tf.height if tf.enabled else max(st.wall_height, min_wall_height(params))
     body_h = floor_h + wall_h
     floor_top_z = base_z + floor_h
     total_h = base_z + body_h
 
-    outer_r = (
-        GRIDFINITY_CORNER_RADIUS
-        if use_gridfinity
-        else min(st.outer_corner_radius, outer_x / 2.0 - 0.5, outer_y / 2.0 - 0.5)
-    )
+    outer_r = _outer_corner_radius(params, outer_x, outer_y)
+    rim = _resolve_case_rim(params, pockets, outer_x, outer_y)
+    rim_x, rim_y = (rim.size_x, rim.size_y) if rim is not None else (outer_x, outer_y)
 
     min_edge_wall = min(
         min(outer_x / 2.0 - (pk.cx + pk.sx / 2.0) for pk in pockets),
@@ -877,6 +1120,22 @@ def create_rc_battery_caddy(params: RcBatteryCaddyParams) -> Part:
             _rounded_rect(outer_x, outer_y, outer_r)
         extrude(amount=body_h)
 
+        # Magnet lip around the rim, tapered at 45° to print without supports
+        if rim is not None and rim.lip > 0.05:
+            lip_z = total_h - rim.pocket_depth - _MAGNET_FLOOR
+            taper_z = lip_z - rim.lip
+            if taper_z > base_z + st.bottom_chamfer:
+                with BuildSketch(Plane.XY.offset(taper_z)):
+                    _rounded_rect(outer_x, outer_y, outer_r)
+                with BuildSketch(Plane.XY.offset(lip_z)):
+                    _rounded_rect(rim_x, rim_y, rim.corner_r)
+                loft()
+            else:
+                lip_z = base_z  # too short to taper, so the lip runs down to the build plate
+            with BuildSketch(Plane.XY.offset(lip_z)):
+                _rounded_rect(rim_x, rim_y, rim.corner_r)
+            extrude(amount=total_h - lip_z)
+
         # 2. Outer bottom chamfer (flat base only) and subtle top rim bevel
         if not use_gridfinity and st.bottom_chamfer > 0.05:
             max_bot_ch = min(
@@ -888,7 +1147,7 @@ def create_rc_battery_caddy(params: RcBatteryCaddyParams) -> Part:
                 bottom_edges = caddy.faces().sort_by(Axis.Z)[0].outer_wire().edges()
                 chamfer(bottom_edges, length=max_bot_ch)
 
-        top_outer_bevel = min(0.5, min_edge_wall * 0.25, wall_h * 0.1)
+        top_outer_bevel = min(_RIM_BEVEL, min_edge_wall * 0.25, wall_h * 0.1)
         if top_outer_bevel > 0.05:
             top_edges = caddy.faces().sort_by(Axis.Z)[-1].outer_wire().edges()
             chamfer(top_edges, length=top_outer_bevel)
@@ -958,66 +1217,23 @@ def create_rc_battery_caddy(params: RcBatteryCaddyParams) -> Part:
                 extrude(amount=floor_h + 1.0, mode=Mode.SUBTRACT)
 
         # 7. Support-free U-shaped outer wall finger-grip / label viewing notches
-        if cut.enabled and cut.side_notches and not tf.enabled and wall_h >= 20.0:
-            notch_d = min(wall_h * cut.side_notch_depth_ratio, wall_h - 8.0)
-            if notch_d >= 5.0:
-                top_clearance = 4.0
-                sketch_h = notch_d + top_clearance
-                center_z = total_h - notch_d + sketch_h / 2.0
-
-                for pk in pockets:
-                    if pk.is_center_cubby:
-                        continue
-
-                    if is_pinwheel:
-                        # Each pinwheel pack gets a notch on its long outer wall
-                        if pk.sx >= pk.sy:
-                            sides_y = ["+Y"] if pk.cy > 0 else ["-Y"]
-                            sides_x: list[str] = []
-                        else:
-                            sides_y = []
-                            sides_x = ["+X"] if pk.cx > 0 else ["-X"]
-                    else:
-                        sides_y = [s for s in ("-Y", "+Y") if not _has_neighbor(pk, pockets, s)]
-                        sides_x = []
-
-                    # Front (-Y) and Back (+Y) wall notches (Plane.XZ normal = -Y)
-                    for side in sides_y:
-                        nw = pk.sx * cut.side_notch_width_ratio
-                        if nw < 6.0:
-                            continue
-                        nr = min(nw * 0.45, notch_d * 0.45, 5.0)
-                        if side == "+Y":
-                            y_inner = pk.cy + pk.sy / 2.0
-                            y_outer = outer_y / 2.0
-                        else:
-                            y_inner = -outer_y / 2.0
-                            y_outer = pk.cy - pk.sy / 2.0
-                        y_mid = (y_inner + y_outer) / 2.0
-                        half_t = abs(y_outer - y_inner) / 2.0 + 1.0
-                        with BuildSketch(Plane.XZ.offset(-y_mid)):
-                            with Locations((pk.cx, center_z)):
-                                _rounded_rect(nw, sketch_h, nr)
-                        extrude(amount=half_t, both=True, mode=Mode.SUBTRACT)
-
-                    # Left (-X) and Right (+X) wall notches (Plane.YZ normal = +X; local X = +Y, local Y = +Z)
-                    for side in sides_x:
-                        nw = pk.sy * cut.side_notch_width_ratio
-                        if nw < 6.0:
-                            continue
-                        nr = min(nw * 0.45, notch_d * 0.45, 5.0)
-                        if side == "+X":
-                            x_inner = pk.cx + pk.sx / 2.0
-                            x_outer = outer_x / 2.0
-                        else:
-                            x_inner = -outer_x / 2.0
-                            x_outer = pk.cx - pk.sx / 2.0
-                        x_mid = (x_inner + x_outer) / 2.0
-                        half_t = abs(x_outer - x_inner) / 2.0 + 1.0
-                        with BuildSketch(Plane.YZ.offset(x_mid)):
-                            with Locations((pk.cy, center_z)):
-                                _rounded_rect(nw, sketch_h, nr)
-                        extrude(amount=half_t, both=True, mode=Mode.SUBTRACT)
+        notch_d, notches = _wall_notches(params, pockets, wall_h, is_pinwheel)
+        sketch_h = notch_d + 4.0  # runs out past the top rim
+        center_z = total_h - notch_d + sketch_h / 2.0
+        for pk, side, nw in notches:
+            nr = min(nw * 0.45, notch_d * 0.45, 5.0)
+            sign = 1.0 if side[0] == "+" else -1.0
+            # Plane.XZ has normal -Y; Plane.YZ has normal +X, with local X = +Y and local Y = +Z
+            if side[1] == "Y":
+                inner, outer = pk.cy + sign * pk.sy / 2.0, sign * rim_y / 2.0
+                plane, along = Plane.XZ.offset(-(inner + outer) / 2.0), pk.cx
+            else:
+                inner, outer = pk.cx + sign * pk.sx / 2.0, sign * rim_x / 2.0
+                plane, along = Plane.YZ.offset((inner + outer) / 2.0), pk.cy
+            with BuildSketch(plane):
+                with Locations((along, center_z)):
+                    _rounded_rect(nw, sketch_h, nr)
+            extrude(amount=abs(outer - inner) / 2.0 + 1.0, both=True, mode=Mode.SUBTRACT)
 
         # 8. Optional center finger pull loop for pinwheel layouts
         if is_pinwheel and not tf.enabled and params.layout.pinwheel_center == "pull_loop":
@@ -1034,7 +1250,44 @@ def create_rc_battery_caddy(params: RcBatteryCaddyParams) -> Part:
             if pull_loop is not None:
                 insert(pull_loop)
 
+        # 9. Case magnet pockets in the rim, with a dot in the floor of the flipped ones
+        if rim is not None:
+            pocket_z = total_h - rim.pocket_depth
+            with Locations([(x, y, pocket_z) for x, y, _ in rim.sites]):
+                Cylinder(
+                    radius=rim.pocket_r,
+                    height=rim.pocket_depth + 0.1,
+                    align=(Align.CENTER, Align.CENTER, Align.MIN),
+                    mode=Mode.SUBTRACT,
+                )
+            with Locations([(x, y, pocket_z) for x, y, flipped in rim.sites if flipped]):
+                Cylinder(
+                    radius=_MAGNET_MARKER_DIAMETER / 2.0,
+                    height=_MAGNET_MARKER_DEPTH,
+                    align=(Align.CENTER, Align.CENTER, Align.MAX),
+                    mode=Mode.SUBTRACT,
+                )
+
     return caddy.part
+
+
+def preview_rc_battery_caddy(params: RcBatteryCaddyParams) -> Compound | None:
+    """Show the case magnets in their pockets, with the flipped ones in a second color."""
+    mag = _active_magnets(params)
+    pockets, outer_x, outer_y, *_ = _resolve_layout(params)
+    rim = _resolve_case_rim(params, pockets, outer_x, outer_y)
+    if mag is None or rim is None:
+        return None
+    base_z = GRIDFINITY_FOOT_HEIGHT if params.gridfinity_base is not None else 0.0
+    wall_h = max(params.structure.wall_height, min_wall_height(params))
+    pocket_z = base_z + params.structure.floor_thickness + wall_h - rim.pocket_depth
+    magnets = []
+    for x, y, flipped in rim.sites:
+        magnet = Pos(x, y, pocket_z) * Solid.make_cylinder(mag.magnet.diameter / 2.0, mag.magnet.thickness)
+        magnet.label = "Reference Magnet (flipped)" if flipped else "Reference Magnet"
+        magnet.color = Color(0.72, 0.45, 0.38) if flipped else Color(0.55, 0.58, 0.64)
+        magnets.append(magnet)
+    return Compound(children=magnets)
 
 
 def export_filename(params: RcBatteryCaddyParams) -> str:
@@ -1059,7 +1312,8 @@ def export_filename(params: RcBatteryCaddyParams) -> str:
         layout_tag = f"{lay.columns}x{lay.rows}{rot_tag}"
 
     base_tag = "_gridfinity" if params.gridfinity_base is not None else ""
-    return f"rc_battery_caddy_{bat_tag}_{layout_tag}_{bat.orientation}{base_tag}"
+    case_tag = "_magnets" if _active_magnets(params) is not None else ""
+    return f"rc_battery_caddy_{bat_tag}_{layout_tag}_{bat.orientation}{base_tag}{case_tag}"
 
 
 if __name__ == "__main__":

@@ -13,7 +13,7 @@ Luke's personal [SliderCAD](https://github.com/slidercad/slidercad) model librar
 | :--- | :--- |
 | [Articulated Snake](models/articulated_snake/) | Flexible print-in-place snake with a choice of scales, heads and tails |
 | [Container Lid](models/container_lid/) | Replacement snap-on lid for glass food containers (work in progress) |
-| [RC LiPo Battery Caddy](models/rc_battery_caddy/) | Storage rack and pit caddy for RC LiPo hardcase packs |
+| [RC LiPo Battery Caddy](models/rc_battery_caddy/) | Storage rack, pit caddy and magnetic carrying case for RC LiPo hardcase packs |
 | [RC Tire Caddy](models/rc_tire_caddy/) | Stacking towers with a snap-on lid for 1/10 RC tires |
 | [Sterilite Gasket Box Latch](models/sterilite_gasket_box_latch/) | Replacement `1932-L` latch for Sterilite 1931–1943 Gasket Box containers |
 

@@ -1,12 +1,13 @@
 # RC LiPo Battery Caddy
 
-Holds RC car LiPo hardcase packs in a storage rack or pit caddy.
+Holds RC car LiPo hardcase packs in a storage rack, pit caddy or closed carrying case.
 
 ## Uses
 
 - **Pit table rack**: the default **Grid** layout, with as many columns and rows as you need.
 - **Gridfinity drawer**: turn on **Gridfinity Base**. The **Auto Pack** layout fits as many packs as it can into a set footprint.
 - **Carry caddy**: the **Pinwheel** layout holds four packs around a center pull loop or storage cubby.
+- **Carrying case**: turn on **Case Magnets** and print the caddy twice. The two copies are identical, so any two close together.
 
 ## Features
 
@@ -18,3 +19,25 @@ Holds RC car LiPo hardcase packs in a storage rack or pit caddy.
 ## Measuring and Fit
 
 Hardcase sizes vary by brand, so measure your packs. Turn on **Test Fit** to print a short collar and slide it along a pack first. If it is tight or loose, change **XY Fit Clearance**, which is the total gap and not the gap on each side.
+
+## Assembly
+
+To make a carrying case:
+
+1. Turn on **Case Magnets**. Turn off **Cutouts** if you want the case fully closed.
+2. Print the caddy twice.
+3. Push in the magnets the same way for both halves: one pole up in the plain pockets, and the other pole up in the pockets with a dot in the floor. Check each one before you press it in.
+4. Glue any magnet that is not tight. A loose one can short a pack's terminals.
+5. Fill one half with packs and lower the other onto it.
+
+## Parameters
+
+### Case Magnets
+
+The magnets sit in a lip around the rim, so the case is wider than the open caddy. With a **Gridfinity Base** they stay inside the footprint instead, which may take more grid units or leave room for fewer packs.
+
+The **Pinwheel** layout has no case, because its pockets do not line up when one copy is flipped over.
+
+## Notes
+
+The case protects packs in a bag. It is not fireproof, so do not use it in place of a LiPo-safe bag.
