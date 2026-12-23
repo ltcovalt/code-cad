@@ -7,7 +7,7 @@ Holds RC car LiPo hardcase packs in a storage rack, pit caddy or closed carrying
 - **Pit table rack**: the default **Grid** layout, with as many columns and rows as you need.
 - **Gridfinity drawer**: turn on **Gridfinity Base**. The **Auto Pack** layout fits as many packs as it can into a set footprint.
 - **Carry caddy**: the **Pinwheel** layout holds four packs around a center pull loop or storage cubby.
-- **Carrying case**: turn on **Case Magnets** and print the caddy twice. The two copies are identical, so any two close together.
+- **Carrying case**: turn on **Case Magnets** with the **Grid** layout and print the caddy twice. The two copies are identical, so any two close together.
 
 ## Features
 
@@ -25,7 +25,7 @@ Hardcase sizes vary by brand, so measure your packs. Turn on **Test Fit** to pri
 To make a carrying case:
 
 1. Turn on **Case Magnets**. Turn off **Cutouts** if you want the case fully closed.
-2. Print the caddy twice.
+2. Print the caddy twice. A **Pinwheel** needs a base and a lid instead, which **Halves to Print** builds together or one at a time.
 3. Push in the magnets the same way for both halves: one pole up in the plain pockets, and the other pole up in the pockets with a dot in the floor. Check each one before you press it in.
 4. Glue any magnet that is not tight. A loose one can short a pack's terminals.
 5. Fill one half with packs and lower the other onto it.
@@ -34,9 +34,10 @@ To make a carrying case:
 
 ### Case Magnets
 
-The magnets sit in a lip around the rim, so the case is wider than the open caddy. With a **Gridfinity Base** they stay inside the footprint instead, which may take more grid units or leave room for fewer packs.
+The magnets sit between the packs, so the outside of the case stays flat. The packs reach into both halves and keep them lined up, and the magnets only hold the case shut.
 
-The **Pinwheel** layout has no case, because its pockets do not line up when one copy is flipped over.
+- **Grid**: the middle divider gets thicker to make room, or the middle two for an odd number of packs. With one thick divider the lid closes only one way round, so turn it if the magnets push apart.
+- **Pinwheel**: the magnets go in the center, in place of the pull loop and, if there is no room for both, the cubby. Flipping a pinwheel reverses it, so its lid is a mirror image of its base.
 
 ## Notes
 
