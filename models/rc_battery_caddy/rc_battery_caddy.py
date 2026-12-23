@@ -330,7 +330,7 @@ class CaseMagnetParams:
     )
     recess: float = param(
         0.2,
-        description="Extra pocket depth so magnets sit just below the rim",
+        description="Extra pocket depth; 0 lets the magnets touch, but one that sticks out holds the case open",
         unit="mm",
         min=0.0,
         max=1.0,
@@ -955,7 +955,7 @@ def _magnet_sites(params: RcBatteryCaddyParams, pockets: list[_Pocket]) -> list[
     The packs reach into both halves and keep them square, so the magnets only hold the case
     shut and need not sit at its edges. A flipped magnet goes in the other way up.
 
-    A pinwheel holds one in each corner of its center. A grid spaces about one per pack
+    A pinwheel holds one in each corner of its center, or a single larger one. A grid spaces about one per pack
     along its thick dividers, with one of each mirror pair flipped so that identical halves
     attract.
     """
@@ -968,6 +968,8 @@ def _magnet_sites(params: RcBatteryCaddyParams, pockets: list[_Pocket]) -> list[
         # Distance from the center to the nearest pack, less half the wall around a magnet
         clear = min(max(abs(pk.cx) - pk.sx / 2.0, abs(pk.cy) - pk.sy / 2.0) for pk in packs)
         at = clear - _magnet_wall(params) / 2.0
+        if 0.0 <= 2.0 * at < min_spacing:
+            return [(0.0, 0.0, False)]  # too big for four, but one fits
         sites = [(x, y, False) for x in (-at, at) for y in (-at, at)]
         spacing = 2.0 * at
     else:

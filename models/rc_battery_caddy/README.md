@@ -37,7 +37,7 @@ To make a carrying case:
 The magnets sit between the packs, so the outside of the case stays flat. The packs reach into both halves and keep them lined up, and the magnets only hold the case shut.
 
 - **Grid**: the middle divider gets thicker to make room, or the middle two for an odd number of packs. With one thick divider the lid closes only one way round, so turn it if the magnets push apart.
-- **Pinwheel**: the magnets go in the center, in place of the pull loop and, if there is no room for both, the cubby. Flipping a pinwheel reverses it, so its lid is a mirror image of its base.
+- **Pinwheel**: four magnets go in the center, or one if they are too big for four, in place of the pull loop and, if there is no room for both, the cubby. Flipping a pinwheel reverses it, so its lid is a mirror image of its base.
 
 ## Notes
 
