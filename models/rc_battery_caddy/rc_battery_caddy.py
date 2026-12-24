@@ -340,13 +340,13 @@ class CaseMagnetParams:
         False,
         label="Fully Reversible",
         description="Second row of magnets, so the lid closes either way round; makes the case a little longer",
-        when=lambda p: p.layout.pattern == "grid" and len(_magnet_dividers(p)[1]) == 1,
+        when=lambda p: p.layout.pattern == "grid" and len(_magnet_dividers(p, reversible=False)[1]) == 1,
     )
     count: Optional[int] = param(
         None,
         label="Magnet Count",
         description="Magnets in each half: even, or a multiple of 4 if fully reversible; Auto uses about one per pack",
-        min=lambda p: 4 if _double_row(p) else 2,
+        min=lambda p: 4 if p.magnets is not None and p.magnets.reversible else 2,
         max=lambda p: max_magnet_count(p),
         step=2,
         when={"layout.pattern": "grid"},
@@ -486,34 +486,44 @@ def _spread(size: float, gaps: list[float]) -> list[float]:
     return [c - centers[-1] / 2.0 for c in centers]
 
 
-def _magnet_dividers(params: RcBatteryCaddyParams) -> tuple[Literal["X", "Y"], list[int]]:
+def _magnet_dividers(
+    params: RcBatteryCaddyParams, reversible: bool | None = None
+) -> tuple[Literal["X", "Y"], list[int]]:
     """Return which grid dividers hold the case magnets: the axis they sit along, and their indexes.
 
-    Only the middle divider is used, or the middle two of an odd number of packs, in
-    whichever direction adds the smaller footprint.
+    That is the middle divider, or the middle two of an odd number of packs, in whichever
+    direction adds the smaller footprint. A reversible case needs a row on each side of the
+    center line, so it uses two dividers where a direction has them.
     """
     lay = params.layout
     st = params.structure
+    if reversible is None:
+        reversible = params.magnets is not None and params.magnets.reversible
     px, py = resolve_pocket_xy(params.battery)
     if lay.rotate_90:
         px, py = py, px
 
-    def middle(packs: int) -> list[int]:
-        return sorted({(packs - 2) // 2, (packs - 1) // 2}) if packs > 1 else []
+    def pick(packs: int) -> list[int]:
+        if packs < 2:
+            return []
+        if reversible and packs >= 4 and packs % 2 == 0:
+            outside = packs // 4  # packs beyond each thick divider
+            return [outside - 1, packs - 1 - outside]
+        return sorted({(packs - 2) // 2, (packs - 1) // 2})
 
     def outer(size: float, packs: int) -> float:
         return packs * size + (packs - 1) * st.divider_thickness + 2.0 * st.outer_wall_thickness
 
-    in_x, in_y = middle(lay.columns), middle(lay.rows)
-    double = params.magnets is not None and params.magnets.reversible
-    rows_x, rows_y = (2, 2) if double else (len(in_x), len(in_y))
-    if not in_y or (in_x and rows_x * outer(py, lay.rows) <= rows_y * outer(px, lay.columns)):
+    in_x, in_y = pick(lay.columns), pick(lay.rows)
+    cost_x = (reversible and len(in_x) == 1, len(in_x) * outer(py, lay.rows))
+    cost_y = (reversible and len(in_y) == 1, len(in_y) * outer(px, lay.columns))
+    if not in_y or (in_x and cost_x <= cost_y):
         return ("X", in_x)
     return ("Y", in_y)
 
 
 def _double_row(params: RcBatteryCaddyParams) -> bool:
-    """True if a lone thick divider holds two rows of magnets, so the lid closes either way round."""
+    """True if a reversible case has only a middle divider, which then holds both rows of magnets."""
     mag = _active_magnets(params)
     if mag is None or not mag.reversible or params.layout.pattern != "grid":
         return False
@@ -1003,8 +1013,8 @@ def _magnet_rows(
         length = 2.0 * max(pk.cx + pk.sx / 2.0 for pk in pockets)
     lines = [(centers[i] + centers[i + 1]) / 2.0 for i in dividers]
     room = int(length / _magnet_spacing(mag) + 1e-9)
-    if len(dividers) == 1:
-        room -= room % 2  # one in the middle of a lone divider would meet and repel itself
+    if len(dividers) == 1 or mag.reversible:
+        room -= room % 2  # one in the middle of a row would meet and repel itself
     if _double_row(params):
         half = _magnet_spacing(mag) / 2.0
         lines = [lines[0] - half, lines[0] + half]
@@ -1048,7 +1058,7 @@ def _magnet_sites(params: RcBatteryCaddyParams, pockets: list[_Pocket]) -> list[
             each = min(2 * math.ceil(len(packs) / len(lines) / 2.0), room - room % 2)
         else:
             each = min(mag.count // len(lines), room)
-            if len(_magnet_dividers(params)[1]) == 1:
+            if mag.reversible or len(_magnet_dividers(params)[1]) == 1:
                 each = max(2, each - each % 2)
         each = max(1, each)
         spacing = length / each if room else 0.0
