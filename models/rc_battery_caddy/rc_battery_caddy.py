@@ -345,6 +345,11 @@ class CaseMagnetParams:
         step=2,
         when={"layout.pattern": "grid"},
     )
+    thumb_notch: bool = param(
+        False,
+        description="Shallow notch at the seam of one wall; line the two up to put the lid on the right way round",
+        when=lambda p: thumb_notch_depth(p) > 0.0,
+    )
     halves: Literal["both", "base", "lid"] = param(
         "both",
         label="Halves to Print",
@@ -424,6 +429,7 @@ _MAGNET_MARKER_DIAMETER = 1.6
 _MAGNET_MARKER_DEPTH = 0.8
 _MIN_CUBBY = 8.0
 _HALVES_GAP = 6.0
+_THUMB_NOTCH = (18.0, 6.0, 1.5)  # width, height, and depth where the wall allows it
 _CASE_HEADROOM = 0.5  # per half, so the rounded floor edges never hold a case open
 
 
@@ -1028,6 +1034,30 @@ def _magnet_sites(params: RcBatteryCaddyParams, pockets: list[_Pocket]) -> list[
     return sites
 
 
+def _thumb_notch_wall(params: RcBatteryCaddyParams, pockets: list[_Pocket]) -> Literal["X", "Y"]:
+    """Return which wall takes the thumb notch: the one that lands on itself when the case closes."""
+    if params.layout.pattern == "pinwheel":
+        return "Y"
+    axis, lines, _, _ = _magnet_rows(params, pockets)
+    # Magnets in one line only attract with the lid turned over across that line
+    return axis if len(lines) == 1 else ("Y" if axis == "X" else "X")
+
+
+def thumb_notch_depth(params: RcBatteryCaddyParams) -> float:
+    """Return how deep the thumb notch can go, or 0 if the wall is too thin for one."""
+    if _active_magnets(params) is None:
+        return 0.0
+    st = params.structure
+    pockets, outer_x, outer_y, *_ = _resolve_layout(params)
+    if _thumb_notch_wall(params, pockets) == "X":
+        wall = outer_x / 2.0 - max(pk.cx + pk.sx / 2.0 for pk in pockets)
+    else:
+        wall = outer_y / 2.0 - max(pk.cy + pk.sy / 2.0 for pk in pockets)
+    lead_in = min(st.top_lead_in_chamfer, st.divider_thickness * 0.42)
+    depth = min(_THUMB_NOTCH[2], wall - lead_in - _MAGNET_WALL)
+    return depth if depth >= 0.5 else 0.0
+
+
 def _case_halves(params: RcBatteryCaddyParams) -> list[tuple[float, bool]]:
     """Return each half to build as (x offset, is lid). Only a pinwheel needs a lid of its own."""
     mag = _active_magnets(params)
@@ -1286,6 +1316,22 @@ def _build_half(params: RcBatteryCaddyParams, is_lid: bool) -> Part:
                         align=(Align.CENTER, Align.CENTER, Align.MAX),
                         mode=Mode.SUBTRACT,
                     )
+
+        # 10. Optional thumb notch: a shallow scallop out of the top of one wall
+        notch_depth = thumb_notch_depth(params) if magnets is not None and magnets.thumb_notch else 0.0
+        if notch_depth > 0.0:
+            on_x = _thumb_notch_wall(params, pockets) == "X"
+            half_w = min(_THUMB_NOTCH[0], (outer_y if on_x else outer_x) * 0.5) / 2.0
+            scallop_r = (half_w**2 + notch_depth**2) / (2.0 * notch_depth)
+            center = (outer_x if on_x else outer_y) / 2.0 - notch_depth + scallop_r
+            scallop_h = min(_THUMB_NOTCH[1], wall_h * 0.3)
+            with Locations((center, 0.0, total_h - scallop_h) if on_x else (0.0, center, total_h - scallop_h)):
+                Cylinder(
+                    radius=scallop_r,
+                    height=scallop_h + 0.1,
+                    align=(Align.CENTER, Align.CENTER, Align.MIN),
+                    mode=Mode.SUBTRACT,
+                )
 
     return mirror(caddy.part, about=Plane.YZ) if is_lid else caddy.part
 
