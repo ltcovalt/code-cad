@@ -53,6 +53,31 @@
         }
       }
     },
+    "shorty_4x1_on_edge_magnetic_case": {
+      "label": "2S Shorty 4-Pack On Edge Magnetic Case",
+      "description": "Flat enclosed case for four 2S shorty packs on their long edge. Print two and close them either way round with eight 6 × 1.5 mm magnets in each half",
+      "component_presets": {
+        "magnets.magnet": "disc_6x1_5"
+      },
+      "params": {
+        "battery": {
+          "orientation": "on_edge"
+        },
+        "cutouts": {
+          "enabled": false
+        },
+        "magnets": {
+          "clearance": 0,
+          "count": 8,
+          "recess": 0.1,
+          "reversible": true,
+          "thumb_notch": true
+        },
+        "structure": {
+          "wall_height": 24
+        }
+      }
+    },
     "shorty_test_fit": {
       "label": "2S Shorty Single Test-Fit Collar",
       "description": "Fast-printing 1×1 open-bottom 15 mm collar to verify clearance on your packs before printing the full caddy",
