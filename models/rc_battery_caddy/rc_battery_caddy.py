@@ -412,7 +412,7 @@ def resolve_pocket_xy(battery: BatteryParams) -> tuple[float, float]:
 # Minimum plastic around a magnet pocket, measured at the rim where the lead-in thins the walls
 _MAGNET_WALL = 0.8
 _MAGNET_MARKER_DIAMETER = 1.6
-_MAGNET_MARKER_DEPTH = 0.6
+_MAGNET_MARKER_DEPTH = 0.8
 _MIN_CUBBY = 8.0
 _HALVES_GAP = 6.0
 _CASE_HEADROOM = 0.5  # per half, so the rounded floor edges never hold a case open
@@ -1253,25 +1253,6 @@ def _build_half(params: RcBatteryCaddyParams, is_lid: bool) -> Part:
                     )
 
     return mirror(caddy.part, about=Plane.YZ) if is_lid else caddy.part
-
-
-def preview_rc_battery_caddy(params: RcBatteryCaddyParams) -> Compound | None:
-    """Show the case magnets in their pockets, with the flipped ones in a second color."""
-    mag = _active_magnets(params)
-    if mag is None:
-        return None
-    base_z = GRIDFINITY_FOOT_HEIGHT if params.gridfinity_base is not None else 0.0
-    wall_h = max(params.structure.wall_height, min_wall_height(params))
-    pocket_z = base_z + params.structure.floor_thickness + wall_h - mag.magnet.thickness - mag.recess
-    magnets = []
-    for offset, is_lid in _case_halves(params):
-        for x, y, flipped in _magnet_sites(params, _resolve_layout(params)[0]):
-            magnet = Pos(x + offset, y, pocket_z) * Solid.make_cylinder(mag.magnet.diameter / 2.0, mag.magnet.thickness)
-            flipped = flipped or is_lid
-            magnet.label = "Reference Magnet (flipped)" if flipped else "Reference Magnet"
-            magnet.color = Color(0.72, 0.45, 0.38) if flipped else Color(0.55, 0.58, 0.64)
-            magnets.append(magnet)
-    return Compound(children=magnets)
 
 
 def export_filename(params: RcBatteryCaddyParams) -> str:
