@@ -336,11 +336,17 @@ class CaseMagnetParams:
         max=1.0,
         step=0.05,
     )
+    reversible: bool = param(
+        False,
+        label="Fully Reversible",
+        description="Second row of magnets, so the lid closes either way round; makes the case a little longer",
+        when=lambda p: p.layout.pattern == "grid" and len(_magnet_dividers(p)[1]) == 1,
+    )
     count: Optional[int] = param(
         None,
         label="Magnet Count",
-        description="Magnets in each half, always an even number; Auto uses about one per pack",
-        min=2,
+        description="Magnets in each half: even, or a multiple of 4 if fully reversible; Auto uses about one per pack",
+        min=lambda p: 4 if _double_row(p) else 2,
         max=lambda p: max_magnet_count(p),
         step=2,
         when={"layout.pattern": "grid"},
@@ -499,9 +505,24 @@ def _magnet_dividers(params: RcBatteryCaddyParams) -> tuple[Literal["X", "Y"], l
         return packs * size + (packs - 1) * st.divider_thickness + 2.0 * st.outer_wall_thickness
 
     in_x, in_y = middle(lay.columns), middle(lay.rows)
-    if not in_y or (in_x and len(in_x) * outer(py, lay.rows) <= len(in_y) * outer(px, lay.columns)):
+    double = params.magnets is not None and params.magnets.reversible
+    rows_x, rows_y = (2, 2) if double else (len(in_x), len(in_y))
+    if not in_y or (in_x and rows_x * outer(py, lay.rows) <= rows_y * outer(px, lay.columns)):
         return ("X", in_x)
     return ("Y", in_y)
+
+
+def _double_row(params: RcBatteryCaddyParams) -> bool:
+    """True if a lone thick divider holds two rows of magnets, so the lid closes either way round."""
+    mag = _active_magnets(params)
+    if mag is None or not mag.reversible or params.layout.pattern != "grid":
+        return False
+    return len(_magnet_dividers(params)[1]) == 1
+
+
+def _magnet_spacing(mag: CaseMagnetParams) -> float:
+    """Return the closest two magnet pockets can sit, center to center."""
+    return mag.magnet.diameter + mag.clearance + _MAGNET_WALL
 
 
 def _grid_gaps(params: RcBatteryCaddyParams) -> tuple[list[float], list[float]]:
@@ -509,10 +530,12 @@ def _grid_gaps(params: RcBatteryCaddyParams) -> tuple[list[float], list[float]]:
     lay = params.layout
     gaps_x = [params.structure.divider_thickness] * (lay.columns - 1)
     gaps_y = [params.structure.divider_thickness] * (lay.rows - 1)
-    if _active_magnets(params) is not None:
+    mag = _active_magnets(params)
+    if mag is not None:
         axis, dividers = _magnet_dividers(params)
+        thick = _magnet_wall(params) + (_magnet_spacing(mag) if _double_row(params) else 0.0)
         for i in dividers:
-            (gaps_x if axis == "X" else gaps_y)[i] = _magnet_wall(params)
+            (gaps_x if axis == "X" else gaps_y)[i] = thick
     return (gaps_x, gaps_y)
 
 
@@ -967,7 +990,7 @@ def _has_neighbor(pk: _Pocket, all_pockets: list[_Pocket], side: Literal["-Y", "
 def _magnet_rows(
     params: RcBatteryCaddyParams, pockets: list[_Pocket]
 ) -> tuple[Literal["X", "Y"], list[float], float, int]:
-    """Return the grid dividers that hold magnets: axis, positions along it, length, and room in each."""
+    """Return the rows of magnets in a grid: the axis they sit along, positions, length, and room in each."""
     mag = _active_magnets(params)
     assert mag is not None
     axis, dividers = _magnet_dividers(params)
@@ -979,9 +1002,12 @@ def _magnet_rows(
         centers = [pk.cy for pk in pockets[::columns]]
         length = 2.0 * max(pk.cx + pk.sx / 2.0 for pk in pockets)
     lines = [(centers[i] + centers[i + 1]) / 2.0 for i in dividers]
-    room = int(length / (mag.magnet.diameter + mag.clearance + _MAGNET_WALL) + 1e-9)
-    if len(lines) == 1:
+    room = int(length / _magnet_spacing(mag) + 1e-9)
+    if len(dividers) == 1:
         room -= room % 2  # one in the middle of a lone divider would meet and repel itself
+    if _double_row(params):
+        half = _magnet_spacing(mag) / 2.0
+        lines = [lines[0] - half, lines[0] + half]
     return (axis, lines, length, room)
 
 
@@ -1006,7 +1032,7 @@ def _magnet_sites(params: RcBatteryCaddyParams, pockets: list[_Pocket]) -> list[
     mag = _active_magnets(params)
     if mag is None:
         return []
-    min_spacing = mag.magnet.diameter + mag.clearance + _MAGNET_WALL
+    min_spacing = _magnet_spacing(mag)
     packs = [pk for pk in pockets if not pk.is_center_cubby]
     if params.layout.pattern == "pinwheel":
         # Distance from the center to the nearest pack, less half the wall around a magnet
@@ -1022,8 +1048,8 @@ def _magnet_sites(params: RcBatteryCaddyParams, pockets: list[_Pocket]) -> list[
             each = min(2 * math.ceil(len(packs) / len(lines) / 2.0), room - room % 2)
         else:
             each = min(mag.count // len(lines), room)
-            if len(lines) == 1:
-                each -= each % 2
+            if len(_magnet_dividers(params)[1]) == 1:
+                each = max(2, each - each % 2)
         each = max(1, each)
         spacing = length / each if room else 0.0
         along = [(i - (each - 1) / 2.0) * spacing for i in range(each)]
@@ -1034,13 +1060,13 @@ def _magnet_sites(params: RcBatteryCaddyParams, pockets: list[_Pocket]) -> list[
     return sites
 
 
-def _thumb_notch_wall(params: RcBatteryCaddyParams, pockets: list[_Pocket]) -> Literal["X", "Y"]:
+def _thumb_notch_wall(params: RcBatteryCaddyParams) -> Literal["X", "Y"]:
     """Return which wall takes the thumb notch: the one that lands on itself when the case closes."""
     if params.layout.pattern == "pinwheel":
         return "Y"
-    axis, lines, _, _ = _magnet_rows(params, pockets)
-    # Magnets in one line only attract with the lid turned over across that line
-    return axis if len(lines) == 1 else ("Y" if axis == "X" else "X")
+    axis, dividers = _magnet_dividers(params)
+    # One row of magnets only attracts with the lid turned over across that row
+    return axis if len(dividers) == 1 else ("Y" if axis == "X" else "X")
 
 
 def thumb_notch_depth(params: RcBatteryCaddyParams) -> float:
@@ -1049,7 +1075,7 @@ def thumb_notch_depth(params: RcBatteryCaddyParams) -> float:
         return 0.0
     st = params.structure
     pockets, outer_x, outer_y, *_ = _resolve_layout(params)
-    if _thumb_notch_wall(params, pockets) == "X":
+    if _thumb_notch_wall(params) == "X":
         wall = outer_x / 2.0 - max(pk.cx + pk.sx / 2.0 for pk in pockets)
     else:
         wall = outer_y / 2.0 - max(pk.cy + pk.sy / 2.0 for pk in pockets)
@@ -1320,7 +1346,7 @@ def _build_half(params: RcBatteryCaddyParams, is_lid: bool) -> Part:
         # 10. Optional thumb notch: a shallow scallop out of the top of one wall
         notch_depth = thumb_notch_depth(params) if magnets is not None and magnets.thumb_notch else 0.0
         if notch_depth > 0.0:
-            on_x = _thumb_notch_wall(params, pockets) == "X"
+            on_x = _thumb_notch_wall(params) == "X"
             half_w = min(_THUMB_NOTCH[0], (outer_y if on_x else outer_x) * 0.5) / 2.0
             scallop_r = (half_w**2 + notch_depth**2) / (2.0 * notch_depth)
             center = (outer_x if on_x else outer_y) / 2.0 - notch_depth + scallop_r

@@ -36,7 +36,7 @@ To make a carrying case:
 
 The magnets sit between the packs, so the outside of the case stays flat. The packs reach into both halves and keep them lined up, and the magnets only hold the case shut.
 
-- **Grid**: the middle divider gets thicker to make room, or the middle two for an odd number of packs. **Magnet Count** adds more for a stronger hold, up to what fits. The lid may close only one way round, so turn it if the magnets push apart, or turn on **Thumb Notch** and line up the notches.
+- **Grid**: the middle divider gets thicker to make room, or the middle two for an odd number of packs. **Magnet Count** adds more for a stronger hold, up to what fits. With one row of magnets the lid closes only one way round, so turn it if the magnets push apart. **Thumb Notch** marks the right way, and **Fully Reversible** adds a second row so that both ways work, in a slightly longer case.
 - **Pinwheel**: four magnets go in the center, or one if they are too big for four, in place of the pull loop and, if there is no room for both, the cubby. Flipping a pinwheel reverses it, so its lid is a mirror image of its base.
 
 ## Notes
