@@ -353,7 +353,7 @@ class CaseMagnetParams:
     )
     thumb_notch: bool = param(
         False,
-        description="Shallow notch at the seam of one wall; line the two up to put the lid on the right way round",
+        description="Shallow notch at the seam; if the lid closes only one way round, lining up the notches shows which",
         when=lambda p: thumb_notch_depth(p) > 0.0,
     )
     halves: Literal["both", "base", "lid"] = param(
@@ -1070,10 +1070,10 @@ def _magnet_sites(params: RcBatteryCaddyParams, pockets: list[_Pocket]) -> list[
     return sites
 
 
-def _thumb_notch_wall(params: RcBatteryCaddyParams) -> Literal["X", "Y"]:
-    """Return which wall takes the thumb notch: the one that lands on itself when the case closes."""
+def _thumb_notch_axes(params: RcBatteryCaddyParams) -> str:
+    """Return the axes whose walls can take a thumb notch that lines up when the case closes."""
     if params.layout.pattern == "pinwheel":
-        return "Y"
+        return "XY"  # its lid also closes a quarter turn round
     axis, dividers = _magnet_dividers(params)
     # One row of magnets only attracts with the lid turned over across that row
     return axis if len(dividers) == 1 else ("Y" if axis == "X" else "X")
@@ -1085,13 +1085,24 @@ def thumb_notch_depth(params: RcBatteryCaddyParams) -> float:
         return 0.0
     st = params.structure
     pockets, outer_x, outer_y, *_ = _resolve_layout(params)
-    if _thumb_notch_wall(params) == "X":
-        wall = outer_x / 2.0 - max(pk.cx + pk.sx / 2.0 for pk in pockets)
-    else:
-        wall = outer_y / 2.0 - max(pk.cy + pk.sy / 2.0 for pk in pockets)
+    walls = {
+        "X": outer_x / 2.0 - max(pk.cx + pk.sx / 2.0 for pk in pockets),
+        "Y": outer_y / 2.0 - max(pk.cy + pk.sy / 2.0 for pk in pockets),
+    }
+    wall = min(walls[axis] for axis in _thumb_notch_axes(params))
     lead_in = min(st.top_lead_in_chamfer, st.divider_thickness * 0.42)
     depth = min(_THUMB_NOTCH[2], wall - lead_in - _MAGNET_WALL)
     return depth if depth >= 0.5 else 0.0
+
+
+def _closes_either_way(sites: list[tuple[float, float, bool]]) -> bool:
+    """True if every magnet meets one of the other polarity with the lid turned over either axis."""
+    polarity = {(round(x, 3) + 0.0, round(y, 3) + 0.0): flipped for x, y, flipped in sites}
+    return all(
+        polarity.get((round(x * kx, 3) + 0.0, round(y * ky, 3) + 0.0)) == (not flipped)
+        for x, y, flipped in sites
+        for kx, ky in ((1.0, -1.0), (-1.0, 1.0))
+    )
 
 
 def _case_halves(params: RcBatteryCaddyParams) -> list[tuple[float, bool]]:
@@ -1353,21 +1364,25 @@ def _build_half(params: RcBatteryCaddyParams, is_lid: bool) -> Part:
                         mode=Mode.SUBTRACT,
                     )
 
-        # 10. Optional thumb notch: a shallow scallop out of the top of one wall
+        # 10. Optional thumb notches: a shallow scallop out of the top of the wall. A case that
+        # closes one way round gets one, to mark it; otherwise every wall it could meet gets one.
         notch_depth = thumb_notch_depth(params) if magnets is not None and magnets.thumb_notch else 0.0
         if notch_depth > 0.0:
-            on_x = _thumb_notch_wall(params) == "X"
-            half_w = min(_THUMB_NOTCH[0], (outer_y if on_x else outer_x) * 0.5) / 2.0
-            scallop_r = (half_w**2 + notch_depth**2) / (2.0 * notch_depth)
-            center = (outer_x if on_x else outer_y) / 2.0 - notch_depth + scallop_r
             scallop_h = min(_THUMB_NOTCH[1], wall_h * 0.3)
-            with Locations((center, 0.0, total_h - scallop_h) if on_x else (0.0, center, total_h - scallop_h)):
-                Cylinder(
-                    radius=scallop_r,
-                    height=scallop_h + 0.1,
-                    align=(Align.CENTER, Align.CENTER, Align.MIN),
-                    mode=Mode.SUBTRACT,
-                )
+            signs = (1.0, -1.0) if is_pinwheel or _closes_either_way(magnet_sites) else (1.0,)
+            for axis in _thumb_notch_axes(params):
+                across, along = (outer_x, outer_y) if axis == "X" else (outer_y, outer_x)
+                half_w = min(_THUMB_NOTCH[0], along * 0.5) / 2.0
+                scallop_r = (half_w**2 + notch_depth**2) / (2.0 * notch_depth)
+                center = across / 2.0 - notch_depth + scallop_r
+                spots = [(sign * center, 0.0) if axis == "X" else (0.0, sign * center) for sign in signs]
+                with Locations([(x, y, total_h - scallop_h) for x, y in spots]):
+                    Cylinder(
+                        radius=scallop_r,
+                        height=scallop_h + 0.1,
+                        align=(Align.CENTER, Align.CENTER, Align.MIN),
+                        mode=Mode.SUBTRACT,
+                    )
 
     return mirror(caddy.part, about=Plane.YZ) if is_lid else caddy.part
 
