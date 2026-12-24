@@ -336,6 +336,15 @@ class CaseMagnetParams:
         max=1.0,
         step=0.05,
     )
+    count: Optional[int] = param(
+        None,
+        label="Magnet Count",
+        description="Magnets in each half, always an even number; Auto uses about one per pack",
+        min=2,
+        max=lambda p: max_magnet_count(p),
+        step=2,
+        when={"layout.pattern": "grid"},
+    )
     halves: Literal["both", "base", "lid"] = param(
         "both",
         label="Halves to Print",
@@ -949,13 +958,42 @@ def _has_neighbor(pk: _Pocket, all_pockets: list[_Pocket], side: Literal["-Y", "
     return False
 
 
+def _magnet_rows(
+    params: RcBatteryCaddyParams, pockets: list[_Pocket]
+) -> tuple[Literal["X", "Y"], list[float], float, int]:
+    """Return the grid dividers that hold magnets: axis, positions along it, length, and room in each."""
+    mag = _active_magnets(params)
+    assert mag is not None
+    axis, dividers = _magnet_dividers(params)
+    columns = params.layout.columns
+    if axis == "X":
+        centers = [pk.cx for pk in pockets[:columns]]
+        length = 2.0 * max(pk.cy + pk.sy / 2.0 for pk in pockets)
+    else:
+        centers = [pk.cy for pk in pockets[::columns]]
+        length = 2.0 * max(pk.cx + pk.sx / 2.0 for pk in pockets)
+    lines = [(centers[i] + centers[i + 1]) / 2.0 for i in dividers]
+    room = int(length / (mag.magnet.diameter + mag.clearance + _MAGNET_WALL) + 1e-9)
+    if len(lines) == 1:
+        room -= room % 2  # one in the middle of a lone divider would meet and repel itself
+    return (axis, lines, length, room)
+
+
+def max_magnet_count(params: RcBatteryCaddyParams) -> int:
+    """Return the most case magnets that fit in each half of a grid."""
+    if _active_magnets(params) is None or params.layout.pattern != "grid":
+        return 2
+    _, lines, _, room = _magnet_rows(params, _resolve_layout(params)[0])
+    return max(2, len(lines) * room)
+
+
 def _magnet_sites(params: RcBatteryCaddyParams, pockets: list[_Pocket]) -> list[tuple[float, float, bool]]:
     """Return the case magnet pockets as (x, y, flipped), all in the plastic between packs.
 
     The packs reach into both halves and keep them square, so the magnets only hold the case
     shut and need not sit at its edges. A flipped magnet goes in the other way up.
 
-    A pinwheel holds one in each corner of its center, or a single larger one. A grid spaces about one per pack
+    A pinwheel holds one in each corner of its center, or a single larger one. A grid spaces them evenly
     along its thick dividers, with one of each mirror pair flipped so that identical halves
     attract.
     """
@@ -973,22 +1011,19 @@ def _magnet_sites(params: RcBatteryCaddyParams, pockets: list[_Pocket]) -> list[
         sites = [(x, y, False) for x in (-at, at) for y in (-at, at)]
         spacing = 2.0 * at
     else:
-        axis, dividers = _magnet_dividers(params)
-        columns = params.layout.columns
-        if axis == "X":
-            centers = [pk.cx for pk in packs[:columns]]
-            length = 2.0 * max(pk.cy + pk.sy / 2.0 for pk in packs)
+        axis, lines, length, room = _magnet_rows(params, packs)
+        if mag.count is None:
+            each = min(2 * math.ceil(len(packs) / len(lines) / 2.0), room - room % 2)
         else:
-            centers = [pk.cy for pk in packs[::columns]]
-            length = 2.0 * max(pk.cx + pk.sx / 2.0 for pk in packs)
-        lines = [(centers[i] + centers[i + 1]) / 2.0 for i in dividers]
-        # An even count, so that none sits on the center line, where it would meet and repel itself
-        pairs = min(math.ceil(len(packs) / len(lines) / 2.0), int(length / (2.0 * min_spacing)))
-        spacing = length / (2.0 * max(1, pairs))
-        along = [s * (i + 0.5) * spacing for i in range(max(1, pairs)) for s in (-1.0, 1.0)]
+            each = min(mag.count // len(lines), room)
+            if len(lines) == 1:
+                each -= each % 2
+        each = max(1, each)
+        spacing = length / each if room else 0.0
+        along = [(i - (each - 1) / 2.0) * spacing for i in range(each)]
         points = [(line, a) if axis == "X" else (a, line) for line in lines for a in along]
         sites = [(x, y, (x < -1e-6) != (y < -1e-6)) for x, y in points]
-    if spacing < min_spacing:
+    if spacing < min_spacing - 1e-6:
         raise ValueError(f"No room between the packs for {mag.magnet.diameter:g} mm case magnets: use smaller ones.")
     return sites
 
