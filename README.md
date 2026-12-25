@@ -1,6 +1,6 @@
 # Parametric CAD Models
 
-Luke's personal [SliderCAD](https://github.com/slidercad/slidercad) model library: parametric parts for 3D printing, RC cars and T-slot framing, written in Python with [build123d](https://github.com/gumyr/build123d).
+Luke's personal [SliderCAD](https://github.com/slidercad/slidercad) model library: parametric parts for 3D printing and RC cars, written in Python with [build123d](https://github.com/gumyr/build123d).
 
 > [!NOTE]
 > This is a draft workspace. Models can change or disappear without notice, and may use SliderCAD features that are not released yet. For the maintained library, see [slidercad/models](https://github.com/slidercad/models).
@@ -17,29 +17,7 @@ Luke's personal [SliderCAD](https://github.com/slidercad/slidercad) model librar
 | [RC Tire Caddy](models/rc_tire_caddy/) | Stacking towers with a snap-on lid for 1/10 RC tires |
 | [Sterilite Gasket Box Latch](models/sterilite_gasket_box_latch/) | Replacement `1932-L` latch for Sterilite 1931–1943 Gasket Box containers |
 
-### T-Slot Hardware
-
-These all take their dimensions from one shared extrusion profile.
-
-| Model | Description |
-| :--- | :--- |
-| [Corner Gusset](tslot/gusset/) | 90° bracket for joining two extrusions |
-| [Joining Plate](tslot/joining_plate/) | Flat straight, L, T or cross plate for joining extrusions |
-| [Panel Mount Block](tslot/panel_mount_block/) | Holds a panel flush with the frame |
-| [Utility Hook](tslot/tslot_hook/) | Hangs cables, hoses and tools from an extrusion |
-
-### Shared Parts
-
-| Part | Description |
-| :--- | :--- |
-| [Quarter-Turn Lug](tslot/quarter_turn_lug/) | Component: the locking insert used by the hook and panel block |
-| [T-Slot Extrusion](tslot/tslot_extrusion/) | Component: a length of extrusion, shown as the bar each part mounts to |
-| [Machine Screw](specs/machine_screw/) | Spec: thread, pilot, and optional head sizes for machine screws. Add your own here |
-| [T-Slot Profile](tslot/tslot_profile/) | Spec: slot dimensions for each extrusion. Add your own here |
-| [`helpers/fasteners.py`](helpers/fasteners.py) | Helper: fastener hole cutouts, heat-set insert sizes and printed internal threads |
-| [`tslot/tslot_helpers.py`](tslot/tslot_helpers.py) | Helper: shared slot geometry, alignment tabs and slot spacing |
-
-The container lid and both RC caddies also use components (`pull_tab`, `gridfinity_base`) from the [SliderCAD Models](https://github.com/slidercad/models) library, so they need it installed too.
+The container lid, Sterilite latch and both RC caddies use shared specs and components (`machine_screw`, `pull_tab`, `gridfinity_base`) from the [SliderCAD Models](https://github.com/slidercad/models) library, so they need it installed too. The graduated T-slot hardware suite (`tslot_gusset`, `tslot_joining_plate`, `tslot_panel_mount_block`, `tslot_hook`, `tslot_profile`, `tslot_extrusion`, `tslot_quarter_turn_lug`) now lives in [slidercad/models](https://github.com/slidercad/models).
 
 ---
 
@@ -68,7 +46,7 @@ git clone https://github.com/slidercad/models slidercad-models
 Then run any model with `--help` to see how to pick a preset, export or skip the viewer:
 
 ```bash
-python tslot/gusset/gusset.py --help
+python models/rc_battery_caddy/rc_battery_caddy.py --help
 ```
 
 To see models in a browser, start the viewer with `python -m ocp_viewer` and open `http://127.0.0.1:3939` before running a model. In VS Code, open the OCP CAD Viewer panel instead. Exports go to the gitignored `exports/` folder.
@@ -80,9 +58,7 @@ To see models in a browser, start the viewer with `python -m ocp_viewer` and ope
 ```
 code-cad/
 ├── library.json     # Library ID and the libraries it needs
-├── helpers/         # Code shared between models
 ├── models/          # Standalone models
-├── tslot/           # T-slot models, with their shared profile, parts and helper
 └── exports/         # Exported files (gitignored)
 ```
 

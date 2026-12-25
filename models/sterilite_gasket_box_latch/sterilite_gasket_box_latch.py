@@ -14,7 +14,7 @@ from build123d import *
 from slidercad import group, param, register_libraries
 
 register_libraries(__file__)
-from specs.machine_screw import MachineScrewParams
+from slidercad_models.specs.machine_screw import MachineScrewParams
 
 MODEL_NAME: str = "Sterilite Gasket Box Latch"
 
