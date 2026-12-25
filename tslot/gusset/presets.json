@@ -1,55 +1,48 @@
 {
+  "tags": [
+    "T-Slot",
+    "Bracket"
+  ],
   "base": {
-    "label": "15 Series 2-Hole Corner Gusset",
-    "description": "90° corner gusset bracket for 15-series T-slot extrusion with side webs"
+    "label": "2-Hole Corner Gusset",
+    "description": "90° corner gusset bracket with side webs and one bolt hole per arm"
   },
   "presets": {
-    "15_series_4hole_heavy": {
-      "label": "15 Series — 4-Hole Heavy Gusset",
-      "description": "2 holes per arm heavy-duty 90° gusset for 15-series extrusion",
+    "heavy_4hole": {
+      "label": "4-Hole Heavy Gusset",
+      "description": "Heavy-duty 90° gusset with two holes per arm and thicker flanges",
       "params": {
         "core": {
           "holes_x": 2,
-          "holes_z": 2
+          "holes_z": 2,
+          "wall_thickness": 10.0
         }
       }
     },
-    "15_series_1530_wide": {
-      "label": "15 Series — 1530 Double-Slot Gusset",
-      "description": "Two-slot wide 90° gusset spanning 1530 (1.5\" × 3.0\") extrusions",
+    "double_slot": {
+      "label": "Double-Slot Gusset",
+      "description": "Two-slot wide 90° gusset spanning double extrusions such as 1530 or 4080",
       "params": {
         "core": {
           "slot_count": 2
         }
       }
     },
-    "15_series_enclosed": {
-      "label": "15 Series — Enclosed Solid Gusset",
-      "description": "Enclosed solid gusset with recessed bolt-access pockets",
+    "enclosed_solid": {
+      "label": "Enclosed Solid Gusset",
+      "description": "Solid triangular corner gusset with recessed bolt-access pockets",
       "params": {
         "core": {
           "rib_style": "enclosed"
         }
       }
     },
-    "40_series_8mm": {
-      "label": "40 Series (8mm Slot) — 2-Hole Gusset",
-      "description": "90° corner gusset for 40 mm (8 mm slot) extrusion with M8 hardware",
-      "component_presets": {
-        "core.profile": "40_series_8mm"
-      }
-    },
-    "40_series_10mm_heavy": {
-      "label": "40 Series (10mm Slot) — 4-Hole Heavy",
-      "description": "Heavy 4-hole gusset for 40 mm Bosch-style (10 mm slot) extrusion",
-      "component_presets": {
-        "core.profile": "40_series_10mm"
-      },
+    "open_l_bracket": {
+      "label": "Open L-Bracket (No Ribs)",
+      "description": "Compact unbraced L-bracket that prints flat on its side for tight spaces",
       "params": {
         "core": {
-          "holes_x": 2,
-          "holes_z": 2,
-          "wall_thickness": 10
+          "rib_style": "none"
         }
       }
     }

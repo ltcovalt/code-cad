@@ -4,9 +4,9 @@ from __future__ import annotations
 
 __role__ = "helper"
 
-from dataclasses import dataclass
 import math
-from typing import Any, Literal, Optional
+from dataclasses import dataclass
+from typing import Any, Literal
 
 from build123d import (
     Align,
@@ -30,42 +30,17 @@ from slidercad import group, load_preset, param
 from specs.machine_screw import MachineScrewParams
 
 HeadStyle = Literal["through", "counterbore", "countersunk"]
-ThreadSize = Literal["M4", "M5", "M6", "M8", "1/4-20", "5/16-18", "custom"]
-SelfTapSize = Literal["M3", "M4", "M5", "M6", "M8", "1/4-20", "5/16-18", "custom"]
 HeatSetSize = Literal["M3", "M4", "M5", "M6", "1/4-20", "5/16-18", "custom"]
 
 BOLT_TO_SCREW_PRESET: dict[str, str] = {
     "5/16": "5_16in",
     "1/4": "1_4in",
+    "M10": "m10",
     "M8": "m8",
     "M6": "m6",
     "M5": "m5",
     "M4": "m4",
     "M3": "m3",
-}
-
-
-# Nominal (major_diameter_mm, pitch_mm) for standard coarse ISO metric & UNC threads.
-THREAD_SPECS: dict[str, tuple[float, float]] = {
-    "M4": (4.0, 0.7),
-    "M5": (5.0, 0.8),
-    "M6": (6.0, 1.0),
-    "M8": (8.0, 1.25),
-    "1/4-20": (6.35, 1.27),
-    "5/16-18": (7.9375, 25.4 / 18.0),
-}
-
-# Recommended FDM plastic self-tapping pilot diameters (mm) for standard machine screws and bolts.
-SELF_TAP_SPECS: dict[str, float] = {
-    "M2.5": 2.1,
-    "#4": 2.4,
-    "M3": 2.6,
-    "M4": 3.4,
-    "M5": 4.3,
-    "M6": 5.2,
-    "M8": 7.0,
-    "1/4-20": 5.3,
-    "5/16-18": 6.7,
 }
 
 # Standard brass heat-set insert (hole_diameter_mm, insert_depth_mm, bolt_clearance_mm).
@@ -117,7 +92,7 @@ class FastenerParams:
         label="Head Style",
         description="Plain through hole, SHCS counterbore, or flat-head countersink",
     )
-    head_depth: Optional[float] = param(
+    head_depth: float | None = param(
         None,
         label="Counterbore Depth",
         description="How deep the bolt head sits; Auto matches a standard socket-head screw",
@@ -211,9 +186,9 @@ def _extrude_profile_along_neg_z(
         return
 
     rot_z = 90.0 if slot_axis == "Y" else 0.0
-    with BuildSketch(Plane.XY.offset(z_top) * Rot(0, 0, rot_z)):
+    with BuildSketch(Plane.XY.offset(z_top).rotated((0, 0, rot_z))) as sk:
         SlotCenterToCenter(slot_elongation, diameter)
-    extrude(amount=-height)
+    extrude(sk.sketch, amount=-height)
 
 
 def create_fastener_cutout(
@@ -268,9 +243,9 @@ def create_fastener_cutout(
                     )
             else:
                 rot_z = 90.0 if slot_axis == "Y" else 0.0
-                with BuildSketch(Plane.XY.offset(head_face_z) * Rot(0, 0, rot_z)) as sk_top:
+                with BuildSketch(Plane.XY.offset(head_face_z).rotated((0, 0, rot_z))) as sk_top:
                     SlotCenterToCenter(resolved.slot_elongation, resolved.head_diameter)
-                with BuildSketch(Plane.XY.offset(head_face_z - cs_depth) * Rot(0, 0, rot_z)) as sk_bot:
+                with BuildSketch(Plane.XY.offset(head_face_z - cs_depth).rotated((0, 0, rot_z))) as sk_bot:
                     SlotCenterToCenter(resolved.slot_elongation, resolved.hole_diameter)
                 loft([sk_top.sketch, sk_bot.sketch])
 

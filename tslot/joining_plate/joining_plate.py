@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import itertools
 from dataclasses import dataclass
-from typing import Literal, Optional
+from typing import Literal
 
 from build123d import (
     Align,
@@ -80,7 +81,7 @@ class JoiningPlateCoreParams:
         max=15.0,
         step=0.5,
     )
-    width_override: Optional[float] = param(
+    width_override: float | None = param(
         None,
         label="Arm Width Override",
         description="Auto is slightly narrower than the extrusion",
@@ -89,7 +90,7 @@ class JoiningPlateCoreParams:
         max=80.0,
         step=0.5,
     )
-    hole_pitch_override: Optional[float] = param(
+    hole_pitch_override: float | None = param(
         None,
         label="Hole Pitch Override",
         description="Distance between hole centers; Auto uses the extrusion width",
@@ -164,7 +165,7 @@ def _compute_layout(
         rects.append((x_coords[0] - half_w, x_coords[-1] + half_w, -half_w, half_w))
         rects.append((-half_w, half_w, y_min, half_w))
         if core.gusset_corner:
-            gx = min(pitch, (x_coords[-1] - half_w) if x_coords[-1] > half_w else pitch * 0.5)
+            gx = min(pitch, max(0.0, x_coords[-1]))
             gy = min(pitch, (core.holes_y - 1) * pitch)
             if gx > 1.0 and gy > 1.0:
                 tris.append([(half_w, -half_w), (half_w + gx, -half_w), (half_w, -half_w - gy)])
@@ -173,7 +174,12 @@ def _compute_layout(
         holes.extend((0.0, -j * pitch, "Y") for j in range(1, core.holes_y))
     else:  # cross
         x_coords = [(i - (core.holes_x - 1) / 2.0) * pitch for i in range(core.holes_x)]
-        y_coords = [(j - (core.holes_y - 1) / 2.0) * pitch for j in range(core.holes_y)]
+        # Keep perpendicular Y holes clear of the butt-joint seams at Y = ±profile_width / 2.
+        y_per_side = core.holes_y // 2
+        y_coords = [-j * pitch for j in range(y_per_side, 0, -1)]
+        if core.holes_y % 2 == 1:
+            y_coords.append(0.0)
+        y_coords.extend(j * pitch for j in range(1, y_per_side + 1))
         rects.append((x_coords[0] - half_w, x_coords[-1] + half_w, -half_w, half_w))
         rects.append((-half_w, half_w, y_coords[0] - half_w, y_coords[-1] + half_w))
         seen: set[tuple[float, float]] = set()
@@ -246,12 +252,12 @@ def create_joining_plate(params: JoiningPlateParams) -> Part:
             y_holes = sorted(hy for hx, hy, _ in holes if abs(hx) < 1e-4)
             joint_half = profile.profile_width / 2.0 + 1.0
 
-            for x0, x1 in zip(x_holes, x_holes[1:]):
+            for x0, x1 in itertools.pairwise(x_holes):
                 mid_x = (x0 + x1) / 2.0
                 if all(((hx - mid_x) ** 2 + hy**2) ** 0.5 > (hole_clear / 2.0) for hx, hy, _ in holes):
                     insert(Pos(mid_x, 0, 0) * tab_part)
 
-            for y0, y1 in zip(y_holes, y_holes[1:]):
+            for y0, y1 in itertools.pairwise(y_holes):
                 mid_y = (y0 + y1) / 2.0
                 # Skip tabs that would cross the perpendicular X-bar butt joint at |Y| <= pw/2.
                 if abs(mid_y) - tab_len / 2.0 < joint_half:

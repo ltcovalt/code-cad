@@ -32,25 +32,62 @@ from build123d import (
 from slidercad import group, param, register_libraries
 
 register_libraries(__file__)
-from helpers.fasteners import (
-    HEAT_SET_SPECS,
-    SELF_TAP_SPECS,
-    THREAD_SPECS,
-    HeatSetSize,
-    SelfTapSize,
-    ThreadSize,
-    create_internal_thread_features,
-)
-from tslot.tslot_extrusion import reference_extrusion
+from helpers.fasteners import HEAT_SET_SPECS, HeatSetSize, create_internal_thread_features
+from specs.machine_screw import MachineScrewParams
 from tslot.quarter_turn_lug import (
     DovetailSpec,
     QuarterTurnLugParams,
     compute_dovetail_spec,
     create_lug_dovetail_socket,
     create_quarter_turn_lug,
+    lug_profile_compatible,
+    min_z_top_for_vertical_dovetail,
     orient_lug_for_print,
 )
+from tslot.tslot_extrusion import reference_extrusion
 from tslot.tslot_profile import TSlotProfileParams
+
+
+def _max_flush_panel_thickness(profile: TSlotProfileParams, p: PanelMountBlockParams) -> float:
+    min_z_top = min_z_top_for_vertical_dovetail(p.lug, profile, depth=2.2)
+    return profile.profile_width / 2.0 - min_z_top - p.panel.flush_offset - 0.05
+
+
+def _profile_compatible(profile: TSlotProfileParams, p: PanelMountBlockParams) -> str | None:
+    reason = lug_profile_compatible(profile, p.lug)
+    if reason is not None:
+        return reason
+    max_panel = _max_flush_panel_thickness(profile, p)
+    if p.panel.panel_thickness > max_panel:
+        if max_panel < 1.5:
+            return f"Too narrow ({profile.profile_width:g} mm) for current panel and setback"
+        return f"Too narrow for {p.panel.panel_thickness:g} mm flush panel (max {max_panel:.1f} mm)"
+    return None
+
+
+def _panel_screw_compatible(screw: MachineScrewParams, p: PanelMountBlockParams) -> str | None:
+    ftype = p.fastener.fastener_type
+    if ftype == "printed_thread":
+        if screw.pitch is None:
+            return "No thread pitch listed"
+        if screw.major_diameter < 3.0:
+            return "Too small for printed threads"
+        if screw.major_diameter + p.fastener.thread_clearance > p.panel.block_length - 4.0:
+            return "Too wide for block length"
+    elif ftype == "self_tapping" and screw.pilot_diameter + p.fastener.tap_clearance > p.panel.block_length - 4.0:
+        return "Too wide for block length"
+    return None
+
+
+def _min_block_depth(p: PanelMountBlockParams) -> float:
+    if p.fastener.fastener_type == "square_nut":
+        pocket_w = p.fastener.nut_width + p.fastener.nut_clearance
+        return round(max(18.0, 2.4 + pocket_w + 4.0), 1)
+    return 18.0
+
+
+def _max_panel_slider(p: PanelMountBlockParams) -> float:
+    return round(max(1.5, min(15.0, _max_flush_panel_thickness(p.profile, p))), 2)
 
 
 @dataclass
@@ -68,7 +105,7 @@ class PanelBlockCoreParams:
         description="Measure your panel; its outer face sits flush with the extrusion",
         unit="mm",
         min=1.5,
-        max=15.0,
+        max=_max_panel_slider,
         step=0.05,
     )
     flush_offset: float = param(
@@ -94,7 +131,7 @@ class PanelBlockCoreParams:
         label="Block Depth (From Extrusion)",
         description="How far the block reaches into the panel opening",
         unit="mm",
-        min=18.0,
+        min=_min_block_depth,
         max=40.0,
         step=0.5,
     )
@@ -128,32 +165,13 @@ class PanelFastenerParams:
         label="Fastener Style",
         description="Printed threads, self-tapping hole, heat-set insert, or captive square nut",
     )
-    # --- Printed internal threads ---
-    thread_size: ThreadSize = param(
-        "M6",
-        label="Thread Size",
-        description="Standard ISO metric or UNC printed internal thread size",
-        when={"fastener_type": "printed_thread"},
-    )
-    thread_diameter: float = param(
-        6.0,
-        label="Custom Major Diameter",
-        description="Nominal major diameter of the custom printed thread",
-        unit="mm",
-        min=3.0,
-        max=12.0,
-        step=0.1,
-        when={"fastener_type": "printed_thread", "thread_size": "custom"},
-    )
-    thread_pitch: float = param(
-        1.0,
-        label="Custom Thread Pitch",
-        description="Pitch of the custom printed thread",
-        unit="mm",
-        min=0.5,
-        max=2.0,
-        step=0.05,
-        when={"fastener_type": "printed_thread", "thread_size": "custom"},
+    screw: MachineScrewParams = group(
+        MachineScrewParams,
+        preset="m6",
+        label="Panel Screw",
+        description="Pick a screw size, or add your own in Machine Screw",
+        when={"fastener_type": ["printed_thread", "self_tapping"]},
+        compatible=_panel_screw_compatible,
     )
     thread_clearance: float = param(
         0.3,
@@ -164,23 +182,6 @@ class PanelFastenerParams:
         max=0.8,
         step=0.05,
         when={"fastener_type": "printed_thread"},
-    )
-    # --- Self-tapping pilot hole ---
-    tap_size: SelfTapSize = param(
-        "M6",
-        label="Bolt Size (Self-Tapping)",
-        description="Bolt that cuts its own thread in the plastic",
-        when={"fastener_type": "self_tapping"},
-    )
-    tap_hole_diameter: float = param(
-        5.2,
-        label="Custom Pilot Diameter",
-        description="Custom pilot hole diameter for self-tapping",
-        unit="mm",
-        min=2.0,
-        max=11.0,
-        step=0.1,
-        when={"fastener_type": "self_tapping", "tap_size": "custom"},
     )
     tap_clearance: float = param(
         0.0,
@@ -286,7 +287,11 @@ class PanelFastenerParams:
 class PanelMountBlockParams:
     """Parameters for the T-slot panel mount block."""
 
-    profile: TSlotProfileParams = group(TSlotProfileParams, preset="15_series")
+    profile: TSlotProfileParams = group(
+        TSlotProfileParams,
+        preset="15_series",
+        compatible=_profile_compatible,
+    )
     lug: QuarterTurnLugParams = group(
         QuarterTurnLugParams,
         bind={"profile": "profile"},
@@ -297,14 +302,13 @@ class PanelMountBlockParams:
 
 
 def _resolve_thread(fastener: PanelFastenerParams) -> tuple[float, float]:
-    if fastener.thread_size == "custom":
-        return fastener.thread_diameter, fastener.thread_pitch
-    return THREAD_SPECS[fastener.thread_size]
+    screw = fastener.screw
+    pitch = screw.pitch if screw.pitch is not None else max(0.5, round(screw.major_diameter * 0.16, 2))
+    return screw.major_diameter, pitch
 
 
 def _resolve_self_tap(fastener: PanelFastenerParams) -> float:
-    base_d = fastener.tap_hole_diameter if fastener.tap_size == "custom" else SELF_TAP_SPECS[fastener.tap_size]
-    return max(1.5, base_d + fastener.tap_clearance)
+    return max(1.5, fastener.screw.pilot_diameter + fastener.tap_clearance)
 
 
 def _resolve_heat_set(fastener: PanelFastenerParams) -> tuple[float, float, float]:
@@ -358,7 +362,7 @@ def _layout(params: PanelMountBlockParams) -> _Layout:
         params.lug,
         profile,
         slide_axis="Z",
-        max_depth=min(4.2, max(2.4, x_feature_min - 2.0)),
+        max_depth=min(4.2, max(2.2, x_feature_min - 2.0)),
         max_flare=min(3.2, max(1.2, (panel.block_length - neck_w) / 2.0 - 2.5)),
         z_bottom=z_bottom,
         max_z_top=z_mount,

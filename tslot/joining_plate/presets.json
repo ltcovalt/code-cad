@@ -1,21 +1,25 @@
 {
+  "tags": [
+    "T-Slot",
+    "Bracket"
+  ],
   "base": {
-    "label": "15 Series 2-Hole Straight Plate",
-    "description": "Flat 2-hole straight joining plate for 15-series T-slot extrusion"
+    "label": "Straight Plate (2-Hole)",
+    "description": "Flat 2-hole straight splice plate for joining extrusions end to end"
   },
   "presets": {
-    "15_series_4hole_straight": {
-      "label": "15 Series — 4-Hole Straight Plate",
-      "description": "4-hole straight joining plate for 15-series T-slot extrusion",
+    "straight_4hole": {
+      "label": "Straight Plate (4-Hole)",
+      "description": "Heavy-duty 4-hole straight splice plate with two bolts per extrusion",
       "params": {
         "core": {
           "holes_x": 4
         }
       }
     },
-    "15_series_5hole_L_gusset": {
-      "label": "15 Series — 5-Hole L-Plate (Gusseted)",
-      "description": "5-hole L-shaped joining plate with stiffening inside corner web",
+    "l_plate_gusset": {
+      "label": "L-Plate (Gusseted)",
+      "description": "5-hole L-shaped joining plate with a triangular stiffening corner web",
       "params": {
         "core": {
           "shape": "L",
@@ -25,9 +29,9 @@
         }
       }
     },
-    "15_series_5hole_T": {
-      "label": "15 Series — 5-Hole T-Plate",
-      "description": "5-hole T-shaped joining plate for 15-series T-slot extrusion",
+    "t_plate": {
+      "label": "T-Plate",
+      "description": "5-hole T-shaped joining plate for perpendicular intersections",
       "params": {
         "core": {
           "shape": "T",
@@ -36,22 +40,12 @@
         }
       }
     },
-    "40_series_8mm_2hole_straight": {
-      "label": "40 Series (8mm Slot) — 2-Hole Straight",
-      "description": "2-hole straight joining plate for 40 mm (8 mm slot) extrusion with M8 holes",
-      "component_presets": {
-        "core.profile": "40_series_8mm"
-      }
-    },
-    "40_series_10mm_L": {
-      "label": "40 Series (10mm Slot) — 5-Hole L-Plate",
-      "description": "5-hole L-plate for 40 mm Bosch-style (10 mm slot) extrusion",
-      "component_presets": {
-        "core.profile": "40_series_10mm"
-      },
+    "cross_plate": {
+      "label": "Cross Plate",
+      "description": "5-hole cross joining plate for four-way intersections",
       "params": {
         "core": {
-          "shape": "L",
+          "shape": "cross",
           "holes_x": 3,
           "holes_y": 3
         }

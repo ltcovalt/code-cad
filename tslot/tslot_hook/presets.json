@@ -1,11 +1,15 @@
 {
+  "tags": [
+    "T-Slot",
+    "Hook"
+  ],
   "base": {
-    "label": "15 Series Quarter-Turn J-Hook",
-    "description": "Support-free 2-piece drop-in quarter-turn J-hook for cables and light tools on 15-series extrusion"
+    "label": "Quarter-Turn J-Hook",
+    "description": "Support-free 2-piece drop-in quarter-turn J-hook for cables and light tools"
   },
   "presets": {
-    "15_series_bolted_heavy": {
-      "label": "15 Series — Heavy Bolted J-Hook",
+    "bolted_heavy_j": {
+      "label": "Heavy Bolted J-Hook",
       "description": "Heavy-duty bolted J-hook with 45 mm reach, 10 mm arm, and root gusset",
       "params": {
         "mount": {
@@ -20,8 +24,23 @@
         }
       }
     },
-    "15_series_double_prong": {
-      "label": "15 Series — Double-Prong Tool Hook",
+    "bolted_l_hook": {
+      "label": "Bolted L-Hook",
+      "description": "Bolted square L-hook with 40 mm reach for tools, straps and power bricks",
+      "params": {
+        "mount": {
+          "mount_type": "bolted",
+          "base_height": 46.0
+        },
+        "hook": {
+          "style": "L",
+          "reach": 40.0,
+          "hook_width": 22.0
+        }
+      }
+    },
+    "double_prong": {
+      "label": "Double-Prong Tool Hook",
       "description": "Bolted dual-prong hook for T-handles, hammers, and coiled hoses",
       "params": {
         "mount": {
@@ -33,31 +52,6 @@
           "reach": 40.0,
           "prong_gap": 20.0,
           "hook_width": 10.0
-        }
-      }
-    },
-    "40_series_8mm_j_hook": {
-      "label": "40 Series (8mm Slot) — Quarter-Turn J-Hook",
-      "description": "Drop-in quarter-turn J-hook for 40 mm (8 mm slot) extrusion",
-      "component_presets": {
-        "profile": "40_series_8mm"
-      }
-    },
-    "40_series_10mm_bolted_l": {
-      "label": "40 Series (10mm Slot) — Bolted L-Hook",
-      "description": "Bolted L-hook for 40 mm Bosch-style (10 mm slot) extrusion",
-      "component_presets": {
-        "profile": "40_series_10mm"
-      },
-      "params": {
-        "mount": {
-          "mount_type": "bolted",
-          "base_height": 46.0
-        },
-        "hook": {
-          "style": "L",
-          "reach": 40.0,
-          "hook_width": 22.0
         }
       }
     }

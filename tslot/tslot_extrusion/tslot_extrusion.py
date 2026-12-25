@@ -7,7 +7,6 @@ from __future__ import annotations
 
 __role__ = "component"
 
-import math
 from dataclasses import dataclass
 
 from build123d import (
@@ -28,11 +27,12 @@ from build123d import (
 from slidercad import group, param, register_libraries
 
 register_libraries(__file__)
+from tslot.tslot_helpers import compute_slot_geometry
 from tslot.tslot_profile import TSlotProfileParams
 
 
 @dataclass
-class TslotExtrusionParams:
+class TSlotExtrusionParams:
     """A length of T-slot extrusion."""
 
     profile: TSlotProfileParams = group(
@@ -56,149 +56,84 @@ class TslotExtrusionParams:
     )
 
 
-def create_tslot_extrusion(params: TslotExtrusionParams) -> Part:
+def create_tslot_extrusion(params: TSlotExtrusionParams) -> Part:
     """Build an accurate 4-sided T-slot extrusion bar standing along +Z (Z=0..length by default)."""
-    profile = params.profile
+    g = compute_slot_geometry(params.profile)
     length = params.length
     centered = params.centered
-    width = max(12.0, profile.profile_width)
-    half = width / 2.0
-    scale = width / 38.1
-
-    slot_open = min(profile.slot_opening, width * 0.45)
-    lip_t = max(1.0, min(profile.lip_thickness, profile.slot_depth - 1.5))
-    depth = max(lip_t + 1.5, min(profile.slot_depth, width * 0.42))
-    inner_w = max(slot_open + 1.0, min(profile.slot_inner_width, width - 3.2 * scale))
-    floor_w = max(2.0, min(profile.slot_floor_width, inner_w - 0.5))
-
-    corner_r = min(3.18 * scale, max(0.5, (width - inner_w) / 3.0))
-    y_corner_tan = half - corner_r
-    tan_drop = math.tan(math.radians(max(0.0, profile.drop_lock_angle)))
-
-    # Bulbous retention bead at the slot mouth, stepping thinner behind the bead (EX-1515 ratios).
-    lip_bead_half = min(
-        slot_open / 2.0 + 2.795 * scale,
-        slot_open / 2.0 + (inner_w - slot_open) * 0.42,
-    )
-    has_bead_step = (inner_w / 2.0 - lip_bead_half) >= 1.6 * scale and lip_t >= 2.2
-
-    y_lip_ref = (slot_open / 2.0 + lip_bead_half) / 2.0 + 0.39 * scale
-    drop_at_lip = max(0.0, (y_corner_tan - y_lip_ref) * tan_drop)
-    x_lip_tip = (half - drop_at_lip) - lip_t
-
-    if has_bead_step:
-        lip_back_t = lip_t * (3.21 / 4.06)
-        y_back_ref = (lip_bead_half + inner_w / 2.0) / 2.0
-        drop_at_back = max(0.0, (y_corner_tan - y_back_ref) * tan_drop)
-        x_lip_back = (half - drop_at_back) - lip_back_t
-        if x_lip_back <= x_lip_tip + 0.25:
-            has_bead_step = False
-            x_lip_back = x_lip_tip
-    else:
-        x_lip_back = x_lip_tip
-
-    x_floor = half - depth
-    web_off = x_floor - floor_w / 2.0
-    x_web_end = min(inner_w / 2.0 + web_off, x_lip_back - 0.9 * scale)
-    has_side_wall = x_web_end > x_floor + 0.8 * scale and x_lip_back - x_web_end >= 0.8 * scale
 
     with BuildSketch(Plane.XY) as slot_sk:
-        if has_bead_step:
+        if g.has_bead_step:
             pts = [
-                (half + 1.0, slot_open / 2.0),
-                (x_lip_tip, slot_open / 2.0),
-                (x_lip_tip, lip_bead_half),
-                (x_lip_back, lip_bead_half),
-                (x_lip_back, inner_w / 2.0),
+                (g.half + 1.0, g.slot_open / 2.0),
+                (g.x_lip_tip, g.slot_open / 2.0),
+                (g.x_lip_tip, g.lip_bead_half),
+                (g.x_lip_back, g.lip_bead_half),
+                (g.x_lip_back, g.inner_w / 2.0),
             ]
         else:
             pts = [
-                (half + 1.0, slot_open / 2.0),
-                (x_lip_tip, slot_open / 2.0),
-                (x_lip_tip, inner_w / 2.0),
+                (g.half + 1.0, g.slot_open / 2.0),
+                (g.x_lip_tip, g.slot_open / 2.0),
+                (g.x_lip_tip, g.inner_w / 2.0),
             ]
-        if has_side_wall:
-            pts.append((x_web_end, inner_w / 2.0))
-        pts.append((x_floor, floor_w / 2.0))
+        if g.has_side_wall:
+            pts.append((g.x_web_end, g.inner_w / 2.0))
+        pts.append((g.x_floor, g.floor_w / 2.0))
         pts.extend((x, -y) for x, y in reversed(pts))
         Polygon(*pts, align=Align.NONE)
 
         # 1. Floor-to-web sweep fillet (EX-1515 = R 4.76 mm / 3/16").
-        diag_dx = (x_web_end if has_side_wall else x_lip_back) - x_floor
-        diag_dy = inner_w / 2.0 - floor_w / 2.0
-        diag_len = math.hypot(diag_dx, diag_dy)
-        turn = math.atan2(diag_dx, diag_dy)
-        half_turn_tan = math.tan(turn / 2.0) if turn > 0.05 else 0.414
-        max_t_floor = min(floor_w * 0.42, diag_len * 0.45)
-        r_floor = min(4.76 * scale, max_t_floor / max(half_turn_tan, 0.1))
-        v_floor = [v for v in slot_sk.vertices() if abs(v.X - x_floor) < 0.05]
-        if v_floor and r_floor > 0.15:
-            fillet(v_floor, radius=r_floor)
+        v_floor = [v for v in slot_sk.vertices() if abs(v.X - g.x_floor) < 0.05]
+        if v_floor and g.r_floor > 0.15:
+            fillet(v_floor, radius=g.r_floor)
 
         # 2. Web-to-cavity-wall transition fillet.
-        if has_side_wall:
-            side_len = x_lip_back - x_web_end
-            r_cav = min(
-                1.27 * scale,
-                side_len * 0.42,
-                (inner_w / 2.0 - (lip_bead_half if has_bead_step else slot_open / 2.0)) * 0.42,
-            )
-            r_web = min(1.0 * scale, (side_len - r_cav) * 0.7, diag_len * 0.25)
+        if g.has_side_wall:
             v_web = [
-                v for v in slot_sk.vertices() if abs(v.X - x_web_end) < 0.05 and abs(abs(v.Y) - inner_w / 2.0) < 0.05
+                v
+                for v in slot_sk.vertices()
+                if abs(v.X - g.x_web_end) < 0.05 and abs(abs(v.Y) - g.inner_w / 2.0) < 0.05
             ]
-            if v_web and r_web > 0.15:
-                fillet(v_web, radius=r_web)
-        else:
-            r_cav = min(
-                1.0 * scale,
-                (inner_w / 2.0 - (lip_bead_half if has_bead_step else slot_open / 2.0)) * 0.35,
-                diag_len * 0.25,
-            )
+            if v_web and g.r_web > 0.15:
+                fillet(v_web, radius=g.r_web)
 
         # 3. Outer cavity corner fillet (EX-1515 = R 1.27 mm).
-        v_cav = [v for v in slot_sk.vertices() if abs(v.X - x_lip_back) < 0.05 and abs(abs(v.Y) - inner_w / 2.0) < 0.05]
-        if v_cav and r_cav > 0.15:
-            fillet(v_cav, radius=r_cav)
+        v_cav = [
+            v for v in slot_sk.vertices() if abs(v.X - g.x_lip_back) < 0.05 and abs(abs(v.Y) - g.inner_w / 2.0) < 0.05
+        ]
+        if v_cav and g.r_cav > 0.15:
+            fillet(v_cav, radius=g.r_cav)
 
         # 4. Bead step fillets.
-        if has_bead_step:
-            step_h = x_lip_back - x_lip_tip
-            bead_w = lip_bead_half - slot_open / 2.0
-            r_step_in = min(
-                0.30 * scale,
-                step_h * 0.38,
-                (inner_w / 2.0 - lip_bead_half - r_cav) * 0.4,
-            )
-            r_step_out = min(0.40 * scale, step_h * 0.45, bead_w * 0.22)
+        if g.has_bead_step:
             v_step_in = [
-                v for v in slot_sk.vertices() if abs(v.X - x_lip_back) < 0.05 and abs(abs(v.Y) - lip_bead_half) < 0.05
+                v
+                for v in slot_sk.vertices()
+                if abs(v.X - g.x_lip_back) < 0.05 and abs(abs(v.Y) - g.lip_bead_half) < 0.05
             ]
-            if v_step_in and r_step_in > 0.08:
-                fillet(v_step_in, radius=r_step_in)
+            if v_step_in and g.r_step_in > 0.08:
+                fillet(v_step_in, radius=g.r_step_in)
             v_step_out = [
-                v for v in slot_sk.vertices() if abs(v.X - x_lip_tip) < 0.05 and abs(abs(v.Y) - lip_bead_half) < 0.05
+                v
+                for v in slot_sk.vertices()
+                if abs(v.X - g.x_lip_tip) < 0.05 and abs(abs(v.Y) - g.lip_bead_half) < 0.05
             ]
-            if v_step_out and r_step_out > 0.08:
-                fillet(v_step_out, radius=r_step_out)
-        else:
-            bead_w = inner_w / 2.0 - slot_open / 2.0
-            r_step_out = 0.0
+            if v_step_out and g.r_step_out > 0.08:
+                fillet(v_step_out, radius=g.r_step_out)
 
         # 5. Inner lip tip fillet (EX-1515 = R 1.50 mm).
-        adjacent_r = r_step_out if has_bead_step else r_cav
-        r_tip = min(1.50 * scale, lip_t * 0.37, max(0.0, (bead_w - adjacent_r) * 0.65))
         v_tip_in = [
-            v for v in slot_sk.vertices() if abs(v.X - x_lip_tip) < 0.05 and abs(abs(v.Y) - slot_open / 2.0) < 0.05
+            v for v in slot_sk.vertices() if abs(v.X - g.x_lip_tip) < 0.05 and abs(abs(v.Y) - g.slot_open / 2.0) < 0.05
         ]
-        if v_tip_in and r_tip > 0.1:
-            fillet(v_tip_in, radius=r_tip)
+        if v_tip_in and g.r_tip > 0.1:
+            fillet(v_tip_in, radius=g.r_tip)
 
     # Corner hollow pockets (EX-1515: 1.77 mm outer wall, 1.61 mm inner wall, R 2.79 outer / R 0.25 inner).
-    outer_wall = 1.77 * scale
-    inner_wall = 1.61 * scale
-    hollow_max = half - outer_wall
-    hollow_min = max(inner_w / 2.0 + inner_wall, x_floor + 1.6 * scale)
+    outer_wall = 1.77 * g.scale
+    inner_wall = 1.61 * g.scale
+    hollow_max = g.half - outer_wall
+    hollow_min = max(g.inner_w / 2.0 + inner_wall, g.x_floor + 1.6 * g.scale)
     hollow_size = hollow_max - hollow_min
     hollow_sk = None
     if hollow_size > 2.2:
@@ -210,8 +145,8 @@ def create_tslot_extrusion(params: TslotExtrusionParams) -> Part:
                 (hollow_min, hollow_max),
                 align=Align.NONE,
             )
-            r_h_out = min(2.79 * scale, hollow_size * 0.52)
-            r_h_in = min(0.25 * scale, hollow_size * 0.1)
+            r_h_out = min(2.79 * g.scale, hollow_size * 0.52)
+            r_h_in = min(0.25 * g.scale, hollow_size * 0.1)
             vo = [v for v in hsk.vertices() if abs(v.X - hollow_max) < 0.05 and abs(v.Y - hollow_max) < 0.05]
             vi = [v for v in hsk.vertices() if v not in vo]
             if vo and r_h_out > 0.1:
@@ -220,20 +155,20 @@ def create_tslot_extrusion(params: TslotExtrusionParams) -> Part:
                 fillet(vi, radius=r_h_in)
             hollow_sk = hsk.sketch
 
-    bore_r = min(3.265 * scale, max(0.0, x_floor - 2.0 * scale))
+    bore_r = min(3.265 * g.scale, max(0.0, g.x_floor - 2.0 * g.scale))
 
     with BuildSketch(Plane.XY) as sk_xy:
-        RectangleRounded(width, width, corner_r)
+        RectangleRounded(g.width, g.width, g.corner_r)
 
-        if tan_drop > 1e-4 and y_corner_tan > slot_open / 2.0 + 1.0:
+        if g.tan_drop > 1e-4 and g.y_corner_tan > g.slot_open / 2.0 + 1.0:
             with PolarLocations(0, 4):
                 for s in (-1.0, 1.0):
-                    y0 = slot_open / 2.0 - 0.5
+                    y0 = g.slot_open / 2.0 - 0.5
                     Polygon(
-                        (half + 1.0, s * y0),
-                        (half - (y_corner_tan - y0) * tan_drop, s * y0),
-                        (half, s * y_corner_tan),
-                        (half + 1.0, s * y_corner_tan),
+                        (g.half + 1.0, s * y0),
+                        (g.half - (g.y_corner_tan - y0) * g.tan_drop, s * y0),
+                        (g.half, s * g.y_corner_tan),
+                        (g.half + 1.0, s * g.y_corner_tan),
                         align=Align.NONE,
                         mode=Mode.SUBTRACT,
                     )
@@ -246,15 +181,17 @@ def create_tslot_extrusion(params: TslotExtrusionParams) -> Part:
         if bore_r > 1.0:
             Circle(bore_r, mode=Mode.SUBTRACT)
 
-        # Round the 8 outer lip mouth corners.
+        # Round the 8 outer lip mouth corners (match the exact outer mouth plane so thin lips
+        # never pick up the inner lip fillet tangent vertices).
+        x_mouth = g.half - max(0.0, (g.y_corner_tan - g.slot_open / 2.0) * g.tan_drop)
         mouth_verts = [
             v
             for v in sk_xy.vertices()
-            if (abs(abs(v.Y) - slot_open / 2.0) < 0.05 and abs(v.X) > half - max(1.0, drop_at_lip + 0.5))
-            or (abs(abs(v.X) - slot_open / 2.0) < 0.05 and abs(v.Y) > half - max(1.0, drop_at_lip + 0.5))
+            if (abs(abs(v.Y) - g.slot_open / 2.0) < 0.05 and abs(abs(v.X) - x_mouth) < 0.15)
+            or (abs(abs(v.X) - g.slot_open / 2.0) < 0.05 and abs(abs(v.Y) - x_mouth) < 0.15)
         ]
-        if mouth_verts and r_tip > 0.1:
-            fillet(mouth_verts, radius=r_tip)
+        if mouth_verts and g.r_tip > 0.1:
+            fillet(mouth_verts, radius=g.r_tip)
 
     with BuildPart() as bar:
         with BuildSketch(Plane.XY):
@@ -272,10 +209,10 @@ def reference_extrusion(profile: TSlotProfileParams, length: float) -> Part:
 
     Parents place and label it themselves; this only spares each preview the params wrapper.
     """
-    return create_tslot_extrusion(TslotExtrusionParams(profile=profile, length=length, centered=True))
+    return create_tslot_extrusion(TSlotExtrusionParams(profile=profile, length=length, centered=True))
 
 
-def export_filename(params: TslotExtrusionParams) -> str:
+def export_filename(params: TSlotExtrusionParams) -> str:
     profile = params.profile
     return f"tslot_extrusion_{profile.profile_width:g}mm_slot{profile.slot_opening:g}mm_{params.length:g}mm"
 

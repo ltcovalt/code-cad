@@ -4,7 +4,7 @@ Holds a panel flush with the face of a T-slot frame. It locks into the slot with
 
 ## Features
 
-- Fits any extrusion in the [T-Slot Profile](../tslot_profile/) spec
+- Fits any extrusion in the [T-Slot Profile](../tslot_profile/) spec with room above the slot for the panel
 - Any panel thickness, set flush or recessed for a gasket
 - Printed threads, a self-tapping hole, a heat-set insert or a captive square nut
 - Prints without supports
@@ -12,6 +12,8 @@ Holds a panel flush with the face of a T-slot frame. It locks into the slot with
 ## Measuring and Fit
 
 Print the [Quarter-Turn Lug](../quarter_turn_lug/) test plug first to check the fit in your extrusion. Heat-set inserts vary by brand, so check yours against the hole size.
+
+Narrower extrusions such as 10 and 20 series only fit thinner panels flush with the face; lower **Panel Thickness** first if your profile is greyed out.
 
 ## Assembly
 
@@ -24,4 +26,4 @@ Print the [Quarter-Turn Lug](../quarter_turn_lug/) test plug first to check the 
 
 ### Fastener Style
 
-**Square Nut** can slide along the slot, which helps when panel holes do not line up exactly. A **Heat-Set Insert** suits panels you remove often.
+**Square Nut** can slide along the slot, which helps when panel holes do not line up exactly. A **Heat-Set Insert** suits panels you remove often. **Printed Thread** and **Self Tapping** read their screw sizes from the [Machine Screw](../../specs/machine_screw/) spec.

@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import math
-from typing import Literal, Optional
+from dataclasses import dataclass
+from typing import Literal
 
 from build123d import (
     Align,
@@ -94,7 +94,7 @@ class GussetCoreParams:
         step=0.5,
         when={"rib_style": ["side_webs", "center_rib"]},
     )
-    arm_length_x: Optional[float] = param(
+    arm_length_x: float | None = param(
         None,
         label="X Arm Length Override",
         description="Auto sizes the arm from its holes and the profile",
@@ -103,7 +103,7 @@ class GussetCoreParams:
         max=200.0,
         step=1.0,
     )
-    arm_length_z: Optional[float] = param(
+    arm_length_z: float | None = param(
         None,
         label="Z Arm Length Override",
         description="Auto sizes the arm from its holes and the profile",
@@ -279,9 +279,7 @@ def create_gusset(params: GussetParams) -> Part:
                 extrude(amount=rib_t / 2.0, both=True)
         elif core.rib_style == "center_rib":
             rib_t = min(core.rib_thickness, width * 0.4)
-            rib_ys = [0.0]
-            if core.slot_count == 3:
-                rib_ys.extend([-profile.profile_width / 2.0, profile.profile_width / 2.0])
+            rib_ys = [-profile.profile_width / 2.0, profile.profile_width / 2.0] if core.slot_count == 3 else [0.0]
             for ry in rib_ys:
                 with BuildSketch(Plane.XZ.offset(-ry)):
                     Polygon(*rib_poly, align=Align.NONE)

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal, Optional
+from typing import Literal
 
 from build123d import (
     Align,
@@ -33,17 +33,24 @@ from helpers.fasteners import (
     create_fastener_cutout,
     resolve_fastener,
 )
-from tslot.tslot_extrusion import reference_extrusion
 from tslot.quarter_turn_lug import (
     DovetailSpec,
     QuarterTurnLugParams,
     compute_dovetail_spec,
     create_lug_dovetail_socket,
     create_quarter_turn_lug,
+    lug_profile_compatible,
     orient_lug_for_print,
 )
+from tslot.tslot_extrusion import reference_extrusion
 from tslot.tslot_helpers import AlignmentTabParams, create_alignment_tab
 from tslot.tslot_profile import TSlotProfileParams
+
+
+def _hook_profile_compatible(profile: TSlotProfileParams, p: TSlotHookParams) -> str | None:
+    if p.mount.mount_type == "quarter_turn":
+        return lug_profile_compatible(profile, p.lug)
+    return None
 
 
 @dataclass
@@ -145,7 +152,7 @@ class HookBodyParams:
         max=30.0,
         step=0.5,
     )
-    bend_radius: Optional[float] = param(
+    bend_radius: float | None = param(
         None,
         label="Inner Bend Radius",
         description="Auto uses a wide curve for J hooks and a tight one for L hooks",
@@ -187,7 +194,11 @@ class HookBodyParams:
 class TSlotHookParams:
     """Parameters for a T-slot utility hook."""
 
-    profile: TSlotProfileParams = group(TSlotProfileParams, preset="15_series")
+    profile: TSlotProfileParams = group(
+        TSlotProfileParams,
+        preset="15_series",
+        compatible=_hook_profile_compatible,
+    )
     mount: HookMountParams = group(HookMountParams)
     lug: QuarterTurnLugParams = group(
         QuarterTurnLugParams,

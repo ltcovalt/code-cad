@@ -8,9 +8,10 @@ from __future__ import annotations
 
 __role__ = "component"
 
-from dataclasses import dataclass
+import itertools
 import math
-from typing import Literal, Optional
+from dataclasses import dataclass
+from typing import Literal
 
 from build123d import (
     Align,
@@ -39,14 +40,66 @@ from slidercad import group, param, register_libraries
 
 register_libraries(__file__)
 from tslot.tslot_extrusion import reference_extrusion
+from tslot.tslot_helpers import cavity_width_at_depth, compute_slot_geometry
 from tslot.tslot_profile import TSlotProfileParams
+
+
+def _neck_width(params: QuarterTurnLugParams, profile: TSlotProfileParams) -> float:
+    return max(2.5, profile.slot_opening - 2.0 * params.width_clearance)
+
+
+def _max_head_thickness(params: QuarterTurnLugParams, profile: TSlotProfileParams | None = None) -> float:
+    active = profile if profile is not None else params.profile
+    neck_len = max(1.0, active.effective_lip_depth + params.neck_clearance)
+    return max(1.5, active.slot_depth - neck_len - params.floor_clearance)
+
+
+def min_z_top_for_vertical_dovetail(
+    params: QuarterTurnLugParams,
+    profile: TSlotProfileParams,
+    *,
+    depth: float = 2.2,
+) -> float:
+    """Minimum ceiling height ``z_top`` needed above the slot center for a 45°-stopped dovetail."""
+    neck_w = _neck_width(params, profile)
+    tol_z_45 = params.dovetail_clearance * math.sqrt(2.0)
+    neck_overlap = min(1.5, depth * 0.5)
+    return neck_w / 2.0 + tol_z_45 + neck_overlap + 1.85
+
+
+def lug_profile_compatible(profile: TSlotProfileParams, lug: QuarterTurnLugParams) -> str | None:
+    """Return a reason if ``profile`` cannot physically take a quarter-turn lug, else ``None``."""
+    if profile.slot_opening - 2.0 * lug.width_clearance < 2.5:
+        return f"Slot opening ({profile.slot_opening:g} mm) too narrow for lug neck"
+    neck_len = max(1.0, profile.effective_lip_depth + lug.neck_clearance)
+    if profile.slot_depth - neck_len - lug.floor_clearance < 1.5:
+        return f"Slot depth ({profile.slot_depth:g} mm) too shallow for lug head"
+    if (profile.slot_inner_width - 2.0 * lug.cavity_clearance) - profile.slot_opening < 2.0:
+        return f"Slot cavity ({profile.slot_inner_width:g} mm) too narrow to lock"
+    return None
+
+
+def _standalone_profile_compatible(profile: TSlotProfileParams, p: QuarterTurnLugParams) -> str | None:
+    reason = lug_profile_compatible(profile, p)
+    if reason is not None:
+        return reason
+    if p.standalone_style == "dovetail_vertical":
+        max_z_top = profile.profile_width / 2.0 - 3.0
+        min_z_top = min_z_top_for_vertical_dovetail(p, profile, depth=2.2)
+        if max_z_top <= min_z_top:
+            return f"Too narrow ({profile.profile_width:g} mm) for vertical dovetail"
+    return None
 
 
 @dataclass
 class QuarterTurnLugParams:
     """How the lug fits the slot and its dovetail."""
 
-    profile: TSlotProfileParams = group(TSlotProfileParams, preset="15_series")
+    profile: TSlotProfileParams = group(
+        TSlotProfileParams,
+        preset="15_series",
+        compatible=_standalone_profile_compatible,
+    )
     standalone_style: Literal["test_plug", "dovetail_vertical", "dovetail_side"] = param(
         "dovetail_side",
         label="Standalone Output",
@@ -79,13 +132,13 @@ class QuarterTurnLugParams:
         max=0.8,
         step=0.05,
     )
-    head_thickness: Optional[float] = param(
+    head_thickness: float | None = param(
         None,
         label="T-Head Depth Override",
         description="Auto fills the slot down to its floor",
         unit="mm",
         min=2.0,
-        max=14.0,
+        max=lambda p: round(max(2.0, _max_head_thickness(p)), 1),
         step=0.1,
     )
     floor_clearance: float = param(
@@ -137,7 +190,7 @@ class QuarterTurnLugParams:
         step=0.05,
         when={"standalone_style": ["dovetail_vertical", "dovetail_side"]},
     )
-    test_label: Optional[str] = param(
+    test_label: str | None = param(
         None,
         label="Test Plug Marking",
         description="Text on the handle, with / between lines; Auto marks the fit settings and blank leaves it off",
@@ -162,10 +215,6 @@ class DovetailSpec:
     open_side: Literal["-Y", "+Y"] = "-Y"
 
 
-def _neck_width(params: QuarterTurnLugParams, profile: TSlotProfileParams) -> float:
-    return max(2.5, profile.slot_opening - 2.0 * params.width_clearance)
-
-
 def compute_dovetail_spec(
     params: QuarterTurnLugParams,
     profile: TSlotProfileParams,
@@ -180,12 +229,16 @@ def compute_dovetail_spec(
 ) -> DovetailSpec:
     """Compute validated dovetail dimensions for either upright (``Z``) or side-printed (``Y``) hosts."""
     neck_w = _neck_width(params, profile)
-    depth = max(2.2, min(4.2, max_depth))
-    flare = max(1.0, min(3.2, depth * 0.75, max_flare))
     tol = params.dovetail_clearance
+    depth = max(2.2, min(4.2, max_depth))
 
     if slide_axis == "Z":
         tol_z_45 = tol * math.sqrt(2.0)
+        # Keep the 45° roof clear above the neck even on narrow extrusions by trimming depth if needed.
+        max_overlap = max_z_top - tol_z_45 - 1.5 - (neck_w / 2.0 + 0.35)
+        if max_overlap < 1.5 and max_overlap >= 1.1:
+            depth = min(depth, max(2.2, max_overlap * 2.0))
+        flare = max(1.0, min(3.2, depth * 0.75, max_flare))
         max_z_back = max_z_top - depth - tol_z_45 - 1.5
         z_back = min(max_z_back, max(neck_w / 2.0 + 1.0, 5.2))
         neck_overlap = min(1.5, depth * 0.5)
@@ -201,6 +254,7 @@ def compute_dovetail_spec(
             z_back=z_back,
         )
 
+    flare = max(1.0, min(3.2, depth * 0.75, max_flare))
     return DovetailSpec(
         slide_axis="Y",
         neck_w=neck_w,
@@ -355,9 +409,9 @@ def _draw_head_profile(
     clearance gap.
     """
     half_w = width / 2.0
-    r_sweep = max(half_w + 0.15, cavity_width / 2.0 - sweep_clearance)
-    step = sweep_clearance - stop_clearance
-    v_stop = r_sweep + step
+    r_sweep = max(half_w + 0.05, cavity_width / 2.0 - sweep_clearance)
+    v_stop = max(r_sweep, cavity_width / 2.0 - stop_clearance)
+    step = v_stop - r_sweep
 
     # Inside BuildSketch(Plane.YZ), local +X = world +Y (right) and local +Y = world +Z (up)
     # when viewed from +X toward -X. Clockwise-to-lock sweeps the top-right/bottom-left
@@ -391,44 +445,6 @@ def _draw_head_profile(
     return sk
 
 
-def _cavity_width_at_depth(profile: TSlotProfileParams, depth: float) -> float:
-    """Return the exact clear internal cavity width of ``profile`` at ``depth`` from the outer face."""
-    width = max(12.0, profile.profile_width)
-    scale = width / 38.1
-    slot_open = min(profile.slot_opening, width * 0.45)
-    lip_t = max(1.0, min(profile.lip_thickness, profile.slot_depth - 1.5))
-    inner_w = max(slot_open + 1.0, min(profile.slot_inner_width, width - 3.2 * scale))
-    floor_w = max(2.0, min(profile.slot_floor_width, inner_w - 0.5))
-
-    w = min(inner_w, floor_w + 2.0 * max(0.0, profile.slot_depth - depth))
-
-    # Floor-to-web sweep fillet (EX-1515 R4.76 * scale).
-    r_floor = min(4.76 * scale, floor_w * 0.42 / math.tan(math.pi / 8.0))
-    t_fillet = r_floor * math.tan(math.pi / 8.0)
-    d_tan = profile.slot_depth - t_fillet / math.sqrt(2.0)
-    if depth > d_tan:
-        dz = depth - (profile.slot_depth - r_floor)
-        if dz < r_floor:
-            y_arc = (floor_w / 2.0 - t_fillet) + math.sqrt(max(0.0, r_floor**2 - dz**2))
-            w = min(w, 2.0 * y_arc)
-        else:
-            w = min(w, floor_w - 2.0 * t_fillet)
-
-    # Outer cavity corner fillet on non-beaded (flat-back-lip) profiles.
-    lip_bead_half = min(
-        slot_open / 2.0 + 2.795 * scale,
-        slot_open / 2.0 + (inner_w - slot_open) * 0.42,
-    )
-    has_bead_step = (inner_w / 2.0 - lip_bead_half) >= 1.6 * scale and lip_t >= 2.2
-    if not has_bead_step:
-        r_cav = min(1.27 * scale, (inner_w / 2.0 - slot_open / 2.0) * 0.42)
-        d_from_lip = depth - profile.effective_lip_depth
-        if 0.0 <= d_from_lip < r_cav:
-            dy = r_cav - math.sqrt(max(0.0, r_cav**2 - (r_cav - d_from_lip) ** 2))
-            w = min(w, inner_w - 2.0 * dy)
-    return w
-
-
 def _standalone_transform(params: QuarterTurnLugParams) -> Location:
     """Lay the standalone lug flat on Z=0 for support-free, maximum-strength printing."""
     neck_w = _neck_width(params, params.profile)
@@ -444,74 +460,78 @@ def _build_lug_part(
     """Build the raw full-depth cavity-matched lug solid (mounting plane at X=0, head along -X)."""
     neck_w = _neck_width(params, profile)
     neck_len = max(1.0, profile.effective_lip_depth + params.neck_clearance)
-    max_head_t = max(1.5, profile.slot_depth - neck_len - params.floor_clearance)
+    max_head_t = _max_head_thickness(params, profile)
     head_t = min(params.head_thickness, max_head_t) if params.head_thickness is not None else max_head_t
     back_depth = neck_len + head_t
 
-    width = max(12.0, profile.profile_width)
-    scale = width / 38.1
-    slot_open = min(profile.slot_opening, width * 0.45)
-    lip_t = max(1.0, min(profile.lip_thickness, profile.slot_depth - 1.5))
-    inner_w = max(slot_open + 1.0, min(profile.slot_inner_width, width - 3.2 * scale))
-    floor_w = max(2.0, min(profile.slot_floor_width, inner_w - 0.5))
-    r_floor = min(4.76 * scale, floor_w * 0.42 / math.tan(math.pi / 8.0))
-    t_fillet = r_floor * math.tan(math.pi / 8.0)
-    d_web = profile.slot_depth - (inner_w - floor_w) / 2.0
-    d_tan = profile.slot_depth - t_fillet / math.sqrt(2.0)
-    lip_bead_half = min(
-        slot_open / 2.0 + 2.795 * scale,
-        slot_open / 2.0 + (inner_w - slot_open) * 0.42,
-    )
-    has_bead_step = (inner_w / 2.0 - lip_bead_half) >= 1.6 * scale and lip_t >= 2.2
-    r_cav = min(1.27 * scale, (inner_w / 2.0 - slot_open / 2.0) * 0.42)
+    g = compute_slot_geometry(profile)
+    d_back = g.half - g.x_lip_back
+    d_web = g.half - g.x_web_end
+    t_floor = g.r_floor * math.tan(g.turn_floor / 2.0) if g.r_floor > 0.15 else 0.0
+    d_tan_floor = g.depth - t_floor * math.sin(g.turn_floor)
 
-    # Sample exact cavity transitions so the straight side-wall stop zone stays full width
-    # and the 45° web bevel follows the extrusion cavity down to the slot floor.
+    # Sample exact cavity transitions and concave fillet arcs so ruled chords stay inside the slot.
     cand: list[float] = []
-    if not has_bead_step:
-        cand.append(profile.effective_lip_depth + 0.45 * r_cav)
-        cand.append(profile.effective_lip_depth + r_cav)
-    cand.extend([d_web, d_tan])
-    if back_depth - d_tan > 1.2:
-        cand.append((d_tan + back_depth) / 2.0)
+    if g.r_cav > 0.15:
+        cand.extend([d_back + 0.4 * g.r_cav, d_back + g.r_cav])
+    if g.has_side_wall:
+        if g.r_web > 0.15:
+            alpha = math.atan2(g.diag_dy, g.diag_dx)
+            t_web = g.r_web * math.tan(alpha / 2.0)
+            d_ws = d_web - t_web
+            d_we = d_web + t_web * math.cos(alpha)
+            cand.extend([d_ws, (d_ws + d_we) / 2.0, d_we])
+        else:
+            cand.append(d_web)
+    if g.r_floor > 0.15:
+        cand.append(d_tan_floor)
+        arc_span = back_depth - d_tan_floor
+        if arc_span > 0.6:
+            steps = max(2, min(4, math.ceil(arc_span / 0.8)))
+            for i in range(1, steps):
+                cand.append(d_tan_floor + arc_span * (i / steps))
     cand.sort()
+
+    # The back lead-in is a final ruled section inset on every side rather than a
+    # chamfer operation, which fails on the short ramps beside the stop shoulders.
+    lead_in = min(params.lead_in_chamfer, head_t * 0.25, neck_w * 0.15)
+    body_end = back_depth - lead_in if lead_in > 0.05 else back_depth
 
     depths = [neck_len]
     for d in cand:
-        if depths[-1] + 0.35 < d < back_depth - 0.45:
+        if depths[-1] + 0.25 < d < body_end - 0.25:
             depths.append(d)
-    depths.append(back_depth)
+    depths.append(body_end)
+    if lead_in > 0.05:
+        lead_in = min(lead_in, (body_end - depths[-2]) * 0.9 if len(depths) > 1 else lead_in)
 
-    def section(depth: float, *, inset: float = 0.0, cavity_depth: float | None = None):
+    def section(depth: float, *, inset: float = 0.0, cavity_width_override: float | None = None):
+        cav_w = (
+            cavity_width_override
+            if cavity_width_override is not None
+            else cavity_width_at_depth(profile, depth, geom=g) - 2.0 * inset
+        )
+        sec_w = min(neck_w - 2.0 * inset, max(1.5, cav_w - 2.0 * max(0.0, params.stop_clearance) - 0.15))
         return _draw_head_profile(
             Plane.YZ.offset(-depth),
-            width=neck_w - 2.0 * inset,
-            cavity_width=_cavity_width_at_depth(profile, depth if cavity_depth is None else cavity_depth) - 2.0 * inset,
+            width=sec_w,
+            cavity_width=cav_w,
             sweep_clearance=params.cavity_clearance,
             stop_clearance=params.stop_clearance,
             rotation_stop=params.rotation_stop,
             turn_direction=params.turn_direction,
         ).sketch
 
-    # The back lead-in is a final ruled section inset on every side rather than a
-    # chamfer operation, which fails on the short ramps beside the stop shoulders.
-    lead_in = min(
-        params.lead_in_chamfer,
-        (depths[-1] - depths[-2]) * 0.4,
-        head_t * 0.25,
-        neck_w * 0.15,
-    )
-    if lead_in > 0.05:
-        depths[-1] = back_depth - lead_in
-
     with BuildPart() as lug:
-        for d0, d1 in zip(depths, depths[1:]):
+        for d0, d1 in itertools.pairwise(depths):
             loft([section(d0), section(d1)], ruled=True)
         if lead_in > 0.05:
+            w_prev = cavity_width_at_depth(profile, body_end, geom=g) - 2.0 * lead_in
+            w_back = cavity_width_at_depth(profile, back_depth, geom=g) - 2.0 * min(lead_in, 0.2)
             loft(
                 [
-                    section(depths[-1]),
-                    section(back_depth, inset=lead_in, cavity_depth=depths[-1]),
+                    section(body_end),
+                    section(back_depth, inset=lead_in, cavity_width_override=min(w_prev, w_back)),
                 ],
                 ruled=True,
             )
@@ -590,7 +610,7 @@ def create_quarter_turn_lug(params: QuarterTurnLugParams, *, dovetail: DovetailS
             active_profile,
             slide_axis="Z",
             z_bottom=-lug_half_z,
-            max_z_top=active_profile.profile_width / 2.0 - 4.0,
+            max_z_top=active_profile.profile_width / 2.0 - 3.0,
         )
         return orient_lug_for_print(
             create_quarter_turn_lug(params, dovetail=dt),
