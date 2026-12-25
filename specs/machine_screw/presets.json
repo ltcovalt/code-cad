@@ -194,6 +194,33 @@
         }
       }
     },
+    "m10": {
+      "label": "M10",
+      "description": "M10 machine screw; pilot is for self-tapping into printed plastic",
+      "params": {
+        "major_diameter": 10.0,
+        "pilot_diameter": 8.7,
+        "pitch": 1.5,
+        "clearance_diameter": 10.5,
+        "socket": {
+          "diameter": 16.0,
+          "height": 10.0
+        },
+        "pan": {
+          "diameter": 20.0,
+          "height": 7.5
+        },
+        "flat": {
+          "diameter": 20.0,
+          "height": 5.5,
+          "angle": 90.0
+        },
+        "cheese": {
+          "diameter": 16.0,
+          "height": 6.0
+        }
+      }
+    },
     "no4": {
       "label": "#4",
       "description": "#4 (0.112\") machine screw; pilot is for self-tapping into printed plastic",

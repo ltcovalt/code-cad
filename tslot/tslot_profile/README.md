@@ -4,12 +4,12 @@ The slot dimensions and usual bolt size of common T-slot extrusions. The other T
 
 ## Features
 
-- Covers common 10, 15, 20, 30 and 40 series extrusions
+- Covers 10, 15, 20, 25, 30, 40 and 45 series extrusions, including official 80/20, TNUTZ and OpenBuilds drawings plus nominal EU I-type and B-type profiles
 - Holds your own measured extrusions as presets
 
 ## Measuring and Fit
 
-Slots vary between manufacturers, and most of these profiles are nominal. If yours does not match, measure it and save it as a new preset:
+Slots vary between manufacturers, and even nominal series numbers can differ (for example, 80/20 20-2020 has a 5.26 mm slot while OpenBuilds V-Slot 20×20 has a 6.25 mm slot). If yours does not match a listed drawing, measure it and save it as a new preset:
 
 - **Profile Width**: one slot's section, so 1515 and 1530 are the same
 - **Slot Opening**: the gap at the face

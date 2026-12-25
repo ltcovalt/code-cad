@@ -30,7 +30,7 @@ class TSlotProfileParams:
         label="Slot Opening",
         description="Gap between the lips, at the face",
         unit="mm",
-        min=4.0,
+        min=3.0,
         max=14.0,
         step=0.05,
     )
@@ -38,7 +38,7 @@ class TSlotProfileParams:
         label="Slot Cavity Width",
         description="Widest point behind the lips",
         unit="mm",
-        min=8.0,
+        min=5.5,
         max=26.0,
         step=0.1,
     )
@@ -46,7 +46,7 @@ class TSlotProfileParams:
         label="Lip Thickness",
         description="Thickness of the lip a T-nut pulls against",
         unit="mm",
-        min=1.2,
+        min=1.0,
         max=8.0,
         step=0.05,
     )
@@ -54,7 +54,7 @@ class TSlotProfileParams:
         label="Slot Total Depth",
         description="From the outer face to the slot floor",
         unit="mm",
-        min=4.0,
+        min=3.0,
         max=18.0,
         step=0.05,
     )
@@ -62,7 +62,7 @@ class TSlotProfileParams:
         label="Slot Floor Width",
         description="Between the diagonal webs, ignoring the rounded corners",
         unit="mm",
-        min=4.0,
+        min=3.0,
         max=18.0,
         step=0.1,
     )
@@ -74,7 +74,7 @@ class TSlotProfileParams:
         max=3.0,
         step=0.1,
     )
-    default_bolt: Literal["5/16", "1/4", "M8", "M6", "M5"] = param(
+    default_bolt: Literal["5/16", "1/4", "M10", "M8", "M6", "M5", "M4"] = param(
         label="Default Bolt Size",
         description="Bolt used by models whose bolt size is Auto",
     )
