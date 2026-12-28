@@ -717,6 +717,8 @@ def _sketch_c_annulus(
     Circle(r_out)
     Circle(r_in, mode=Mode.SUBTRACT)
     Polygon(*wedge_pts, align=None, mode=Mode.SUBTRACT)
+    # Two tip fillets share the ring's width, which callers narrow to sink the ring into the sleeve.
+    tip_fillet = min(tip_fillet, 0.45 * (r_out - r_in))
     if tip_fillet > 0.1:
         fillet(vertices(), radius=tip_fillet)
 
