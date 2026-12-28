@@ -17,7 +17,7 @@ from slidercad_models.components.gridfinity_base import (
     GRIDFINITY_FOOT_HEIGHT,
     GridfinityBaseParams,
     compute_gridfinity_footprint,
-    create_gridfinity_base,
+    create as create_gridfinity_base,
 )
 
 
@@ -1764,8 +1764,8 @@ def _build_caddy_body(
     return caddy.part
 
 
-def create_rc_tire_caddy(params: RcTireCaddyParams) -> Part | Compound:
-    """Build the RC Tire Storage Caddy, lid/knob only, or combined multi-part plate."""
+def create(params: RcTireCaddyParams) -> Part | dict[str, Part]:
+    """Build the RC Tire Storage Caddy, lid/knob only, or the caddy with its lids or knobs beside it."""
     sup = params.support
     lid = params.lid
     tf = params.test_fit
@@ -1796,7 +1796,7 @@ def create_rc_tire_caddy(params: RcTireCaddyParams) -> Part | Compound:
         return caddy_body
 
     caddy_bb = caddy_body.bounding_box()
-    parts: list[Shape] = [caddy_body]
+    parts: dict[str, Part] = {"Caddy": caddy_body}
 
     if sup.support_style == "c_sleeve":
         if not use_inner_plug:
@@ -1804,7 +1804,7 @@ def create_rc_tire_caddy(params: RcTireCaddyParams) -> Part | Compound:
             outer_cap = _create_outer_cap_lid(stacks, params)
             cbb = outer_cap.bounding_box()
             ly = caddy_bb.min.Y - lid.bed_gap - cbb.max.Y
-            parts.append(Pos(0.0, ly, 0.0) * outer_cap)
+            parts["Lid"] = Pos(0.0, ly, 0.0) * outer_cap
         else:
             # Individual inner-plug lids laid out in front of the caddy (-Y)
             lids = [_create_inner_plug_lid_for_well(s.well_od, params) for s in stacks]
@@ -1812,11 +1812,11 @@ def create_rc_tire_caddy(params: RcTireCaddyParams) -> Part | Compound:
             gap = max(6.0, lid.bed_gap * 0.75)
             total_w = sum(lid_widths) + (len(lids) - 1) * gap
             x_cur = -total_w / 2.0
-            for lid_part, lw in zip(lids, lid_widths):
+            for i, (lid_part, lw) in enumerate(zip(lids, lid_widths), start=1):
                 lbb = lid_part.bounding_box()
                 lx = x_cur + lw / 2.0
                 ly = caddy_bb.min.Y - lid.bed_gap - lbb.max.Y
-                parts.append(Pos(lx, ly, 0.0) * lid_part)
+                parts["Lid" if len(lids) == 1 else f"Lid {i}"] = Pos(lx, ly, 0.0) * lid_part
                 x_cur += lw + gap
     else:
         knob_proto = _create_top_retention_cap(params)
@@ -1825,13 +1825,15 @@ def create_rc_tire_caddy(params: RcTireCaddyParams) -> Part | Compound:
         gap = max(8.0, lid.bed_gap * 0.75)
         total_w = len(stacks) * kw + (len(stacks) - 1) * gap
         x_cur = -total_w / 2.0
-        for _ in stacks:
+        for i in range(1, len(stacks) + 1):
             kx = x_cur + kw / 2.0
             ky = caddy_bb.min.Y - lid.bed_gap - kbb.max.Y
-            parts.append(Pos(kx, ky, 0.0) * knob_proto)
+            parts["Knob" if len(stacks) == 1 else f"Knob {i}"] = Pos(kx, ky, 0.0) * knob_proto
             x_cur += kw + gap
 
-    return Compound(children=parts)
+    for name, part in parts.items():
+        part.label = name
+    return parts
 
 
 def export_filename(params: RcTireCaddyParams) -> str:
