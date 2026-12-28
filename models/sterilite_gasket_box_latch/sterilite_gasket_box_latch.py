@@ -747,7 +747,7 @@ def _make_separate_pin(pin_d: float, total_len: float, outer_chamfer: float, inn
             radius=pin_r,
             height=total_len,
             rotation=(0.0, 90.0, 0.0),
-            align=(Align.MIN, Align.CENTER, Align.CENTER),
+            align=(Align.CENTER, Align.CENTER, Align.MIN),  # before the rotation, which turns Z to X
         )
         if outer_chamfer > 0.0:
             outer_edges = pin.faces().sort_by(Axis.X)[-1].edges()
