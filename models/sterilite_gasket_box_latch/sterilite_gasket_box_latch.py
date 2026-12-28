@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from build123d import *
-from slidercad import group, param, register_libraries
+from slidercad import export_layout, group, param, register_libraries
 
 register_libraries(__file__)
 from slidercad_models.specs.machine_screw import MachineScrewParams
@@ -291,12 +291,8 @@ class PivotParams:
 
 @dataclass
 class PrintParams:
-    """Print orientation and bridge-free printing options."""
+    """Bridge-free printing options."""
 
-    orientation: Literal["print", "installed"] = param(
-        "print",
-        description="Stand on one end for strong, support-free printing, or show as installed on the box",
-    )
     self_supporting_pocket: bool = param(
         True,
         label="Self-Supporting Pocket",
@@ -742,16 +738,6 @@ def _fillet_sketch_vertex(
         fillet(best, radius=safe_r)
 
 
-def _orient_shape(shape: Shape, body_ref: Shape, params: SteriliteGasketBoxLatchParams) -> Shape:
-    """Transform a shape from the installed frame to the requested output orientation."""
-    if params.printing.orientation == "print":
-        rotated_ref = body_ref.rotate(Axis.Y, 90.0)
-        bb = rotated_ref.bounding_box()
-        offset = (-bb.center().X, -bb.center().Y, -bb.min.Z)
-        return shape.rotate(Axis.Y, 90.0).translate(offset)
-    return shape.translate((0.0, 0.0, params.core.barrel_diameter / 2.0))
-
-
 def _make_separate_pin(pin_d: float, total_len: float, outer_chamfer: float, inner_chamfer: float) -> Part:
     """Build a printable snap-in pivot pin along +X with a flat bed-contact side on -Z."""
     pin_r = pin_d / 2.0
@@ -776,7 +762,7 @@ def _make_separate_pin(pin_d: float, total_len: float, outer_chamfer: float, inn
     return pin.part
 
 
-def _build_latch_body(params: SteriliteGasketBoxLatchParams, *, include_integral_pins: bool) -> Part:
+def _build_latch_body(params: SteriliteGasketBoxLatchParams) -> Part:
     """Build the main latch solid in the installed frame (pivot on X through origin)."""
     core, hook, hook_detent, skirt_ridge, pivot = (
         params.core,
@@ -922,7 +908,7 @@ def _build_latch_body(params: SteriliteGasketBoxLatchParams, *, include_integral
             with BuildSketch(Plane.YZ.offset(-w / 2.0)):
                 Circle(bore_r)
             extrude(amount=w, mode=Mode.SUBTRACT)
-        elif pivot.style == "integral" and include_integral_pins:
+        elif pivot.style == "integral":
             pin_r = (pivot.diameter - pivot.fit_clearance) / 2.0
             for sx in (-1.0, 1.0):
                 axis = Axis((sx * w / 2.0, 0.0, 0.0), (sx, 0.0, 0.0))
@@ -942,59 +928,50 @@ def _build_latch_body(params: SteriliteGasketBoxLatchParams, *, include_integral
     return latch.part
 
 
-def create_sterilite_gasket_box_latch(params: SteriliteGasketBoxLatchParams) -> Part | Compound:
-    """Build the Sterilite 1932-L Gasket Box replacement latch.
+def create(params: SteriliteGasketBoxLatchParams) -> dict[str, Part]:
+    """Build the Sterilite 1932-L Gasket Box replacement latch, with any separate pins in their sockets.
 
-    Installed frame: pivot axis on global X through the origin, width centered
-    in X, +Y pointing inward toward the box, and +Z pointing up toward the lid.
+    Installed frame: pivot axis along global X at barrel-radius height, width centered in X,
+    +Y pointing inward toward the box, and +Z pointing up toward the lid.
     """
     _validate(params)
     core, pivot = params.core, params.pivot
     w = core.width
+    z_lift = core.barrel_diameter / 2.0
 
-    body = _build_latch_body(params, include_integral_pins=True)
-    oriented_body = _orient_shape(body, body, params)
+    body = Pos(0.0, 0.0, z_lift) * _build_latch_body(params)
+    body.label = "Latch"
+    parts: dict[str, Part] = {"Latch": body}
 
     if pivot.style == "separate_pins":
         pin_d = pivot.diameter - pivot.fit_clearance
-        pin_r = pin_d / 2.0
         eff_socket_depth = min(pivot.socket_depth, w / 2.0 - 1.0)
-        total_len = eff_socket_depth + pivot.length
-        inner_chamfer = min(0.4, pin_r * 0.25)
-        raw_pin = _make_separate_pin(pin_d, total_len, pivot.tip_chamfer, inner_chamfer)
+        inner_chamfer = min(0.4, pin_d * 0.125)
+        raw_pin = _make_separate_pin(pin_d, eff_socket_depth + pivot.length, pivot.tip_chamfer, inner_chamfer)
 
-        if params.printing.orientation == "installed":
-            pin_pos = Pos(w / 2.0 - eff_socket_depth, 0.0, 0.0) * raw_pin
-            pin_neg = Pos(-(w / 2.0 - eff_socket_depth), 0.0, 0.0) * raw_pin.rotate(Axis.Z, 180.0)
-            children = [
-                oriented_body,
-                _orient_shape(pin_pos, body, params),
-                _orient_shape(pin_neg, body, params),
-            ]
-        else:
-            body_bb = oriented_body.bounding_box()
-            pin_bb = raw_pin.bounding_box()
-            pin_y = body_bb.max.Y + 10.0 + pin_r
-            pin_z = -pin_bb.min.Z
-            pin_spacing = 10.0
-            pin_1 = raw_pin.translate((-total_len - pin_spacing / 2.0, pin_y, pin_z))
-            pin_2 = raw_pin.translate((pin_spacing / 2.0, pin_y, pin_z))
-            children = [oriented_body, pin_1, pin_2]
+        pin_1 = Pos(w / 2.0 - eff_socket_depth, 0.0, z_lift) * raw_pin
+        pin_2 = Pos(-(w / 2.0 - eff_socket_depth), 0.0, z_lift) * raw_pin.rotate(Axis.Z, 180.0)
+        pin_1.label, pin_2.label = "Pin 1", "Pin 2"
+        parts |= {"Pin 1": pin_1, "Pin 2": pin_2}
 
-        return Compound(children=children, label=MODEL_NAME)
-
-    oriented_body.label = MODEL_NAME
-    return oriented_body
+    return parts
 
 
-def preview_sterilite_gasket_box_latch(params: SteriliteGasketBoxLatchParams) -> Compound:
+@export_layout("3D print")
+def print_flat(parts: dict[str, Part]) -> dict[str, Part]:
+    """Stand the latch on one end for strong, support-free printing; lay separate pins flat."""
+    return {
+        name: part.rotate(Axis.Y, 90.0) if name == "Latch" else part
+        for name, part in parts.items()
+    }
+
+
+def reference(params: SteriliteGasketBoxLatchParams) -> Compound:
     """Show mating pivot hardware and a translucent Sterilite box rim & base ears."""
     _validate(params)
     core, pivot = params.core, params.pivot
     lay = _layout(params)
     w = core.width
-
-    body_ref = _build_latch_body(params, include_integral_pins=True)
 
     hardware_color = Color(0.55, 0.58, 0.64)
     ref_shapes: list[Shape] = []
@@ -1018,7 +995,7 @@ def preview_sterilite_gasket_box_latch(params: SteriliteGasketBoxLatchParams) ->
             screw = Solid.make_cylinder(shank_r, shank_len, in_plane) + head
             screw.color = hardware_color
             screw.label = "Reference Pivot Screw"
-            ref_shapes.append(_orient_shape(screw, body_ref, params))
+            ref_shapes.append(screw)
     elif pivot.style == "through_hole":
         rod = Solid.make_cylinder(
             pivot.diameter / 2.0,
@@ -1027,7 +1004,7 @@ def preview_sterilite_gasket_box_latch(params: SteriliteGasketBoxLatchParams) ->
         )
         rod.color = hardware_color
         rod.label = "Reference Pivot Rod"
-        ref_shapes.append(_orient_shape(rod, body_ref, params))
+        ref_shapes.append(rod)
 
     # Translucent Sterilite base hinge ears + lid rim ledge (no color = 25% gray in SliderCAD).
     ear_thick = EAR_THICKNESS
@@ -1049,7 +1026,7 @@ def preview_sterilite_gasket_box_latch(params: SteriliteGasketBoxLatchParams) ->
                 make_face()
                 Circle(ear_hole_r, mode=Mode.SUBTRACT)
             extrude(amount=sx * ear_thick)
-        ear_part = _orient_shape(ear.part, body_ref, params)
+        ear_part = ear.part
         ear_part.label = "Reference Sterilite Base Ear"
         ref_shapes.append(ear_part)
 
@@ -1087,11 +1064,12 @@ def preview_sterilite_gasket_box_latch(params: SteriliteGasketBoxLatchParams) ->
             lid_deck_z - lid_bot_z,
             align=(Align.CENTER, Align.MIN, Align.MIN),
         ).translate((0.0, lid_front_y, lid_bot_z))
-    lid_part = _orient_shape(lid_ledge, body_ref, params)
-    lid_part.label = "Reference Sterilite Lid Rim"
-    ref_shapes.append(lid_part)
+    lid_ledge.label = "Reference Sterilite Lid Rim"
+    ref_shapes.append(lid_ledge)
 
-    return Compound(children=ref_shapes, label="Reference")
+    # Lift everything with the latch, which create() rests on Z = 0.
+    lift = (0.0, 0.0, core.barrel_diameter / 2.0)
+    return Compound(children=[shape.translate(lift) for shape in ref_shapes], label="Reference")
 
 
 def export_filename(params: SteriliteGasketBoxLatchParams) -> str:
