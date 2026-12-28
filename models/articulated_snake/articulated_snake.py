@@ -1617,7 +1617,7 @@ def _compute_spine_chain(
     return pivots, seg_headings
 
 
-def create_articulated_snake(params: ArticulatedSnakeParams) -> Compound:
+def create(params: ArticulatedSnakeParams) -> Compound:
     """Build the full print-in-place articulated snake Compound aligned to Z = 0."""
     w_max = params.body.width
     h_max = params.body.height

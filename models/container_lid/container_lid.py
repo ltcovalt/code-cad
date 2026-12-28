@@ -12,7 +12,7 @@ from slidercad import group, param, register_libraries
 register_libraries(__file__)
 from slidercad_models.components.pull_tab import (
     PullTabParams,
-    create_pull_tab,
+    create as create_pull_tab,
     pull_tab_angular_clearance,
 )
 
@@ -791,7 +791,7 @@ def build_rectangular_lid(p: ContainerLidParams) -> Solid:
     return rect_part.part
 
 
-def create_container_lid(params: ContainerLidParams) -> Solid:
+def create(params: ContainerLidParams) -> Solid:
     """Build a container lid solid."""
     p = params.get_effective_params()
     shape_lower = p.core.shape.lower()
