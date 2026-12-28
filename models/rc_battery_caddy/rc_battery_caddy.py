@@ -21,7 +21,7 @@ from slidercad_models.components.gridfinity_base import (
     GRIDFINITY_UNIT_XY,
     GridfinityBaseParams,
     compute_gridfinity_footprint,
-    create_gridfinity_base,
+    create as create_gridfinity_base,
 )
 from slidercad_models.specs.magnet_disc import MagnetDiscParams
 
@@ -1116,13 +1116,13 @@ def _case_halves(params: RcBatteryCaddyParams) -> list[tuple[float, bool]]:
     return [(-offset, False), (offset, True)]
 
 
-def create_rc_battery_caddy(params: RcBatteryCaddyParams) -> Part | Compound:
+def create(params: RcBatteryCaddyParams) -> Part | dict[str, Part]:
     """Build the RC LiPo battery caddy, or both halves of a pinwheel case side by side."""
     halves = [Pos(x) * _build_half(params, is_lid) for x, is_lid in _case_halves(params)]
     if len(halves) == 1:
         return halves[0]
     halves[0].label, halves[1].label = "Base", "Lid"
-    return Compound(children=halves)
+    return {"Base": halves[0], "Lid": halves[1]}
 
 
 def _build_half(params: RcBatteryCaddyParams, is_lid: bool) -> Part:
@@ -1387,7 +1387,7 @@ def _build_half(params: RcBatteryCaddyParams, is_lid: bool) -> Part:
     return mirror(caddy.part, about=Plane.YZ) if is_lid else caddy.part
 
 
-def preview_rc_battery_caddy(params: RcBatteryCaddyParams) -> Compound | None:
+def reference(params: RcBatteryCaddyParams) -> Compound | None:
     """Show the case magnets in their pockets, with the flipped ones in a second color."""
     mag = _active_magnets(params)
     if mag is None:
