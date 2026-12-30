@@ -1,4 +1,4 @@
-"""Stacking towers with a snap-on lid for 1/10 RC buggy and truck tires."""
+"""Stacking towers with a locking lid for 1/10 RC buggy and truck tires."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from typing import Literal, Optional
 
 from build123d import *
 
-from slidercad import group, param, register_libraries
+from slidercad import export_layout, group, param, register_libraries
 
 register_libraries(__file__)
 from slidercad_models.components.gridfinity_base import (
@@ -124,7 +124,7 @@ class TireParams:
     stack_clearance: float = param(
         4.0,
         label="Vertical Headroom",
-        description="Extra height above the tires; inner plug lids add their own depth",
+        description="Extra height above the tires; a lid reaches 3.5 mm into it",
         unit="mm",
         min=0.0,
         max=30.0,
@@ -183,6 +183,7 @@ class LayoutParams:
         min=3.0,
         max=25.0,
         step=0.1,
+        when=lambda p: _lid_style(p) != "twist_lock",
     )
 
 
@@ -218,11 +219,11 @@ class SupportParams:
     height_ratio: float = param(
         1.0,
         label="Sleeve Height Ratio",
-        description="Sleeve height as a fraction of the tire stack; lids need the full height",
+        description="Sleeve height as a fraction of the tire stack",
         min=0.35,
         max=1.05,
         step=0.05,
-        when={"support_style": "c_sleeve"},
+        when={"support_style": "c_sleeve", "lid.style": "none"},
     )
     root_gusset: float = param(
         3.2,
@@ -231,6 +232,16 @@ class SupportParams:
         unit="mm",
         min=0.0,
         max=8.0,
+        step=0.1,
+        when={"support_style": "c_sleeve"},
+    )
+    edge_rib: float = param(
+        2.5,
+        label="Opening Edge Rib",
+        description="Extra thickness along both front edges, which keeps a tall sleeve steady while it prints",
+        unit="mm",
+        min=0.0,
+        max=4.0,
         step=0.1,
         when={"support_style": "c_sleeve"},
     )
@@ -307,7 +318,7 @@ class CutoutsParams:
         description="Openings in the sleeve walls that save filament",
     )
     count: int = param(
-        16,
+        8,
         label="Columns per Tower",
         description="Columns of cutouts spread around each tower",
         min=1,
@@ -315,17 +326,17 @@ class CutoutsParams:
         step=1,
         when=lambda p: p.cutouts.shape != "honeycomb" and cutouts_fit(p),
     )
-    rows: int = param(
-        6,
+    rows: Optional[int] = param(
+        None,
         label="Vertical Tiers",
-        description="Levels of cutouts, separated by solid rings",
-        min=1,
+        description="Levels of cutouts, separated by solid rings; too few leave tall ribs that wobble while printing",
+        min=lambda p: min_cutout_rows(p),
         max=lambda p: min(16, max_cutout_rows(p)),
         step=1,
         when=lambda p: p.cutouts.shape != "honeycomb" and cutouts_fit(p),
     )
     width: float = param(
-        8.5,
+        12.0,
         label="Cutout Width",
         description="Narrowed when needed to keep solid ribs; for honeycomb it also sets how many fit",
         unit="mm",
@@ -335,7 +346,7 @@ class CutoutsParams:
         when=lambda p: cutouts_fit(p),
     )
     rib_height: float = param(
-        3.2,
+        4.0,
         label="Tier Rib Height",
         description="Solid ring between levels; for honeycomb, the web between hexes",
         unit="mm",
@@ -347,9 +358,9 @@ class CutoutsParams:
     top_margin: float = param(
         8.0,
         label="Top Margin",
-        description="Solid band above the cutouts; keep it at least as deep as the lid",
+        description="Solid band above the cutouts",
         unit="mm",
-        min=2.0,
+        min=lambda p: max(2.0, _lid_band(p)),
         max=30.0,
         step=0.1,
     )
@@ -382,83 +393,47 @@ class CutoutsParams:
         False,
         label="Cutout Shared Center Wall",
         description="Also cut the wall between towers; off keeps tire pins from snagging",
-        when=lambda p: cutouts_fit(p),
+        when=lambda p: cutouts_fit(p) and towers_share_wall(p),
     )
 
 
 @dataclass
 class LidParams:
-    """Lid style and fit, and which parts to export."""
+    """How the lid locks on and how tightly it fits."""
 
-    output: Literal["both", "caddy", "lid"] = param(
-        "both",
-        label="Output Parts",
-        description="Export the caddy and lid on one plate, or one at a time",
-        when={"support.support_style": ["c_sleeve", "m4_rod", "m5_rod"]},
-    )
-    style: Literal["outer_cap", "inner_plug"] = param(
-        "outer_cap",
+    style: Literal["twist_lock", "slide_lock", "none"] = param(
+        "twist_lock",
         label="Lid Style",
-        description="Outer cap fits over towers of equal height; inner plug fits inside each tower",
-        when={"support.support_style": "c_sleeve", "output": ["both", "lid"]},
-    )
-    lid_target: Literal["rear", "front"] = param(
-        "rear",
-        label="Single Lid Size",
-        description="Which tower size a lid exported on its own should fit",
-        when={"support.support_style": "c_sleeve", "output": "lid", "style": "inner_plug"},
+        description="Twist lock is a round lid per tower; slide lock is one lid over all towers, if they are equally tall",
     )
     clearance: float = param(
         0.25,
-        label="Press-Fit Clearance",
-        description="Gap between the lid and sleeve; smaller fits tighter",
+        label="Lid Fit Clearance",
+        description="Gap on each side between lid and sleeve; smaller fits tighter",
         unit="mm",
-        min=0.05,
-        max=0.8,
+        min=0.1,
+        max=0.6,
         step=0.05,
-        when={"support.support_style": "c_sleeve", "output": ["both", "lid"]},
+        when={"style": ["twist_lock", "slide_lock"]},
     )
-    skirt_depth: float = param(
-        7.0,
-        label="Engagement Depth",
-        description="How far the lid overlaps the sleeve",
+    lock_depth: float = param(
+        1.8,
+        description="How far the rim sticks out for the lid to hook under",
         unit="mm",
-        min=5.0,
-        max=16.0,
+        min=1.4,
+        max=2.6,
         step=0.1,
-        when={"support.support_style": "c_sleeve", "output": ["both", "lid"]},
+        when={"style": ["twist_lock", "slide_lock"]},
     )
-    snap_bead: float = param(
-        0.85,
-        label="Snap Retention Bead",
-        description="Higher snaps harder; 0 holds by friction only",
+    click: float = param(
+        0.2,
+        label="Click Strength",
+        description="Overlap of the bumps that click as the lid locks; 0 holds by the lugs' wedge alone",
         unit="mm",
         min=0.0,
-        max=1.4,
+        max=0.5,
         step=0.05,
-        when={"support.support_style": "c_sleeve", "output": ["both", "lid"]},
-    )
-    inner_align_lip: bool = param(
-        True,
-        label="Inner Anti-Warp Lip",
-        description="Short ring inside the cap that keeps the sleeve pressed against the snap bead",
-        when={"support.support_style": "c_sleeve", "output": ["both", "lid"], "style": "outer_cap"},
-    )
-    flexure_slots: bool = param(
-        False,
-        label="Skirt Flexure Slots",
-        description="Slots that let a rigid plastic cap flex over the snap bead",
-        when={"support.support_style": "c_sleeve", "output": ["both", "lid"], "style": "outer_cap"},
-    )
-    bed_gap: float = param(
-        12.0,
-        label="Build-Plate Gap",
-        description="Space between the caddy and lid when they share a plate",
-        unit="mm",
-        min=4.0,
-        max=40.0,
-        step=0.1,
-        when={"output": "both"},
+        when=lambda p: _lid_style(p) == "twist_lock",
     )
 
 
@@ -535,7 +510,7 @@ class RcTireCaddyParams:
         CutoutsParams,
         when={"support.support_style": "c_sleeve"},
     )
-    lid: LidParams = group(LidParams)
+    lid: LidParams = group(LidParams, when={"support.support_style": "c_sleeve"})
     gridfinity_base: GridfinityBaseParams | None = group(
         GridfinityBaseParams,
         enabled=False,
@@ -552,17 +527,104 @@ def resolve_tire_dimensions(tire: TireParams) -> tuple[float, float, float, floa
     return TIRE_PROFILES[tire.tire_profile]
 
 
-def _uses_inner_plug_lid(params: RcTireCaddyParams, stacks: list[_StackSpec]) -> bool:
-    """Return True when the active configuration uses inner-plug lids."""
+def _lid_style(params: RcTireCaddyParams) -> str:
+    """Return the lid style as built: one slide-lock lid cannot cover towers of different heights."""
     if params.support.support_style != "c_sleeve":
-        return False
-    if params.lid.output == "caddy":
-        return False
-    if params.lid.style == "inner_plug":
-        return True
-    # Outer unified cap requires equal tower heights; fall back to inner plug if uneven
-    heights = {round(s.stack_height, 1) for s in stacks}
-    return len(heights) > 1
+        return "none"
+    if params.lid.style == "slide_lock" and not params.test_fit.enabled:
+        if len({round(height, 1) for _, height, _ in _build_stack_specs(params)}) > 1:
+            return "twist_lock"
+    return params.lid.style
+
+
+# Lid plate, the ring under it that backs up the sleeve, and the skirt around the rim (mm)
+_LID_PLATE = 3.0
+_LID_RING_H = 3.5
+_LID_RING_W = 2.0
+_SKIRT_WALL = 1.6
+# Height of the rim's upright edge; its underside slopes back to the sleeve at 45 degrees below that (mm)
+_RIM_EDGE = 1.6
+# Height of the upright inner face of a lid lug (mm)
+_LUG_FACE = 2.2
+# Width of the ribs beside the opening (mm)
+_EDGE_RIB_W = 6.0
+# Twist lock: lugs sit on a 60 degree pitch, each this far either side of its center (degrees)
+_LUG_PITCH = 60.0
+_LUG_HALF = 11.0
+# Where a lid lug stops, and the width of the stop (degrees past the lug's end)
+_STOP_GAP = 0.3
+_STOP_WIDTH = 2.4
+# How far a stop ends above the bottom of the skirt (mm)
+_STOP_RECESS = 0.4
+# How much each lid lug tightens from its leading to its trailing end (mm)
+_CAM_RISE = 0.6
+# Click bumps: radius, clearance to the facing wall (mm), and angle on the sleeve and lid lugs (degrees)
+_BUMP_R = 1.4
+_BUMP_GAP = 0.1
+_BUMP_SLEEVE_ANGLE = 8.0
+_BUMP_LID_ANGLE = 6.0
+# Slide lock: latch tongue width, length and slot, the tooth under it, and the pull tab past the lid's edge (mm)
+_TONGUE_W = 18.0
+_TONGUE_L = 38.0
+_TONGUE_SLOT = 1.2
+_TOOTH_H = 3.0
+_TAB = 4.0
+
+
+@dataclass(frozen=True)
+class _LidFit:
+    """Dimensions the sleeve rim and the lid share, measured out from the sleeve or down from its rim."""
+
+    lock: float
+    gap: float
+    lug_gap: float
+    wedge_gap: float
+    bump: float
+
+    @property
+    def pocket(self) -> float:
+        """Inside of the skirt, out from the sleeve."""
+        return self.lock + self.gap
+
+    @property
+    def depth(self) -> float:
+        """How far the skirt reaches below the rim."""
+        return _RIM_EDGE + self.lock + self.wedge_gap - self.lug_gap + _LUG_FACE
+
+
+def _lid_fit(params: RcTireCaddyParams) -> _LidFit:
+    """Return the fit between the sleeve rim and the lid."""
+    lid = params.lid
+    if _lid_style(params) == "slide_lock":
+        return _LidFit(lid.lock_depth, lid.clearance, lid.clearance + 0.1, lid.clearance - 0.1, 0.0)
+    # The bumps only meet each other, so the lugs stand clear of the bump on the sleeve
+    bump = _BUMP_GAP + lid.click if lid.click > 0.0 else 0.0
+    lug_gap = max(lid.clearance + 0.2, bump + 0.05)
+    # Leaves the tight end of the cam just clear of the sleeve's lug
+    wedge_gap = max(lid.clearance + 0.1, _CAM_RISE / 2.0 + 0.02)
+    return _LidFit(lid.lock_depth, lid.clearance, lug_gap, wedge_gap, bump)
+
+
+def _lid_band(params: RcTireCaddyParams) -> float:
+    """Return the height of solid sleeve the lid needs below the rim."""
+    if _lid_style(params) == "none":
+        return 0.0
+    fit = _lid_fit(params)
+    return math.ceil(fit.depth - _STOP_RECESS + fit.lock)  # down to where the slope under a stop meets the wall
+
+
+def _base_overhang(params: RcTireCaddyParams) -> float:
+    """Return how far the base reaches beyond the sleeve bores."""
+    if params.support.support_style != "c_sleeve":
+        return 3.0 + (0.0 if params.gridfinity_base is not None else params.base.base_margin)
+    foot = max(params.support.root_gusset, params.support.edge_rib)
+    margin = 0.0 if params.gridfinity_base is not None else params.base.base_margin
+    return params.support.wall_thickness + foot + margin
+
+
+def _lid_overhang(params: RcTireCaddyParams) -> float:
+    """Return how far the lid reaches beyond the sleeve bores: flush with the base where that is wide enough."""
+    return max(_base_overhang(params), params.support.wall_thickness + _lid_fit(params).pocket + _SKIRT_WALL)
 
 
 def _build_stack_specs(params: RcTireCaddyParams) -> list[tuple[float, float, bool]]:
@@ -608,13 +670,10 @@ def _resolve_layout(
     lay = params.layout
     sup = params.support
     gf = params.gridfinity_base
-    bp = params.base
     tf = params.test_fit
 
     is_sleeve = sup.support_style == "c_sleeve"
-    wall_add = sup.wall_thickness if is_sleeve else 3.0
-    gusset_add = sup.root_gusset if is_sleeve else 0.0
-    pad_extra_r = wall_add + gusset_add + (0.0 if gf is not None else bp.base_margin)
+    pad_extra_r = _base_overhang(params)
 
     if tf.enabled:
         if is_sleeve:
@@ -652,6 +711,8 @@ def _resolve_layout(
         row_ods[r] = max(row_ods[r], well_od)
 
     bore_gap = max(lay.shared_wall_thickness, sup.wall_thickness if is_sleeve else 3.0)
+    if _lid_style(params) == "twist_lock":
+        bore_gap = 2.0 * _lid_overhang(params) + 0.6  # room to turn each lid beside its neighbor
     total_bores_x = sum(col_ods) + (cols - 1) * bore_gap
     total_bores_y = sum(row_ods) + (rows - 1) * bore_gap
 
@@ -908,16 +969,103 @@ def _sketch_vertical_slot(
     Polygon(*pts, align=None)
 
 
+def _ring_sector(profile: list[tuple[float, float]], start: float, end: float) -> Part:
+    """Revolve an (r, z) profile about Z from ``start`` to ``end`` degrees."""
+    with BuildPart(mode=Mode.PRIVATE) as sector:
+        with BuildSketch(Plane.XZ):
+            Polygon(*profile, align=None)
+        revolve(axis=Axis.Z, revolution_arc=end - start)
+    return Rot(0.0, 0.0, start) * sector.part
+
+
+def _twist_lug_angles(opening_deg: float) -> list[float]:
+    """Return the centers of the sleeve's lugs: the 60 degree pattern that fits the most of them on the C."""
+    lo = -90.0 + opening_deg / 2.0 + 1.0
+    hi = 270.0 - opening_deg / 2.0 - 1.0
+    patterns = [[phase + _LUG_PITCH * k for k in range(-4, 5)] for phase in (90.0, 60.0)]
+    fits = [[a for a in p if a - _LUG_HALF - _STOP_WIDTH >= lo and a + _LUG_HALF <= hi] for p in patterns]
+    return max(fits, key=len)
+
+
+def _create_rim_features(r_out: float, params: RcTireCaddyParams, latch: bool) -> list[Part]:
+    """Build what the lid hooks onto, around a rim at Z=0: twist lugs, or a flange with a gap for the latch."""
+    style = _lid_style(params)
+    if style == "none":
+        return []
+    fit = _lid_fit(params)
+    r_root = r_out - 0.4
+    r_tip = r_out + fit.lock
+    opening = params.support.opening_angle
+    # Upright edge at the rim, then a 45 degree underside that prints without support
+    rim = [
+        (r_root, 0.0),
+        (r_tip - 0.5, 0.0),
+        (r_tip, -0.5),
+        (r_tip, -_RIM_EDGE),
+        (r_root, -_RIM_EDGE - fit.lock - 0.4),
+    ]
+    if style == "slide_lock":
+        jaw = opening / 2.0 + 2.5
+        spans = [(-90.0 + jaw, 270.0 - jaw)]
+        if latch:
+            half = math.degrees(math.asin((_TONGUE_W / 2.0 + _TONGUE_SLOT + 1.0) / r_out))
+            spans = [(-90.0 + jaw, 90.0 - half), (90.0 + half, 270.0 - jaw)]
+        return [_ring_sector(rim, a, b) for a, b in spans]
+
+    parts: list[Part] = []
+    z_stop = _STOP_RECESS - fit.depth
+    stop = [
+        (r_root, -_RIM_EDGE),
+        (r_tip, -_RIM_EDGE),
+        (r_tip, z_stop),
+        (r_root, z_stop - fit.lock - 0.4),
+    ]
+    for center in _twist_lug_angles(opening):
+        stop_end = center - _LUG_HALF - _STOP_GAP
+        parts.append(_ring_sector(rim, stop_end - _STOP_WIDTH, center + _LUG_HALF))
+        parts.append(_ring_sector(stop, stop_end - _STOP_WIDTH, stop_end))
+        # The wall beside the opening is too soft to click against, so only the back lugs get a bump
+        if fit.bump > 0.0 and abs(center - 90.0) < 70.0:
+            height = fit.depth - _RIM_EDGE
+            bump = Cylinder(_BUMP_R, height, align=(Align.CENTER, Align.CENTER, Align.MAX), mode=Mode.PRIVATE)
+            at = Pos(r_out + fit.bump - _BUMP_R, 0.0, -_RIM_EDGE)
+            parts.append(Rot(0.0, 0.0, center + _BUMP_SLEEVE_ANGLE) * at * bump)
+    return parts
+
+
+def _create_edge_ribs(r_out: float, sleeve_h: float, params: RcTireCaddyParams) -> list[Part]:
+    """Build the ribs that stiffen the edges of the opening, from the floor at Z=0 to just under the lid."""
+    sup = params.support
+    rib = sup.edge_rib
+    top = sleeve_h - _lid_band(params)
+    if rib < 0.2 or top < rib + 2.0:
+        return []
+    profile = [
+        (r_out - 0.4, -0.5),
+        (r_out + rib, -0.5),
+        (r_out + rib, top - rib),
+        (r_out, top),
+        (r_out - 0.4, top),
+    ]
+    width = math.degrees(min(_EDGE_RIB_W, params.cutouts.edge_margin) / r_out)
+    inset = math.degrees(0.45 * sup.wall_thickness / r_out)  # clear of the rounded tip
+    jaw = sup.opening_angle / 2.0 + inset
+    return [
+        _ring_sector(profile, -90.0 + jaw, -90.0 + jaw + width),
+        _ring_sector(profile, 270.0 - jaw - width, 270.0 - jaw),
+    ]
+
+
 def _create_c_sleeve(
-    stack: _StackSpec,
+    well_od: float,
     sleeve_h: float,
     base_z: float,
-    sup: SupportParams,
-    lid: LidParams,
-    use_inner_plug: bool,
+    params: RcTireCaddyParams,
+    latch: bool,
 ) -> Part:
-    """Build a C-sleeve tower with 45° root gusset, top lead-in bevel, and snap-retention rim."""
-    r_in = stack.well_od / 2.0
+    """Build a C-sleeve tower with a root gusset, ribs beside the opening and a rim for the lid."""
+    sup = params.support
+    r_in = well_od / 2.0
     wall_t = sup.wall_thickness
     r_out = r_in + wall_t
     opening_deg = sup.opening_angle
@@ -943,45 +1091,22 @@ def _create_c_sleeve(
                 loft(ruled=True)
             insert(gusset_bp.part)
 
-        # 3. 45° internal top lead-in chamfer for smooth tire drops and lid entry
-        lead_in = min(1.5, wall_t * 0.42, sleeve_h * 0.15)
-        if lead_in > 0.15:
-            overshoot = 0.2
-            with BuildPart(mode=Mode.PRIVATE) as bevel_bp:
-                with BuildSketch(Plane.XY.offset(top_z - lead_in)):
-                    Circle(r_in)
-                with BuildSketch(Plane.XY.offset(top_z + overshoot)):
-                    Circle(r_in + lead_in + overshoot)
-                loft()
-            insert(bevel_bp.part, mode=Mode.SUBTRACT)
+        # 3. Ribs beside the opening, and the rim the lid locks onto
+        for rib in _create_edge_ribs(r_out, sleeve_h, params):
+            insert(Pos(0.0, 0.0, base_z) * rib)
+        for feature in _create_rim_features(r_out, params, latch):
+            insert(Pos(0.0, 0.0, top_z) * feature)
 
-        # 4. 45° snap-retention bead (external ridge for outer_cap, internal groove for inner_plug)
-        bead = lid.snap_bead if lid.output != "caddy" else 0.0
-        if bead > 0.05 and sleeve_h >= 12.0:
-            z_peak = top_z - min(3.5, lid.skirt_depth * 0.45)
-            if not use_inner_plug:
-                # External 45° triangular snap ridge (100% support-free)
-                with BuildPart(mode=Mode.PRIVATE) as bead_bp:
-                    with BuildSketch(Plane.XY.offset(z_peak - bead)):
-                        _sketch_c_annulus(r_in + 0.3, r_out, opening_deg, min(tip_r, 1.2))
-                    with BuildSketch(Plane.XY.offset(z_peak)):
-                        _sketch_c_annulus(r_in + 0.3, r_out + bead, opening_deg, min(tip_r, 1.2))
-                    with BuildSketch(Plane.XY.offset(z_peak + bead)):
-                        _sketch_c_annulus(r_in + 0.3, r_out, opening_deg, min(tip_r, 1.2))
-                    loft(ruled=True)
-                insert(bead_bp.part)
-            else:
-                # Internal 45° snap groove for inner-plug lid fingers
-                g_depth = min(bead * 0.75, wall_t * 0.28)
-                with BuildPart(mode=Mode.PRIVATE) as groove_bp:
-                    with BuildSketch(Plane.XY.offset(z_peak - g_depth)):
-                        Circle(r_in - 0.2)
-                    with BuildSketch(Plane.XY.offset(z_peak)):
-                        Circle(r_in + g_depth)
-                    with BuildSketch(Plane.XY.offset(z_peak + g_depth)):
-                        Circle(r_in - 0.2)
-                    loft(ruled=True)
-                insert(groove_bp.part, mode=Mode.SUBTRACT)
+        # 4. 45° internal lead-in at the top; small, so the slide lock's tooth has an upright wall to catch
+        lead_in = min(0.8, wall_t * 0.3)
+        overshoot = 0.2
+        with BuildPart(mode=Mode.PRIVATE) as bevel_bp:
+            with BuildSketch(Plane.XY.offset(top_z - lead_in)):
+                Circle(r_in)
+            with BuildSketch(Plane.XY.offset(top_z + overshoot)):
+                Circle(r_in + lead_in + overshoot)
+            loft()
+        insert(bevel_bp.part, mode=Mode.SUBTRACT)
 
     assert sleeve_bp.part is not None, "Failed to generate C-sleeve"
     return sleeve_bp.part
@@ -1002,14 +1127,35 @@ def _sleeve_heights(stacks: list[_StackSpec], params: RcTireCaddyParams) -> list
     tf = params.test_fit
     if tf.enabled:
         return [tf.height for _ in stacks]
-    headroom = params.lid.skirt_depth if _uses_inner_plug_lid(params, stacks) else 0.0
-    return [max(24.0, s.stack_height * params.support.height_ratio + headroom) for s in stacks]
+    ratio = params.support.height_ratio if _lid_style(params) == "none" else 1.0  # a lid needs the full height
+    return [max(24.0, s.stack_height * ratio) for s in stacks]
 
 
-def _max_tier_rows(sleeve_h: float, cut: CutoutsParams) -> int:
-    """Return how many cutout tiers fit a sleeve of this height (non-honeycomb)."""
-    avail_h = sleeve_h - cut.bottom_margin - cut.top_margin
-    return max(1, int((avail_h + cut.rib_height) // (_MIN_CELL_H + cut.rib_height)))
+def _cutouts_below_lid(params: RcTireCaddyParams) -> CutoutsParams:
+    """Return the cutout settings with the top margin raised to leave the lid solid wall to lock onto."""
+    cut = params.cutouts
+    return dataclasses.replace(cut, top_margin=max(cut.top_margin, _lid_band(params)))
+
+
+def _tier_row_limits(sleeve_h: float, cut: CutoutsParams) -> tuple[int, int]:
+    """Return the fewest and most cutout tiers for a sleeve of this height (non-honeycomb).
+
+    The fewest keeps every opening within twice its width: the ribs between taller ones wobble as they print.
+    """
+    pitch_h = sleeve_h - cut.bottom_margin - cut.top_margin + cut.rib_height
+    most = max(1, int(pitch_h // (_MIN_CELL_H + cut.rib_height)))
+    return min(most, max(1, math.ceil(pitch_h / (2.0 * cut.width + cut.rib_height)))), most
+
+
+def _tier_rows(sleeve_h: float, cut: CutoutsParams) -> int:
+    """Return the number of cutout tiers as built (non-honeycomb)."""
+    fewest, most = _tier_row_limits(sleeve_h, cut)
+    rows = cut.rows
+    if rows is None:
+        # Openings about a third taller than they are wide
+        pitch_h = sleeve_h - cut.bottom_margin - cut.top_margin + cut.rib_height
+        rows = round(pitch_h / (1.35 * cut.width + cut.rib_height))
+    return max(fewest, min(rows, most))
 
 
 def _shared_wall_pairs(stacks: list[_StackSpec], wall_t: float) -> tuple[list[tuple[int, int]], list[list[float]]]:
@@ -1061,7 +1207,7 @@ def _plan_tower(
         if avail_h < _MIN_CUTOUT_BAND:
             return None
         if not honeycomb:
-            n = max(1, min(cut.rows, _max_tier_rows(sleeve_h, cut)))
+            n = _tier_rows(sleeve_h, cut)
             tier_h = (avail_h - (n - 1) * rib_h) / n
             return (n, tier_h, tier_h + rib_h, tier_h - 1.0)
         # Offset rows nest: the 45° faces of neighbouring hexes stay rib_h apart
@@ -1077,7 +1223,7 @@ def _plan_tower(
     if honeycomb:
         est_w = cut.width
     else:
-        n_est = max(1, min(cut.rows, _max_tier_rows(sleeve_h, cut)))
+        n_est = _tier_rows(sleeve_h, cut)
         est_w = min(cut.width, max(_MIN_SLOT_W, (avail_h - (n_est - 1) * rib_h) / n_est - 1.0))
     jaw_margin_deg = math.degrees((cut.edge_margin + est_w / 2.0) / r_in)
     min_ang = -90.0 + jaw_half + jaw_margin_deg
@@ -1156,10 +1302,10 @@ def _plan_cutouts(
     return plans, pairs, shared_angles
 
 
-def _cutout_layout(p: RcTireCaddyParams) -> tuple[list[_StackSpec], list[float]]:
-    """Return the towers and sleeve heights the cutouts are planned on."""
+def _cutout_layout(p: RcTireCaddyParams) -> tuple[list[_StackSpec], list[float], CutoutsParams]:
+    """Return the towers, sleeve heights and settings the cutouts are planned with."""
     stacks = _resolve_layout(p)[0]
-    return stacks, _sleeve_heights(stacks, p)
+    return stacks, _sleeve_heights(stacks, p), _cutouts_below_lid(p)
 
 
 def cutouts_fit(p: RcTireCaddyParams) -> bool:
@@ -1167,14 +1313,18 @@ def cutouts_fit(p: RcTireCaddyParams) -> bool:
 
     The margins stay shown either way, so lowering them is always possible (arithmetic only).
     """
-    _, heights = _cutout_layout(p)
-    return max(heights) - p.cutouts.top_margin - p.cutouts.bottom_margin >= _MIN_CUTOUT_BAND
+    _, heights, cut = _cutout_layout(p)
+    return max(heights) - cut.top_margin - cut.bottom_margin >= _MIN_CUTOUT_BAND
+
+
+def towers_share_wall(p: RcTireCaddyParams) -> bool:
+    """Return whether any two towers stand close enough to share a wall (arithmetic only)."""
+    return bool(_shared_wall_pairs(_resolve_layout(p)[0], p.support.wall_thickness)[0])
 
 
 def max_cutout_width(p: RcTireCaddyParams) -> float:
     """Return the setting that builds the widest cutout; wider settings only narrow it (arithmetic only)."""
-    stacks, heights = _cutout_layout(p)
-    cut = p.cutouts
+    stacks, heights, cut = _cutout_layout(p)
 
     def widest_built(width: float) -> float:
         plans, _, _ = _plan_cutouts(stacks, heights, p.support, dataclasses.replace(cut, width=width))
@@ -1191,8 +1341,7 @@ def max_cutout_width(p: RcTireCaddyParams) -> float:
 
 def max_cutout_columns(p: RcTireCaddyParams) -> int:
     """Return the most columns that still leave a rib between slots on at least one tower."""
-    stacks, heights = _cutout_layout(p)
-    cut = p.cutouts
+    stacks, heights, cut = _cutout_layout(p)
     _, shared_angles = _shared_wall_pairs(stacks, p.support.wall_thickness)
 
     def keeps_rib(columns: int) -> bool:
@@ -1212,10 +1361,16 @@ def max_cutout_columns(p: RcTireCaddyParams) -> int:
     return columns
 
 
+def min_cutout_rows(p: RcTireCaddyParams) -> int:
+    """Return the fewest tiers any sleeve takes; fewer are raised to this (arithmetic only)."""
+    _, heights, cut = _cutout_layout(p)
+    return min(_tier_row_limits(h, cut)[0] for h in heights)
+
+
 def max_cutout_rows(p: RcTireCaddyParams) -> int:
     """Return the most tiers the tallest sleeve holds; more are ignored (arithmetic only)."""
-    _, heights = _cutout_layout(p)
-    return max(_max_tier_rows(h, p.cutouts) for h in heights)
+    _, heights, cut = _cutout_layout(p)
+    return max(_tier_row_limits(h, cut)[1] for h in heights)
 
 
 def _make_single_cutout_tool(
@@ -1257,7 +1412,7 @@ def _subtract_sleeve_cutouts(
 ) -> None:
     """Subtract all wall lightening cutouts in a single batched boolean operation."""
     sup = params.support
-    cut = params.cutouts
+    cut = _cutouts_below_lid(params)
     if not cut.enabled:
         return
 
@@ -1342,198 +1497,185 @@ def _subtract_sleeve_cutouts(
         insert(Compound(children=all_cutters), mode=Mode.SUBTRACT)
 
 
-def _create_outer_cap_lid(
-    stacks: list[_StackSpec],
-    params: RcTireCaddyParams,
-) -> Part:
-    """Build a dual-wall snap-on outer cap contoured to equal-height tower(s)."""
-    sup = params.support
-    lid = params.lid
+def _create_twist_lid(well_od: float, params: RcTireCaddyParams) -> Part:
+    """Build a round lid, locked on a rim at Z=0, whose lugs wedge it down as it turns clockwise."""
+    fit = _lid_fit(params)
+    r_in = well_od / 2.0
+    r_out = r_in + params.support.wall_thickness
+    r_lid = r_in + _lid_overhang(params)
+    r_pocket = r_out + fit.pocket
+    # The ring keeps the sleeve from bending in off the lugs, but gives it room to click past the bumps
+    r_ring = r_in - max(fit.gap, params.lid.click) - 0.05
+    depth = fit.depth
+    r_lug = r_out + fit.lug_gap
 
-    bead = lid.snap_bead
-    skirt_wall = 2.6 + (0.6 if bead > 0.05 else 0.0)
-    cap_top_h = 3.0
-    skirt_h = lid.skirt_depth
-    inner_extra = sup.wall_thickness + lid.clearance
-    outer_extra = inner_extra + skirt_wall
-    top_z = cap_top_h + skirt_h
+    lug_profile = [
+        (r_lug, 0.0),
+        (r_pocket + 0.4, 0.0),
+        (r_pocket + 0.4, -depth),
+        (r_lug + 0.5, -depth),
+        (r_lug, -depth + 0.5),
+    ]
+    with BuildPart(mode=Mode.PRIVATE) as lug_bp:
+        insert(_ring_sector(lug_profile, -_LUG_HALF, _LUG_HALF))
+        if fit.bump > 0.0:
+            bump = Cylinder(_BUMP_R, depth, align=(Align.CENTER, Align.CENTER, Align.MAX), mode=Mode.PRIVATE)
+            insert(Rot(0.0, 0.0, _BUMP_LID_ANGLE) * Pos(r_out + _BUMP_GAP + _BUMP_R, 0.0, 0.0) * bump)
+        # A cone set off to the side leaves a wedge gap that closes toward the lug's trailing end
+        r_cone = r_out + _RIM_EDGE + fit.lock + fit.wedge_gap
+        shift = _CAM_RISE / 2.0 / math.sin(math.radians(_LUG_HALF))
+        top_center = (Align.CENTER, Align.CENTER, Align.MAX)
+        cone = Cone(r_cone - depth - 1.0, r_cone, depth + 1.0, align=top_center, mode=Mode.PRIVATE)
+        insert(Pos(0.0, -shift, 0.0) * cone, mode=Mode.SUBTRACT)
 
-    # Printed upside-down (flat top face on Z=0, outer skirt rising to Z=cap_top_h+skirt_h)
-    with BuildPart(mode=Mode.PRIVATE) as cap_bp:
-        # 1. Outer solid shell contoured to all towers
-        with BuildSketch(Plane.XY):
-            _sketch_contoured_footprint(stacks, outer_extra, waist_fillet=5.0)
-        extrude(amount=cap_top_h + skirt_h)
-
-        # Bottom perimeter bevel (becomes top edge chamfer when installed)
-        bot_edges = cap_bp.faces().sort_by(Axis.Z)[0].edges()
-        if bot_edges:
-            chamfer(bot_edges, length=0.8)
-
-        # 2. Inner slip-over pocket matching the outer contour of the C-sleeves
-        with BuildSketch(Plane.XY.offset(cap_top_h)):
-            _sketch_contoured_footprint(stacks, inner_extra, waist_fillet=4.0)
-        extrude(amount=skirt_h + 0.5, mode=Mode.SUBTRACT)
-
-        # 3. Matching 45° internal snap-bead pocket groove (100% support-free)
-        if bead > 0.05 and skirt_h >= 6.0:
-            z_groove = cap_top_h + min(3.5, skirt_h * 0.45)
-            g_extra = inner_extra + bead + 0.1
-            with BuildPart(mode=Mode.PRIVATE) as groove_bp:
-                with BuildSketch(Plane.XY.offset(z_groove - bead - 0.1)):
-                    _sketch_contoured_footprint(stacks, inner_extra - 0.2, waist_fillet=4.0)
-                with BuildSketch(Plane.XY.offset(z_groove)):
-                    _sketch_contoured_footprint(stacks, g_extra, waist_fillet=4.0)
-                with BuildSketch(Plane.XY.offset(z_groove + bead + 0.1)):
-                    _sketch_contoured_footprint(stacks, inner_extra - 0.2, waist_fillet=4.0)
-                loft(ruled=True)
-            insert(groove_bp.part, mode=Mode.SUBTRACT)
-
-        # 4. 45° internal lead-in chamfer around the skirt mouth for effortless snap-on entry
-        lead_in = min(1.5, skirt_wall * 0.45, skirt_h * 0.3)
-        if lead_in > 0.15:
-            overshoot = 0.2
-            with BuildPart(mode=Mode.PRIVATE) as lead_bp:
-                with BuildSketch(Plane.XY.offset(top_z - lead_in)):
-                    _sketch_contoured_footprint(stacks, inner_extra, waist_fillet=4.0)
-                with BuildSketch(Plane.XY.offset(top_z + overshoot)):
-                    _sketch_contoured_footprint(stacks, inner_extra + lead_in + overshoot, waist_fillet=4.0)
-                loft()
-            insert(lead_bp.part, mode=Mode.SUBTRACT)
-
-        # 5. Short 4 mm inner anti-warp alignment ring per tower (sandwiches C-sleeve into snap bead)
-        if lid.inner_align_lip:
-            align_h = min(4.0, skirt_h - 1.5)
-            align_wall = 2.0
-            for s in stacks:
-                r_align_out = s.well_od / 2.0 - max(0.35, lid.clearance + 0.1)
-                r_align_in = max(4.0, r_align_out - align_wall)
-                with BuildSketch(Plane.XY.offset(cap_top_h - 0.2)):
-                    with Locations((s.cx, s.cy)):
-                        Circle(r_align_out)
-                        Circle(r_align_in, mode=Mode.SUBTRACT)
-                extrude(amount=align_h + 0.2)
-
-                # 45° lead-in chamfer on top of inner alignment ring
-                a_lead = min(1.0, align_wall * 0.45)
-                az_top = cap_top_h + align_h
-                with BuildPart(mode=Mode.PRIVATE) as a_bevel:
-                    with BuildSketch(Plane.XY.offset(az_top - a_lead)):
-                        with Locations((s.cx, s.cy)):
-                            Circle(r_align_out + 2.0)
-                            Circle(r_align_out, mode=Mode.SUBTRACT)
-                    with BuildSketch(Plane.XY.offset(az_top + 0.2)):
-                        with Locations((s.cx, s.cy)):
-                            Circle(r_align_out + 2.0)
-                            Circle(r_align_out - a_lead - 0.2, mode=Mode.SUBTRACT)
-                    loft()
-                insert(a_bevel.part, mode=Mode.SUBTRACT)
-
-        # 6. Optional vertical flexure slots around outer skirt for rigid-filament snap compliance
-        if bead > 0.05 and lid.flexure_slots:
-            slot_w = 1.6
-            slot_z0 = cap_top_h + 1.2
-            slot_h = top_z - slot_z0 + 0.5
-            for s in stacks:
-                r_mid = s.well_od / 2.0 + inner_extra + skirt_wall / 2.0
-                for deg in (30.0, 90.0, 150.0, 210.0, 330.0):
-                    rad = math.radians(deg)
-                    px = s.cx + r_mid * math.cos(rad)
-                    py = s.cy + r_mid * math.sin(rad)
-                    # Skip slots that would cut into an adjacent tower's waist
-                    near_other = any(
-                        other is not s
-                        and math.hypot(px - other.cx, py - other.cy) < (other.well_od / 2.0 + outer_extra + 3.0)
-                        for other in stacks
-                    )
-                    if near_other:
-                        continue
-                    with BuildSketch(Plane.XY.offset(slot_z0)):
-                        with Locations((px, py)):
-                            Rectangle(skirt_wall * 2.5, slot_w, rotation=deg)
-                    extrude(amount=slot_h, mode=Mode.SUBTRACT)
-
-    assert cap_bp.part is not None, "Failed to generate outer cap lid"
-    return cap_bp.part
-
-
-def _create_inner_plug_lid_for_well(
-    well_od: float,
-    params: RcTireCaddyParams,
-) -> Part:
-    """Build an individual inner-plug press-fit lid with compliant snap fingers."""
-    lay = params.layout
-    sup = params.support
-    lid = params.lid
-
-    well_r = well_od / 2.0
-    max_flange = min(sup.wall_thickness - 0.25, lay.shared_wall_thickness / 2.0 - 0.25)
-    cap_r = well_r + max(1.2, max_flange)
-    cap_h = 3.2
-    plug_r_out = well_r - lid.clearance
-    plug_wall = 2.4
-    plug_r_in = max(4.0, plug_r_out - plug_wall)
-    plug_h = lid.skirt_depth
-    top_z = cap_h + plug_h
-
-    # Printed upside-down (flat top face on Z=0, plug skirt rising to Z=cap_h+plug_h)
+    body = [
+        (0.0, 0.0),
+        (r_ring - _LID_RING_W, 0.0),
+        (r_ring - _LID_RING_W, -_LID_RING_H),
+        (r_ring - 0.8, -_LID_RING_H),
+        (r_ring, -_LID_RING_H + 0.8),
+        (r_ring, 0.0),
+        (r_pocket, 0.0),
+        (r_pocket, -depth),
+        (r_lid, -depth),
+        (r_lid, _LID_PLATE - 0.8),
+        (r_lid - 0.8, _LID_PLATE),
+        (0.0, _LID_PLATE),
+    ]
+    first = _twist_lug_angles(params.support.opening_angle)[0]
     with BuildPart(mode=Mode.PRIVATE) as lid_bp:
-        tab_w = 20.0
-        tab_len = 7.0
-        with BuildSketch(Plane.XY):
-            Circle(cap_r)
-            with Locations((0.0, -(cap_r + tab_len * 0.35))):
-                RectangleRounded(tab_w, tab_len + 8.0, 3.0)
-        extrude(amount=cap_h)
+        insert(_ring_sector(body, 0.0, 360.0))
+        for k in range(round(360.0 / _LUG_PITCH)):
+            insert(Rot(0.0, 0.0, first + k * _LUG_PITCH) * lug_bp.part)
+        # Shallow flutes to grip while turning it
+        with BuildSketch(Plane.XY.offset(-depth)):
+            with PolarLocations(r_lid + 2.5 - 0.6, 24, start_angle=first + 7.5):
+                Circle(2.5)
+        extrude(amount=depth + _LID_PLATE, mode=Mode.SUBTRACT)
 
-        bot_edges = lid_bp.faces().sort_by(Axis.Z)[0].edges()
-        if bot_edges:
-            chamfer(bot_edges, length=0.8)
+    assert lid_bp.part is not None, "Failed to generate twist-lock lid"
+    return lid_bp.part
 
-        with BuildSketch(Plane.XY.offset(cap_h - 0.2)):
-            Circle(plug_r_out)
-            Circle(plug_r_in, mode=Mode.SUBTRACT)
-        extrude(amount=plug_h + 0.2)
 
-        # Matching 45° external snap bump on the compliant plug fingers
-        if lid.snap_bead > 0.05 and plug_h >= 5.5:
-            b_h = min(lid.snap_bead * 0.65, 0.6)
-            z_bump = cap_h + min(3.5, plug_h * 0.45)
-            with BuildPart(mode=Mode.PRIVATE) as bump_bp:
-                with BuildSketch(Plane.XY.offset(z_bump - b_h)):
-                    Circle(plug_r_out)
-                    Circle(plug_r_in, mode=Mode.SUBTRACT)
-                with BuildSketch(Plane.XY.offset(z_bump)):
-                    Circle(plug_r_out + b_h)
-                    Circle(plug_r_in, mode=Mode.SUBTRACT)
-                with BuildSketch(Plane.XY.offset(z_bump + b_h)):
-                    Circle(plug_r_out)
-                    Circle(plug_r_in, mode=Mode.SUBTRACT)
+def _latch_towers(stacks: list[_StackSpec]) -> list[_StackSpec]:
+    """Return the towers that carry a slide-lock latch: the two ends of the back row."""
+    back = max(s.cy for s in stacks)
+    row = sorted((s for s in stacks if s.cy > back - 1.0), key=lambda s: s.cx)
+    return row if len(row) == 1 else [row[0], row[-1]]
+
+
+def _slide_travel(r_out: float, fit: _LidFit) -> float:
+    """Return how far back a slide-lock lid drops on, so its lips miss the flange."""
+    return math.sqrt((r_out + fit.pocket) ** 2 - (r_out + fit.lug_gap) ** 2) + 1.0
+
+
+def _create_slide_lid(stacks: list[_StackSpec], params: RcTireCaddyParams) -> Part:
+    """Build one lid over all towers, locked on rims at Z=0.
+
+    It drops on behind the caddy and slides forward: lips around the back hook under the flange, and a
+    tooth on each latch tongue drops inside the back wall.
+    """
+    fit = _lid_fit(params)
+    wall_t = params.support.wall_thickness
+    overhang = _lid_overhang(params)
+    depth = fit.depth
+    travel = max(_slide_travel(s.well_od / 2.0 + wall_t, fit) for s in stacks)
+    snug = fit.gap - 0.1  # the back wall of the pocket sits closer, so the latched lid does not rattle
+    latches = _latch_towers(stacks)
+
+    def _slot(r: float) -> None:
+        """Draw a tower's outline swept over the slide, in the lid's frame."""
+        for s in stacks:
+            with Locations((s.cx, s.cy - snug - travel / 2.0)):
+                SlotCenterToCenter(travel, 2.0 * (s.well_od / 2.0 + wall_t + r), rotation=90.0)
+
+    with BuildPart(mode=Mode.PRIVATE) as lid_bp:
+        # 1. Plate and skirt, with a pull tab behind each latch
+        with BuildSketch(Plane.XY.offset(-depth)):
+            _sketch_contoured_footprint(stacks, overhang, waist_fillet=5.0)
+        extrude(amount=depth + _LID_PLATE)
+        with BuildSketch():
+            for s in latches:
+                back = s.cy + s.well_od / 2.0 + overhang
+                with Locations((s.cx, back + _TAB - 10.0)):
+                    RectangleRounded(_TONGUE_W, 20.0, 3.0)
+        extrude(amount=_LID_PLATE)
+        chamfer(lid_bp.faces().sort_by(Axis.Z)[-1].edges(), length=0.8)
+
+        # 2. Pocket for the flange, narrowing at 45 degrees to the lips that hook under it
+        lip_top = _RIM_EDGE + fit.wedge_gap - fit.gap
+        lip_in = fit.pocket - fit.lug_gap
+        with BuildSketch(Plane.XY.offset(-lip_top)):
+            _slot(fit.pocket)
+        extrude(amount=lip_top, mode=Mode.SUBTRACT)
+        for s in stacks:
+            center = Pos(s.cx, s.cy - snug - travel / 2.0)
+            r = s.well_od / 2.0 + wall_t
+            with BuildPart(mode=Mode.PRIVATE) as taper:
+                for z, reach in ((-lip_top, fit.pocket), (-lip_top - lip_in, fit.lug_gap)):
+                    with BuildSketch(Plane.XY.offset(z)):
+                        SlotCenterToCenter(travel, 2.0 * (r + reach), rotation=90.0)
                 loft(ruled=True)
-            insert(bump_bp.part)
+            insert(center * taper.part, mode=Mode.SUBTRACT)
+        with BuildSketch(Plane.XY.offset(-depth)):
+            _slot(fit.lug_gap)
+            # Where the flange passes as the lid drops on
+            for s in stacks:
+                with Locations((s.cx, s.cy - snug - travel)):
+                    Circle(s.well_od / 2.0 + wall_t + fit.pocket)
+        extrude(amount=depth, mode=Mode.SUBTRACT)
 
-        lead_in = min(1.4, plug_wall * 0.55, plug_h * 0.3)
-        if lead_in > 0.15:
-            overshoot = 0.2
-            with BuildPart(mode=Mode.PRIVATE) as plug_bevel:
-                with BuildSketch(Plane.XY.offset(top_z - lead_in)):
-                    Circle(plug_r_out + 2.0)
-                    Circle(plug_r_out, mode=Mode.SUBTRACT)
-                with BuildSketch(Plane.XY.offset(top_z + overshoot)):
-                    Circle(plug_r_out + 2.0)
-                    Circle(plug_r_out - lead_in - overshoot, mode=Mode.SUBTRACT)
-                loft()
-            insert(plug_bevel.part, mode=Mode.SUBTRACT)
+        # 3. No skirt in front of the towers' widest point, where it would taper to nothing
+        front = min(s.cy for s in stacks) - 4.0
+        with BuildSketch(Plane.XY.offset(-depth)):
+            with Locations((0.0, front)):
+                Rectangle(2000.0, 1000.0, align=(Align.CENTER, Align.MAX))
+        extrude(amount=depth, mode=Mode.SUBTRACT)
 
-        slot_w = 1.8
-        slot_h = max(3.0, plug_h - 1.2)
-        for deg in (0.0, 90.0, 180.0, 270.0):
-            with BuildSketch(Plane.XY.offset(top_z - slot_h)):
-                with Locations((0.0, 0.0)):
-                    Rectangle(2.0 * (plug_r_out + 3.0), slot_w, rotation=deg)
-            extrude(amount=slot_h + 1.0, mode=Mode.SUBTRACT)
+        # 4. Ribs that back up the front of each sleeve, shaped to clear it during the slide
+        for s in stacks:
+            r_rib = s.well_od / 2.0 - fit.gap - 0.05
+            with BuildSketch(Plane.XY.offset(-_LID_RING_H)):
+                for r, mode in ((r_rib, Mode.ADD), (r_rib - _LID_RING_W, Mode.SUBTRACT)):
+                    with BuildSketch(mode=Mode.PRIVATE) as lens:
+                        with Locations((s.cx, s.cy)):
+                            Circle(r)
+                        with Locations((s.cx, s.cy - travel)):
+                            Circle(r, mode=Mode.INTERSECT)
+                    insert(lens.sketch, mode=mode)
+                with Locations((s.cx, s.cy - travel / 2.0)):
+                    Rectangle(400.0, 400.0, align=(Align.CENTER, Align.MAX), mode=Mode.INTERSECT)
+            extrude(amount=_LID_RING_H)
 
-    assert lid_bp.part is not None, "Failed to generate inner-plug lid"
+        # 5. Latch: a tongue cut free on three sides, with a ramped tooth under it
+        for s in latches:
+            r_in = s.well_od / 2.0
+            back = s.cy + r_in + overhang
+            length = min(_TONGUE_L, r_in + overhang - 6.0)
+            half = _TONGUE_W / 2.0 + _TONGUE_SLOT
+            with BuildSketch(Plane.XY.offset(-depth)):
+                with Locations((s.cx, s.cy + r_in * 0.6)):
+                    Rectangle(2.0 * half, 100.0, align=(Align.CENTER, Align.MIN))
+            extrude(amount=depth, mode=Mode.SUBTRACT)
+            with BuildSketch():
+                for side in (-1.0, 1.0):
+                    x = s.cx + side * (half - _TONGUE_SLOT / 2.0)
+                    with Locations((x, back - length)):
+                        Circle(_TONGUE_SLOT)
+                        Rectangle(_TONGUE_SLOT, length + 10.0, align=(Align.CENTER, Align.MIN))
+            extrude(amount=_LID_PLATE, mode=Mode.SUBTRACT)
+
+            tooth_back = r_in - 0.1
+            tooth = [
+                (tooth_back, 0.0),
+                (tooth_back, -_TOOTH_H),
+                (tooth_back - 1.2, -_TOOTH_H),
+                (tooth_back - 1.2 - 1.3 * _TOOTH_H, 0.0),
+            ]
+            reach = math.degrees(math.asin((_TONGUE_W / 2.0 - 1.0) / r_in))
+            insert(Pos(s.cx, s.cy, 0.0) * _ring_sector(tooth, 90.0 - reach, 90.0 + reach))
+
+    assert lid_bp.part is not None, "Failed to generate slide-lock lid"
     return lid_bp.part
 
 
@@ -1631,14 +1773,12 @@ def _build_caddy_body(
 ) -> Part:
     """Build the main caddy body solid."""
     sup = params.support
-    lid = params.lid
     gf = params.gridfinity_base
     bp = params.base
     tf = params.test_fit
 
     use_gridfinity = (gf is not None) and not tf.enabled
     is_sleeve = sup.support_style == "c_sleeve"
-    use_inner_plug = _uses_inner_plug_lid(params, stacks)
 
     base_z = GRIDFINITY_FOOT_HEIGHT if use_gridfinity else 0.0
     rim_h = 0.0 if (tf.enabled or is_sleeve) else bp.rim_height
@@ -1656,6 +1796,9 @@ def _build_caddy_body(
                 RectangleRounded(outer_x, outer_y, GRIDFINITY_CORNER_RADIUS)
             elif tf.enabled:
                 Circle(outer_x / 2.0)
+                if is_sleeve:
+                    # The floor plays no part in the fit, so leave most of it out
+                    Circle(stacks[0].well_od / 2.0 - 8.0, mode=Mode.SUBTRACT)
             else:
                 _sketch_contoured_footprint(stacks, pad_extra_r, waist_fillet=5.0)
         extrude(amount=bp.base_thickness + rim_h)
@@ -1710,27 +1853,23 @@ def _build_caddy_body(
 
         # 6. Tire support structure: C-sleeve, printed post, or M4/M5 threaded rod
         if is_sleeve:
-            sleeve_heights: list[float] = []
-            max_sleeve_h = 0.0
-            for s, sh in zip(stacks, _sleeve_heights(stacks, params)):
-                sleeve_heights.append(sh)
-                max_sleeve_h = max(max_sleeve_h, sh)
-                sleeve_solid = _create_c_sleeve(
-                    stack=s,
-                    sleeve_h=sh,
-                    base_z=floor_top_z,
-                    sup=sup,
-                    lid=lid,
-                    use_inner_plug=use_inner_plug,
-                )
-                insert(Pos(s.cx, s.cy, 0.0) * sleeve_solid)
+            sleeve_heights = _sleeve_heights(stacks, params)
+            latches = _latch_towers(stacks) if _lid_style(params) == "slide_lock" else []
+            sleeves: dict[tuple[float, float, bool], Part] = {}
+            placed: list[Part] = []
+            for s, sh in zip(stacks, sleeve_heights):
+                key = (s.well_od, sh, s in latches)
+                if key not in sleeves:
+                    sleeves[key] = _create_c_sleeve(s.well_od, sh, floor_top_z, params, latch=s in latches)
+                placed.append(Pos(s.cx, s.cy, 0.0) * sleeves[key])
+            insert(placed)
 
             if len(stacks) > 1:
-                for s in stacks:
-                    with BuildSketch(Plane.XY.offset(floor_top_z)):
+                with BuildSketch(Plane.XY.offset(floor_top_z)):
+                    for s in stacks:
                         with Locations((s.cx, s.cy)):
                             Circle(s.well_od / 2.0)
-                    extrude(amount=max_sleeve_h + 1.0, mode=Mode.SUBTRACT)
+                extrude(amount=max(sleeve_heights) + 1.0, mode=Mode.SUBTRACT)
 
             # Subtract lightening cutouts after unioning sleeves so shared-wall cutouts punch cleanly through
             _subtract_sleeve_cutouts(stacks, sleeve_heights, floor_top_z, params)
@@ -1766,76 +1905,45 @@ def _build_caddy_body(
     return caddy.part
 
 
-def create(params: RcTireCaddyParams) -> Part | dict[str, Part]:
-    """Build the RC Tire Storage Caddy, lid/knob only, or the caddy with its lids or knobs beside it."""
+def create(params: RcTireCaddyParams) -> dict[str, Part]:
+    """Build the caddy with its lids locked on, or its knobs on top of the tires."""
     sup = params.support
-    lid = params.lid
-    tf = params.test_fit
-
     stacks, outer_x, outer_y, gx, gy, pad_extra_r = _resolve_layout(params)
-    use_inner_plug = _uses_inner_plug_lid(params, stacks)
+    parts: dict[str, Part] = {"Caddy": _build_caddy_body(params, stacks, outer_x, outer_y, gx, gy, pad_extra_r)}
 
-    # Lid / retention knob only
-    if not tf.enabled and lid.output == "lid":
-        if sup.support_style == "c_sleeve":
-            if not use_inner_plug:
-                return _create_outer_cap_lid(stacks, params)
-            rear_od, _, front_od, _ = resolve_tire_dimensions(params.tire)
-            if params.layout.arrangement == "fronts_only" or (
-                params.layout.arrangement == "by_axle" and lid.lid_target == "front"
-            ):
-                well_od = front_od + params.tire.radial_clearance
-            else:
-                well_od = rear_od + params.tire.radial_clearance
-            return _create_inner_plug_lid_for_well(well_od, params)
-        if sup.support_style in ROD_SPECS:
-            return _create_top_retention_cap(params)
+    floor_z = params.base.base_thickness
+    if params.gridfinity_base is not None and not params.test_fit.enabled:
+        floor_z += GRIDFINITY_FOOT_HEIGHT
 
-    caddy_body = _build_caddy_body(params, stacks, outer_x, outer_y, gx, gy, pad_extra_r)
+    style = _lid_style(params)
+    tops: list[Part] = []
+    if style == "slide_lock":
+        tops = [Pos(0.0, 0.0, floor_z + _sleeve_heights(stacks, params)[0]) * _create_slide_lid(stacks, params)]
+    elif style == "twist_lock":
+        lids = {od: _create_twist_lid(od, params) for od in {s.well_od for s in stacks}}
+        heights = _sleeve_heights(stacks, params)
+        tops = [Pos(s.cx, s.cy, floor_z + h) * lids[s.well_od] for s, h in zip(stacks, heights)]
+    elif sup.support_style in ROD_SPECS:
+        knob = _create_top_retention_cap(params)
+        tops = [Pos(s.cx, s.cy, floor_z + s.stack_height) * knob for s in stacks]
 
-    wants_both = (lid.output == "both") and (sup.support_style in ("c_sleeve", "m4_rod", "m5_rod"))
-    if not wants_both:
-        return caddy_body
-
-    caddy_bb = caddy_body.bounding_box()
-    parts: dict[str, Part] = {"Caddy": caddy_body}
-
-    if sup.support_style == "c_sleeve":
-        if not use_inner_plug:
-            # Single unified outer-skirt cap laid out cleanly in front of the caddy (-Y)
-            outer_cap = _create_outer_cap_lid(stacks, params)
-            cbb = outer_cap.bounding_box()
-            ly = caddy_bb.min.Y - lid.bed_gap - cbb.max.Y
-            parts["Lid"] = Pos(0.0, ly, 0.0) * outer_cap
-        else:
-            # Individual inner-plug lids laid out in front of the caddy (-Y)
-            lids = [_create_inner_plug_lid_for_well(s.well_od, params) for s in stacks]
-            lid_widths = [p.bounding_box().size.X for p in lids]
-            gap = max(6.0, lid.bed_gap * 0.75)
-            total_w = sum(lid_widths) + (len(lids) - 1) * gap
-            x_cur = -total_w / 2.0
-            for i, (lid_part, lw) in enumerate(zip(lids, lid_widths), start=1):
-                lbb = lid_part.bounding_box()
-                lx = x_cur + lw / 2.0
-                ly = caddy_bb.min.Y - lid.bed_gap - lbb.max.Y
-                parts["Lid" if len(lids) == 1 else f"Lid {i}"] = Pos(lx, ly, 0.0) * lid_part
-                x_cur += lw + gap
-    else:
-        knob_proto = _create_top_retention_cap(params)
-        kbb = knob_proto.bounding_box()
-        kw = kbb.size.X
-        gap = max(8.0, lid.bed_gap * 0.75)
-        total_w = len(stacks) * kw + (len(stacks) - 1) * gap
-        x_cur = -total_w / 2.0
-        for i in range(1, len(stacks) + 1):
-            kx = x_cur + kw / 2.0
-            ky = caddy_bb.min.Y - lid.bed_gap - kbb.max.Y
-            parts["Knob" if len(stacks) == 1 else f"Knob {i}"] = Pos(kx, ky, 0.0) * knob_proto
-            x_cur += kw + gap
-
-    for name, part in parts.items():
-        part.label = name
+    name = "Knob" if sup.support_style in ROD_SPECS else "Lid"
+    for i, top in enumerate(tops, start=1):
+        parts[name if len(tops) == 1 else f"{name} {i}"] = top
+    for label, part in parts.items():
+        part.label = label
     return parts
+
+
+@export_layout("3D print")
+def print_flat(parts: dict[str, Part]) -> dict[str, Part]:
+    """Caddy upright and lids top down, side by side."""
+    size = parts["Caddy"].bounding_box().size
+    # The pieces are laid out along X, so turn a wide caddy to keep the plate compact
+    turn = Rot(0.0, 0.0, 90.0 if size.X > size.Y + 1.0 else 0.0)
+    return {
+        name: turn * (Rot(180.0, 0.0, 0.0) * part if name.startswith("Lid") else part) for name, part in parts.items()
+    }
 
 
 def export_filename(params: RcTireCaddyParams) -> str:
@@ -1843,7 +1951,6 @@ def export_filename(params: RcTireCaddyParams) -> str:
     tire = params.tire
     lay = params.layout
     sup = params.support
-    lid = params.lid
     gf = params.gridfinity_base
     tf = params.test_fit
 
@@ -1856,22 +1963,10 @@ def export_filename(params: RcTireCaddyParams) -> str:
         "custom": f"custom_{tire.rear_od:g}x{tire.rear_width:g}mm",
     }[tire.tire_profile]
 
+    style = _lid_style(params)
+    lid_tag = "" if style == "none" else f"_{style}"
     if tf.enabled:
-        suffix = f"_with_{lid.style}" if (lid.output == "both" and sup.support_style == "c_sleeve") else ""
-        return f"rc_tire_caddy_{profile_tag}_{sup.support_style}_test_fit{suffix}"
-
-    if lid.output == "lid":
-        if sup.support_style == "c_sleeve":
-            if lid.style == "outer_cap":
-                return f"rc_tire_caddy_{profile_tag}_outer_cap_lid"
-            size_tag = (
-                "front"
-                if (lay.arrangement == "fronts_only" or (lay.arrangement == "by_axle" and lid.lid_target == "front"))
-                else "rear"
-            )
-            return f"rc_tire_caddy_{profile_tag}_{size_tag}_inner_plug_lid"
-        if sup.support_style in ROD_SPECS:
-            return f"rc_tire_caddy_{sup.support_style}_top_knob"
+        return f"rc_tire_caddy_{profile_tag}_{sup.support_style}_test_fit{lid_tag}"
 
     if lay.arrangement == "per_set":
         cap_tag = f"{lay.sets}sets"
@@ -1889,8 +1984,7 @@ def export_filename(params: RcTireCaddyParams) -> str:
     else:
         base_tag = "contoured"
 
-    both_tag = "_with_lid" if (lid.output == "both" and sup.support_style in ("c_sleeve", "m4_rod", "m5_rod")) else ""
-    return f"rc_tire_caddy_{profile_tag}_{cap_tag}_{style_tag}_{base_tag}{both_tag}"
+    return f"rc_tire_caddy_{profile_tag}_{cap_tag}_{style_tag}_{base_tag}{lid_tag}"
 
 
 if __name__ == "__main__":

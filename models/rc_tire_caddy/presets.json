@@ -1,38 +1,51 @@
 {
   "base": {
-    "label": "Single Tower + Lid - 1/10 2WD Carpet - 1 Set (4 Tires)",
-    "description": "Compact single-tower C-sleeve caddy with matching press-fit lid holding 1 complete set of 1/10th scale 2WD carpet tires (2 rears + 2 fronts)"
+    "label": "Single Tower - 1/10 2WD Carpet - 1 Set (4 Tires)",
+    "description": "Single-tower C-sleeve caddy with a twist-lock lid, holding 1 set of 1/10th scale 2WD carpet tires (2 rears + 2 fronts)"
   },
   "presets": {
     "buggy_test_fit_sleeve": {
-      "label": "C-Sleeve & Press-Fit Lid Test Ring (22 mm)",
-      "description": "Fast-printing single-tower 22 mm C-sleeve ring + matching press-fit lid on one plate to verify tire OD and lid tightness",
+      "label": "Twist-Lock Test Ring (22 mm)",
+      "description": "Short sleeve ring with its twist-lock lid, to check tire and lid fit before the full print",
       "params": {
         "test_fit": {
-          "enabled": true,
-          "height": 22
+          "enabled": true
+        }
+      }
+    },
+    "slide_lock_test_fit": {
+      "label": "Slide-Lock Test Ring (22 mm)",
+      "description": "Short sleeve ring with its slide-lock lid, to check tire and lid fit before the full print",
+      "params": {
+        "lid": {
+          "style": "slide_lock"
+        },
+        "test_fit": {
+          "enabled": true
         }
       }
     },
     "double_tower_1_10_2wd_carpet_2_sets_8_tires": {
       "label": "Double Tower - 1/10 2WD Carpet - 2 Sets (8 Tires)",
-      "description": "Double-tower C-sleeve caddy with matching press-fit lid holding 2 complete sets of 1/10th scale 2WD carpet tires (4 rears + 4 fronts)",
+      "description": "Double-tower C-sleeve caddy with one slide-lock lid over both towers, holding 2 sets of 1/10th scale 2WD carpet tires (4 rears + 4 fronts)",
       "params": {
         "cutouts": {
           "shared_wall": true
         },
         "layout": {
           "sets": 2
+        },
+        "lid": {
+          "style": "slide_lock"
         }
       }
     },
     "single_tower_1_10_2wd_carpet_1_set_4_tires_honeycomb": {
       "label": "Single Tower - 1/10 2WD Carpet - 1 Set (4 Tires) - Honeycomb",
-      "description": "Single-tower C-sleeve caddy with honeycomb cutouts and matching press-fit lid holding 1 set of 1/10th scale 2WD carpet tires (2 rears + 2 fronts)",
+      "description": "Single-tower C-sleeve caddy with honeycomb cutouts and a twist-lock lid, holding 1 set of 1/10th scale 2WD carpet tires (2 rears + 2 fronts)",
       "params": {
         "cutouts": {
-          "shape": "honeycomb",
-          "width": 9.3
+          "shape": "honeycomb"
         }
       }
     }
