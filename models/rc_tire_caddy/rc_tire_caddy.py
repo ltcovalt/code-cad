@@ -235,10 +235,10 @@ class SupportParams:
         step=0.1,
         when={"support_style": "c_sleeve"},
     )
-    edge_rib: float = param(
+    edge_thickening: float = param(
         2.5,
-        label="Opening Edge Rib",
-        description="Extra thickness along both front edges, which keeps a tall sleeve steady while it prints",
+        label="Opening Edge Thickening",
+        description="How much the wall swells toward the front edges, which keeps a tall sleeve steady while it prints",
         unit="mm",
         min=0.0,
         max=4.0,
@@ -546,8 +546,8 @@ _SKIRT_WALL = 1.6
 _RIM_EDGE = 1.6
 # Height of the upright inner face of a lid lug (mm)
 _LUG_FACE = 2.2
-# Width of the ribs beside the opening (mm)
-_EDGE_RIB_W = 6.0
+# How far back from each edge of the opening the wall starts to thicken (degrees)
+_EDGE_BLEND = 40.0
 # Twist lock: lugs sit on a 60 degree pitch, each this far either side of its center (degrees)
 _LUG_PITCH = 60.0
 _LUG_HALF = 11.0
@@ -617,7 +617,7 @@ def _base_overhang(params: RcTireCaddyParams) -> float:
     """Return how far the base reaches beyond the sleeve bores."""
     if params.support.support_style != "c_sleeve":
         return 3.0 + (0.0 if params.gridfinity_base is not None else params.base.base_margin)
-    foot = max(params.support.root_gusset, params.support.edge_rib)
+    foot = max(params.support.root_gusset, params.support.edge_thickening)
     margin = 0.0 if params.gridfinity_base is not None else params.base.base_margin
     return params.support.wall_thickness + foot + margin
 
@@ -1033,27 +1033,49 @@ def _create_rim_features(r_out: float, params: RcTireCaddyParams, latch: bool) -
     return parts
 
 
-def _create_edge_ribs(r_out: float, sleeve_h: float, params: RcTireCaddyParams) -> list[Part]:
-    """Build the ribs that stiffen the edges of the opening, from the floor at Z=0 to just under the lid."""
+def _edge_blend_offset(r_out: float, thickening: float) -> float:
+    """Return how far off center to put the arc that leaves the sleeve smoothly and thickens it at the edge."""
+    r_edge = r_out + thickening
+    return (r_edge**2 - r_out**2) / (2.0 * (r_out - r_edge * math.cos(math.radians(_EDGE_BLEND))))
+
+
+def _create_thick_edges(r_in: float, sleeve_h: float, params: RcTireCaddyParams) -> Part | None:
+    """Build the wall that thickens toward the opening, from the floor at Z=0 to a shoulder just under the lid."""
     sup = params.support
-    rib = sup.edge_rib
+    grow = sup.edge_thickening
+    r_out = r_in + sup.wall_thickness
     top = sleeve_h - _lid_band(params)
-    if rib < 0.2 or top < rib + 2.0:
-        return []
-    profile = [
-        (r_out - 0.4, -0.5),
-        (r_out + rib, -0.5),
-        (r_out + rib, top - rib),
-        (r_out, top),
-        (r_out - 0.4, top),
-    ]
-    width = math.degrees(min(_EDGE_RIB_W, params.cutouts.edge_margin) / r_out)
-    inset = math.degrees(0.45 * sup.wall_thickness / r_out)  # clear of the rounded tip
-    jaw = sup.opening_angle / 2.0 + inset
-    return [
-        _ring_sector(profile, -90.0 + jaw, -90.0 + jaw + width),
-        _ring_sector(profile, 270.0 - jaw - width, 270.0 - jaw),
-    ]
+    if grow < 0.2 or top < grow + 2.0:
+        return None
+    offset = _edge_blend_offset(r_out, grow)
+    reach = 2.0 * r_out
+    tip = 0.45 * sup.wall_thickness
+
+    with BuildPart(mode=Mode.PRIVATE) as edges_bp:
+        with BuildSketch(Plane.XY.offset(-0.5)):
+            for side in (-1.0, 1.0):
+                edge = math.radians(-90.0 + side * sup.opening_angle / 2.0)
+                start = edge + side * math.radians(_EDGE_BLEND)
+                sector = [(reach * math.cos(a), reach * math.sin(a)) for a in (edge, (edge + start) / 2.0, start)]
+                with BuildSketch(mode=Mode.PRIVATE) as half:
+                    with Locations((-offset * math.cos(start), -offset * math.sin(start))):
+                        Circle(r_out + offset)
+                    Circle(r_in, mode=Mode.SUBTRACT)
+                    Polygon((0.0, 0.0), *sector, align=None, mode=Mode.INTERSECT)
+                    ends = half.vertices().sort_by(lambda v: abs(math.atan2(v.Y, v.X) - edge) % math.tau)[:2]
+                    inner, outer = sorted(ends, key=lambda v: math.hypot(v.X, v.Y))
+                    fillet(inner, radius=tip)
+                    outer = half.vertices().sort_by_distance((outer.X, outer.Y))[0]
+                    fillet(outer, radius=tip + grow / 2.0)
+                insert(half.sketch)
+        extrude(amount=top + 0.5)
+        # Sloped shoulder that leaves the band below the rim to the lid
+        r_far = r_out + grow + 1.0
+        insert(
+            _ring_sector([(0.0, -0.5), (r_far, -0.5), (r_far, top - grow - 1.0), (r_out, top), (0.0, top)], 0.0, 360.0),
+            mode=Mode.INTERSECT,
+        )
+    return edges_bp.part
 
 
 def _create_c_sleeve(
@@ -1063,7 +1085,7 @@ def _create_c_sleeve(
     params: RcTireCaddyParams,
     latch: bool,
 ) -> Part:
-    """Build a C-sleeve tower with a root gusset, ribs beside the opening and a rim for the lid."""
+    """Build a C-sleeve tower with a root gusset, thicker edges beside the opening and a rim for the lid."""
     sup = params.support
     r_in = well_od / 2.0
     wall_t = sup.wall_thickness
@@ -1091,9 +1113,10 @@ def _create_c_sleeve(
                 loft(ruled=True)
             insert(gusset_bp.part)
 
-        # 3. Ribs beside the opening, and the rim the lid locks onto
-        for rib in _create_edge_ribs(r_out, sleeve_h, params):
-            insert(Pos(0.0, 0.0, base_z) * rib)
+        # 3. Thicker wall beside the opening, and the rim the lid locks onto
+        edges = _create_thick_edges(r_in, sleeve_h, params)
+        if edges is not None:
+            insert(Pos(0.0, 0.0, base_z) * edges)
         for feature in _create_rim_features(r_out, params, latch):
             insert(Pos(0.0, 0.0, top_z) * feature)
 
@@ -1449,7 +1472,6 @@ def _subtract_sleeve_cutouts(
             continue
         angles, eff_w, (n_tiers, tier_h, z_step, _) = plan
         r_in = stack.well_od / 2.0
-        tool = _get_tool(wall_t + 3.0, eff_w, tier_h, r_in - 1.5)
         z_first = base_z + cut.bottom_margin + tier_h / 2.0
         for t_idx in range(n_tiers):
             offset_row = honeycomb and t_idx % 2 == 1
@@ -1460,6 +1482,9 @@ def _subtract_sleeve_cutouts(
                     reach += max(b - a for a, b in zip(angles, angles[1:])) / 2.0
                 if any(abs(theta - sa) < reach for sa in pierced[idx]):
                     continue
+                from_edge = 180.0 - sup.opening_angle / 2.0 - abs(theta - 90.0)
+                extra = sup.edge_thickening if from_edge < _EDGE_BLEND else 0.0
+                tool = _get_tool(wall_t + extra + 3.0, eff_w, tier_h, r_in - 1.5)
                 all_cutters.append(Pos(stack.cx, stack.cy, z_first + t_idx * z_step) * Rot(0.0, 0.0, theta) * tool)
 
     # 3. Straight-through cutouts in each shared wall, on the same grid as the outer arc
