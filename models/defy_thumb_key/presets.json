@@ -1,0 +1,19 @@
+{
+	"tags": ["Dygma Defy", "Keyboard", "Replacement"],
+	"base": {
+		"label": "Left Tip Key",
+		"description": "Large key at the tip of the left thumb cluster (Space by default), with two Choc V1 prongs and stabilizer sockets; outline taken from Dygma's product image"
+	},
+	"presets": {
+		"right_tip": {
+			"label": "Right Tip Key",
+			"description": "Mirror image of the left key, for the tip of the right thumb cluster",
+			"params": { "side": "right" }
+		},
+		"left_test_plate": {
+			"label": "Left Test Plate",
+			"description": "Thin plate with the outline, prongs and sockets of the left key, to check the fit before printing the key",
+			"params": { "piece": "test_plate" }
+		}
+	}
+}
