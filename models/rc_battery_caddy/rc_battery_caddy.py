@@ -320,7 +320,7 @@ class CaseMagnetParams:
         description="The magnets you are using; in a grid, larger ones widen the dividers that hold them",
     )
     clearance: float = param(
-        0.2,
+        0.1,
         label="Diametral Clearance",
         description="Extra pocket diameter over the magnet (lower for a press fit, higher for glue)",
         unit="mm",
